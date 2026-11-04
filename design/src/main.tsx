@@ -4,7 +4,7 @@ import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-do
 import { Forgot, Join, Landing, SignIn, SignUp, Verify } from "./public";
 import { Activity, Admin, CircleDetail, Circles, Home, NewCircle, Payments, Settings, States } from "./screens";
 import { Shell } from "./shell";
-import { Icon } from "./ui";
+import { Icon, InkFilter } from "./ui";
 import "./index.css";
 
 const inShell = (el: ReactElement) => <Shell>{el}</Shell>;
@@ -22,11 +22,11 @@ function Tour() {
   return (
     <div className="fixed right-3 bottom-[84px] z-[60] md:right-5 md:bottom-5">
       {open && (
-        <nav aria-label="All screens" className="rise mb-2 max-h-[70svh] w-[240px] overflow-y-auto rounded-xl border border-line bg-card p-1.5 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.4)]">
-          {screens.map(([n, to]) => (<Link key={to} to={to!} className={`block rounded-lg px-3 py-2 text-[13.5px] hover:bg-sunk ${pathname === to ? "bg-sunk font-medium" : ""}`}>{n}</Link>))}
+        <nav aria-label="All screens" className="rise mb-2 max-h-[70svh] w-[240px] overflow-y-auto border-2 border-ink bg-white p-1.5 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.4)]">
+          {screens.map(([n, to]) => (<Link key={to} to={to!} className={`block px-3 py-2 text-[13.5px] hover:bg-sunk ${pathname === to ? "bg-sunk font-medium" : ""}`}>{n}</Link>))}
         </nav>
       )}
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto flex min-h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-medium text-white shadow-[0_10px_30px_-10px_rgb(0_0_0/0.6)]"><Icon name={open ? "x" : "list"} size={15} />All screens</button>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto flex min-h-10 items-center gap-2 bg-hot px-4 text-[13px] font-medium text-white shadow-[0_10px_30px_-10px_rgb(0_0_0/0.6)]"><Icon name={open ? "x" : "list"} size={15} />All screens</button>
     </div>
   );
 }
@@ -34,6 +34,7 @@ function Tour() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
+      <InkFilter />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/signin" element={<SignIn />} />

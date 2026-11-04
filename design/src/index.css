@@ -1,47 +1,63 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource/courier-prime/400.css";
+@import "@fontsource/courier-prime/700.css";
 
-@font-face { font-family: "Geist"; font-weight: 100 900; font-display: swap; src: url("/fonts/Geist.woff2") format("woff2"); }
-@font-face { font-family: "Geist Mono"; font-weight: 100 900; font-display: swap; src: url("/fonts/GeistMono.woff2") format("woff2"); }
-
-/* One calm workspace. Vermilion only ever means "this needs you". The ring is the signature. */
+/* The esusu collector's passbook, made digital: ruled lines, typewriter figures, rubber stamps.
+   Vermilion is stamp ink. It only ever means "this needs you" or "this is done". */
 @theme {
-  --color-page: #fafaf9;
+  --color-page: #ffffff;
   --color-card: #ffffff;
-  --color-sunk: #f3f3f1;
-  --color-line: #e7e7e4;
-  --color-line-2: #d6d6d2;
-  --color-ink: #111112;
-  --color-ink-2: #3f3f43;
-  --color-muted: #66666c;
+  --color-sunk: #f4f4f1;
+  --color-line: #dcdcd7;
+  --color-line-2: #0d0d0d;
+  --color-ink: #0d0d0d;
+  --color-ink-2: #36363a;
+  --color-muted: #5f5f64;
   --color-hot: #c9320f;
-  --color-hot-2: #ad2a0b;
+  --color-hot-2: #a82809;
   --color-hot-tint: #fdeee9;
   --color-good: #0f6b4c;
   --color-good-tint: #e7f4ee;
   --color-warn: #8a5300;
   --color-warn-tint: #fdf3e0;
-  --font-sans: "Geist", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, Consolas, monospace;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Courier Prime", ui-monospace, Consolas, monospace;
 }
 
 @layer base {
-  html { background: var(--color-page); color-scheme: light; -webkit-text-size-adjust: 100%; }
-  body { color: var(--color-ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { letter-spacing: -0.02em; font-weight: 550; text-wrap: balance; }
+  html { background: #fff; color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body { color: var(--color-ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-weight: 700; font-stretch: 112%; letter-spacing: -0.015em; text-wrap: balance; }
   button:not(:disabled), a { cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 6px; }
+  :focus-visible { outline: 3px solid var(--color-hot); outline-offset: 2px; }
   input, select { font: inherit; }
-  ::selection { background: var(--color-ink); color: #fff; }
+  ::selection { background: var(--color-hot); color: #fff; }
 }
-.num { font-variant-numeric: tabular-nums; }
+.display { font-weight: 800; font-stretch: 125%; letter-spacing: -0.035em; line-height: 0.94; }
+.type { font-family: var(--font-mono); letter-spacing: 0; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .grid > * { min-width: 0; }
-.seg { transition: stroke 800ms cubic-bezier(.2,.7,.2,1); }
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
-.rise { animation: rise .32s cubic-bezier(.2,.7,.2,1) both; }
+.tiny-caps { font-family: var(--font-mono); font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* The name ring turns slowly, like someone reading it round the table */
+@keyframes turn { to { transform: rotate(360deg); } }
+.turning { animation: turn 150s linear infinite; transform-origin: center; transform-box: fill-box; }
+.name-seg { transition: fill 700ms ease, stroke 700ms ease; }
+
+/* The stamp lands hard, then settles */
+@keyframes stamp-in { 0% { transform: rotate(var(--r, -8deg)) scale(2.4); opacity: 0; } 55% { transform: rotate(var(--r, -8deg)) scale(0.94); opacity: 1; } 100% { transform: rotate(var(--r, -8deg)) scale(1); opacity: 1; } }
+.stamp { display: inline-block; transform: rotate(var(--r, -8deg)); border: 2px solid currentColor; color: var(--color-hot); font-family: var(--font-mono); font-weight: 700; letter-spacing: 0.08em; line-height: 1; filter: url(#ink); mix-blend-mode: multiply; white-space: nowrap; }
+.stamp-s { filter: url(#ink-s); }
+.stamp-land { animation: stamp-in 420ms cubic-bezier(.3,1.3,.5,1) both; }
+
+/* A receipt torn from the book */
+.torn { --t: 9px; padding-bottom: 20px; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--t)) 51% repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - var(--t) + 1px) no-repeat; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--t)) 51% repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - var(--t) + 1px) no-repeat; }
+
+@keyframes rise { from { opacity: 0; } }
+.rise { animation: rise .3s ease both; }
 @keyframes sheet { from { transform: translateX(32px); opacity: 0; } }
-.sheet { animation: sheet .28s cubic-bezier(.2,.7,.2,1) both; }
+.sheet { animation: sheet .24s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes up { from { transform: translateY(32px); opacity: 0; } }
 @media (max-width: 767px) { .sheet { animation-name: up; } }
-@keyframes pulse-hot { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
-.pulse-hot { animation: pulse-hot 1.8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .rise, .sheet, .pulse-hot { animation: none; } .seg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rise, .sheet, .turning, .stamp-land { animation: none; } .name-seg { transition: none; } }
