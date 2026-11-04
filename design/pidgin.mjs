@@ -1,0 +1,14 @@
+import { createRequire } from "node:module";
+const require = createRequire("C:/Users/dubicventures/my-world/ajo/package.json");
+const { chromium } = require("@playwright/test");
+const b = await chromium.launch({ channel: "chrome" });
+const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+await p.goto("http://localhost:5180/", { waitUntil: "networkidle" });
+await p.getByRole("button", { name: "Pidgin" }).click();
+await p.waitForTimeout(1400);
+await p.screenshot({ path: "shots/d-pidgin.jpg", type: "jpeg", quality: 72 });
+console.log("h1:", await p.locator("h1").innerText());
+await p.goto("http://localhost:5180/home", { waitUntil: "networkidle" });
+console.log("home:", (await p.locator("h1").innerText()).replace(/\n/g, " "));
+await p.evaluate(() => localStorage.removeItem("ajo-lang"));
+await b.close();

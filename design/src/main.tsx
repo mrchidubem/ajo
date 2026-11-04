@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
+import { Calendar, Emails, Help, NotFound, Person, Welcome } from "./more";
 import { Forgot, Join, Landing, SignIn, SignUp, Verify } from "./public";
 import { Activity, Admin, CircleDetail, Circles, Home, NewCircle, Payments, Settings, States } from "./screens";
 import { Shell } from "./shell";
@@ -11,14 +12,16 @@ const inShell = (el: ReactElement) => <Shell>{el}</Shell>;
 
 // The tour: every screen in the product, one click away. Part of the design review, not the product.
 const screens = [
-  ["Website", "/"], ["Sign in", "/signin"], ["Sign up", "/signup"], ["Email code", "/verify"], ["Forgot password", "/forgot"], ["Invite", "/join"],
-  ["Home", "/home"], ["Circles", "/circles"], ["New circle", "/circles/new"], ["Circle: press Pay here", "/circles/office"], ["Forming circle", "/circles/forming"],
-  ["Payments and receipts", "/payments"], ["Activity", "/activity"], ["Settings", "/settings"], ["Admin", "/admin"], ["Error and empty states", "/states"],
+  ["Website", "/"], ["Sign in", "/signin"], ["Sign up", "/signup"], ["Email code", "/verify"], ["Forgot password", "/forgot"], ["First-time setup", "/welcome"], ["Invite", "/join"],
+  ["Home", "/home"], ["Circles", "/circles"], ["New circle", "/circles/new"], ["Circle: press Pay here", "/circles/office"], ["Forming circle", "/circles/forming"], ["Member record", "/people/chi"], ["Coming up", "/calendar"],
+  ["Payments and receipts", "/payments"], ["Activity", "/activity"], ["Settings", "/settings"], ["Admin", "/admin"], ["Help", "/help"], ["Emails", "/emails"], ["Error and empty states", "/states"],
 ];
 function Tour() {
   const [open, setOpen] = useState(false);
+  const inPreview = window.self !== window.top;
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
+  if (inPreview) return null;
   return (
     <div className="fixed right-3 bottom-[84px] z-[60] md:right-5 md:bottom-5">
       {open && (
@@ -42,6 +45,11 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/verify" element={<Verify />} />
         <Route path="/forgot" element={<Forgot />} />
         <Route path="/join" element={<Join />} />
+        <Route path="/welcome" element={<Welcome />} />
+        <Route path="/people/chi" element={inShell(<Person />)} />
+        <Route path="/calendar" element={inShell(<Calendar />)} />
+        <Route path="/help" element={inShell(<Help />)} />
+        <Route path="/emails" element={inShell(<Emails />)} />
         <Route path="/home" element={inShell(<Home />)} />
         <Route path="/circles" element={inShell(<Circles />)} />
         <Route path="/circles/new" element={inShell(<NewCircle />)} />
@@ -51,6 +59,7 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/settings" element={inShell(<Settings />)} />
         <Route path="/admin" element={inShell(<Admin />)} />
         <Route path="/states" element={inShell(<States />)} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
       <Tour />
     </BrowserRouter>

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useParams } from "react-router-dom";
 import { activity, audit, circles, members, payments, ringNow, statement } from "./data";
+import { LangToggle, useLang } from "./lang";
 import { Avatar, Badge, Button, Card, CardHead, Field, Icon, LinkButton, NameRing, Page, Seats, Stamp, Stat, naira, type SegState } from "./ui";
 
 const segsFor = (c: (typeof circles)[number]): SegState[] => Array.from({ length: c.size }, (_, i) => (i < c.paid ? "paid" : "due"));
@@ -11,12 +12,13 @@ const Scroll = ({ children }: { children: ReactNode }) => <div className="overfl
 
 // ---------- Home ----------
 export function Home() {
+  const { t } = useLang();
   return (
     <div className="rise mx-auto max-w-[1240px]">
-      <h1 className="display max-w-[15ch] text-[44px] md:text-[96px]">Efe, you owe <span className="text-hot">₦10,000</span> by 28 March.</h1>
+      <h1 className="display max-w-[15ch] text-[44px] md:text-[96px]">{t(<>Efe, you owe <span className="text-hot">₦10,000</span> by 28 March.</>, <>Efe, you never pay your <span className="text-hot">₦10,000.</span> E due 28 March.</>)}</h1>
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-9">
-        <LinkButton to="/circles/office" kind="hot" size="l">Pay Office circle <Icon name="arrow" /></LinkButton>
-        <p className="max-w-[46ch] text-[16px] leading-snug text-ink-2">You're the last one. Chi Eze gets the ₦50,000 pot the moment you pay.</p>
+        <LinkButton to="/circles/office" kind="hot" size="l">{t("Pay Office circle", "Pay am now")} <Icon name="arrow" /></LinkButton>
+        <p className="max-w-[46ch] text-[16px] leading-snug text-ink-2">{t("You're the last one. Chi Eze gets the ₦50,000 pot the moment you pay.", "Na only you remain. Once you pay, Chi Eze go collect the ₦50,000.")}</p>
       </div>
       <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-y-2 border-ink py-5 md:mt-16 md:grid-cols-3 md:py-7">
         <Stat label="Saved this year" value={naira(11_000_000)} note="Across 3 circles" />
@@ -102,6 +104,7 @@ export function CircleDetail() {
   const { id = "office" } = useParams();
   const [tab, setTab] = useState("Overview");
   const [pay, setPay] = useState<"idle" | "sheet" | "processing" | "done">("idle");
+  const { t } = useLang();
   if (id === "forming") return <Forming />;
   const done = pay === "done";
   const segs: SegState[] = done ? ["paid", "paid", "paid", "paid", "paid"] : ringNow;
@@ -123,10 +126,10 @@ export function CircleDetail() {
           </div>
           <div>
             {done ? (
-              <p role="status" className="display text-[34px] md:text-[48px]">Payment confirmed. The ring is closed.</p>
+              <p role="status" className="display text-[34px] md:text-[48px]">{t("Payment confirmed. The ring is closed.", "Payment don enter. The ring don close.")}</p>
             ) : (
               <>
-                <h2 className="display text-[38px] md:text-[56px]">Your name is the only one <span className="text-hot">missing.</span></h2>
+                <h2 className="display text-[38px] md:text-[56px]">{t(<>Your name is the only one <span className="text-hot">missing.</span></>, <>Na only your name <span className="text-hot">remain.</span></>)}</h2>
                 <div className="mt-6"><Button kind="hot" size="l" className="w-full sm:w-auto sm:px-12" onClick={() => setPay("sheet")}>Pay ₦10,000</Button></div>
                 <p className="type mt-3 text-[14px] text-muted">Due 28 Mar 2026</p>
               </>
@@ -136,7 +139,7 @@ export function CircleDetail() {
               return (
                 <li key={m.name} className="grid min-h-[58px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2 border-b border-line py-2">
                   <span className="type text-[14px] text-muted">{m.turn}.</span>
-                  <span className="min-w-0"><span className="block truncate text-[16px] font-semibold">{m.name}{i === 4 && <span className="font-normal text-muted"> (you)</span>}{i === 2 && <span className="tiny-caps ml-2 font-normal text-muted">Receives</span>}</span><span className="type block text-[13px] text-muted">{m.when || (done ? "Just now" : "Not paid yet")}</span></span>
+                  <span className="min-w-0"><span className="block truncate text-[16px] font-semibold"><Link to="/people/chi" className="underline-offset-4 hover:text-hot hover:underline">{m.name}</Link>{i === 4 && <span className="font-normal text-muted"> (you)</span>}{i === 2 && <span className="tiny-caps ml-2 font-normal text-muted">Receives</span>}</span><span className="type block text-[13px] text-muted">{m.when || (done ? "Just now" : "Not paid yet")}</span></span>
                   {isPaid ? <Stamp r={[-7, 4, -3, 6, -9][i]} land={done && i === 4}>PAID</Stamp> : <span className="tiny-caps border border-dashed border-hot px-2 py-1 text-hot">Due</span>}
                 </li>
               );
@@ -191,6 +194,7 @@ function PaySheet({ stage, onClose, onPay }: { stage: "sheet" | "processing"; on
           <p className="text-[13px] text-muted">You pay</p>
           <p className="num text-[44px] leading-tight font-medium tracking-[-0.04em]">₦10,000</p>
           <dl className="mt-5 divide-y divide-line border-y border-line text-[14px]">{[["Circle", "Office circle"], ["Cycle", "3 of 5"], ["Goes to", "Chi Eze, once everyone has paid"], ["Due", "28 Mar 2026"]].map(([k, v]) => (<div key={k} className="flex justify-between gap-4 py-3"><dt className="text-muted">{k}</dt><dd className="text-right font-medium">{v}</dd></div>))}</dl>
+          <label className="mt-4 flex min-h-11 items-center gap-3 border-b border-line pb-3 text-[14px]"><input type="checkbox" className="size-5 accent-[#c9320f]" />Pay automatically from next cycle</label>
           <p className="mt-4 flex gap-2 text-[13px] leading-relaxed text-ink-2"><Icon name="lock" size={16} className="mt-0.5" />You'll finish on Paystack's secure page. The amount is set by the circle and can't be changed, and pressing twice can't charge you twice.</p>
         </div>
         <div className="border-t border-line p-5"><Button kind="hot" size="l" className="w-full" disabled={stage === "processing"} onClick={onPay}>{stage === "processing" ? <><span className="size-4 animate-spin rounded-full border-2 border-white border-r-transparent" />Confirming with Paystack</> : "Continue to Paystack"}</Button></div>
@@ -285,10 +289,14 @@ export function Settings() {
   const [two, setTwo] = useState(true);
   return (
     <Page title="Settings">
-      <div role="tablist" className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-b border-line px-4 md:mx-0 md:px-0">{["Profile", "Payout account", "Security", "Notifications"].map((t) => (<button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => setTab(t)} className={`-mb-px min-h-10 whitespace-nowrap border-b-2 px-3 text-[14px] ${tab === t ? "border-ink font-medium" : "border-transparent text-muted hover:text-ink"}`}>{t}</button>))}</div>
+      <div role="tablist" className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-b border-line px-4 md:mx-0 md:px-0">{["Profile", "Payout account", "Payment methods", "Security", "Notifications"].map((t) => (<button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => setTab(t)} className={`-mb-px min-h-10 whitespace-nowrap border-b-2 px-3 text-[14px] ${tab === t ? "border-ink font-medium" : "border-transparent text-muted hover:text-ink"}`}>{t}</button>))}</div>
       <div className="grid max-w-[720px] gap-5">
-        {tab === "Profile" && <Card className="grid gap-4 py-5 md:py-7"><div className="flex items-center gap-3"><Avatar name="Efe Okon" size={52} /><Button kind="line" size="s">Change photo</Button></div><Field label="Full name" defaultValue="Efe Okon" /><Field label="Email" defaultValue="efe@example.ng" hint="Changing this asks for a code from both addresses." /><div><Button kind="ink">Save changes</Button></div></Card>}
+        {tab === "Profile" && <Card className="grid gap-4 py-5 md:py-7"><div className="flex items-center gap-3"><Avatar name="Efe Okon" size={52} /><Button kind="line" size="s">Change photo</Button></div><Field label="Full name" defaultValue="Efe Okon" /><Field label="Email" defaultValue="efe@example.ng" hint="Changing this asks for a code from both addresses." /><div><p className="tiny-caps mb-2">Language</p><LangToggle /></div><div><Button kind="ink">Save changes</Button></div></Card>}
         {tab === "Payout account" && <Card className="py-5 md:py-7"><h2 className="text-[14px]">Where your payout goes</h2><div className="mt-3 flex items-center gap-3 border border-line p-3.5"><span className="grid size-10 place-items-center bg-sunk"><Icon name="bank" /></span><span className="min-w-0 flex-1"><span className="block text-[14px] font-medium">GTBank •••• 6789</span><span className="block text-[12.5px] text-muted">Efe Okon</span></span><Badge tone="good">Verified</Badge></div><div className="mt-4 grid gap-4 sm:grid-cols-2"><Field label="Bank" defaultValue="GTBank" /><Field label="Account number" inputMode="numeric" placeholder="10 digits" /></div><Button kind="ink" className="mt-4">Update account</Button><p className="mt-3 text-[12.5px] text-muted">We check the account name with your bank, and email you whenever this changes.</p></Card>}
+        {tab === "Payment methods" && <>
+          <Card className="py-5 md:py-7"><h2 className="text-[17px]">Saved card</h2><div className="mt-3 flex items-center justify-between gap-3 border-y border-line py-3"><span className="type text-[15px]">VISA •••• 4081, expires 08/28</span><Badge tone="warn">Test card</Badge></div><Button kind="line" size="s" className="mt-3">Change card</Button><p className="mt-3 text-[13px] text-muted">Paystack keeps your card details. Ajo never sees the full number.</p></Card>
+          <Card><CardHead title="Autopay" sub="Your share goes out on the due date." /><ul className="divide-y divide-line">{[["Office circle", "₦10,000 monthly", false], ["Okon family thrift", "₦25,000 weekly", true]].map(([n, d, on]) => (<li key={n as string} className="flex items-center justify-between gap-4 py-3"><span><span className="block text-[15px] font-semibold">{n}</span><span className="type block text-[13px] text-muted">{d}</span></span><input type="checkbox" aria-label={`Autopay for ${n}`} defaultChecked={on as boolean} className="size-5 accent-[#c9320f]" /></li>))}</ul></Card>
+        </>}
         {tab === "Security" && <>
           <Card className="flex flex-wrap items-center justify-between gap-3 py-4 md:py-6"><div className="min-w-0 flex-1"><h2 className="text-[14px]">Two-step sign-in</h2><p className="mt-0.5 text-[13.5px] text-ink-2">Ask for an authenticator code when you sign in on a new device.</p></div><button type="button" role="switch" aria-checked={two} aria-label="Two-step sign-in" onClick={() => setTwo(!two)} className={`relative h-7 w-12 transition-colors ${two ? "bg-ink" : "bg-line-2"}`}><span className={`absolute top-0.5 size-6 bg-white transition-all ${two ? "left-[22px]" : "left-0.5"}`} /></button></Card>
           <Card className="py-4 md:py-6"><h2 className="text-[14px]">Password</h2><p className="mt-0.5 text-[13.5px] text-ink-2">Last changed 3 months ago.</p><Button kind="line" size="s" className="mt-3">Change password</Button></Card>

@@ -2,6 +2,7 @@
 @import "@fontsource-variable/archivo/wdth.css";
 @import "@fontsource/courier-prime/400.css";
 @import "@fontsource/courier-prime/700.css";
+@import "@fontsource/reenie-beanie/400.css";
 
 /* The esusu collector's passbook, made digital: ruled lines, typewriter figures, rubber stamps.
    Vermilion is stamp ink. It only ever means "this needs you" or "this is done". */
@@ -53,6 +54,11 @@
 
 /* A receipt torn from the book */
 .torn { --t: 9px; padding-bottom: 20px; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--t)) 51% repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - var(--t) + 1px) no-repeat; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--t)) 51% repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - var(--t) + 1px) no-repeat; }
+
+/* The notebook everybody already knows: ruled paper, a red margin, biro, a tea ring */
+.notebook { padding: 34px 20px 34px 58px; background-color: #fbfaf5; background-image: radial-gradient(circle at 82% 16%, transparent 44px, rgb(139 94 40 / 0.16) 46px, rgb(139 94 40 / 0.05) 53px, transparent 56px), linear-gradient(90deg, transparent 44px, rgb(201 50 15 / 0.45) 44px, rgb(201 50 15 / 0.45) 46px, transparent 46px), repeating-linear-gradient(transparent 0 33px, rgb(31 42 107 / 0.2) 33px 34px); }
+.hand { font-family: "Reenie Beanie", cursive; font-size: 33px; line-height: 34px; color: #1f2a6b; }
+.hand s { text-decoration-thickness: 2px; }
 
 @keyframes rise { from { opacity: 0; } }
 .rise { animation: rise .3s ease both; }

@@ -89,7 +89,9 @@ export const Badge = ({ tone = "none", children }: { tone?: keyof typeof tones; 
 
 export const Avatar = ({ name, size = 28 }: { name: string; size?: number }) => {
   const initials = name.split(" ").map((x) => x[0]).slice(0, 2).join("");
-  return <span aria-hidden style={{ width: size, height: size, fontSize: size * 0.4 }} className="type grid shrink-0 place-items-center border border-ink font-bold">{initials}</span>;
+  const code = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const inks = ["#0d0d0d", "#c9320f", "#1f2a6b", "#0f6b4c", "#6b1f5a"];
+  return <span aria-hidden style={{ width: size, height: size, fontSize: size * 0.42, color: inks[code % inks.length], transform: `rotate(${(code % 9) - 4}deg)`, borderWidth: Math.max(1.5, size * 0.05) }} className="type stamp-s grid shrink-0 place-items-center border-current font-bold">{initials}</span>;
 };
 
 export const Stat = ({ label, value, note, hot }: { label: string; value: string; note?: string; hot?: boolean }) => (
