@@ -1,0 +1,1 @@
+{ "name": "ajo", "private": true, "workspaces": ["server", "web"], "engines": { "node": ">=22" } }
