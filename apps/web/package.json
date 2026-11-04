@@ -1,0 +1,33 @@
+{
+  "name": "@ajo/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "check:pidgin": "node scripts/check-pidgin.mjs"
+  },
+  "dependencies": {
+    "@ajo/shared": "*",
+    "@fontsource-variable/archivo": "^5",
+    "@fontsource/courier-prime": "^5",
+    "@fontsource/reenie-beanie": "^5",
+    "qrcode": "^1",
+    "react": "^19",
+    "react-dom": "^19",
+    "react-router-dom": "^7",
+    "zod": "^3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4",
+    "@types/qrcode": "^1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5",
+    "tailwindcss": "^4",
+    "vite": "^7"
+  }
+}

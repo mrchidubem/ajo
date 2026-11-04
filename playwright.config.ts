@@ -1,5 +1,34 @@
+import { rmSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
+
+const RUN = Date.now().toString(36);
+process.env.E2E_ADMIN ??= `admin-${RUN}@ajo.test`;
+// every run starts from an empty database, so one run can never pass or fail because of another
+if (!process.env.TEST_WORKER_INDEX) rmSync("apps/api/.pgdata-e2e", { recursive: true, force: true });
+
+// The real web app against the real API on a real PostgreSQL.
+// Only Redis, Paystack and email are stand-ins: see apps/api/scripts/dev.ts.
 export default defineConfig({
-  testDir: "e2e", timeout: 180000, workers: 1, reporter: "line",
-  use: { baseURL: "http://localhost:5173", channel: "chrome" },
+  testDir: "./e2e",
+  timeout: 120_000,
+  expect: { timeout: 15_000 },
+  workers: 1,
+  retries: 0,
+  reporter: [["list"]],
+  use: {
+    baseURL: "http://localhost:5173",
+    channel: "chrome",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  webServer: [
+    {
+      command: "npm run dev:demo -w @ajo/api",
+      url: "http://localhost:8787/health/live",
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: { ADMIN_EMAILS: process.env.E2E_ADMIN, PG_DATA: "../.pgdata-e2e" },
+    },
+    { command: "npm run dev -w @ajo/web", url: "http://localhost:5173", reuseExistingServer: false, timeout: 60_000 },
+  ],
 });

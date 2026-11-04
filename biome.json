@@ -1,0 +1,17 @@
+{
+  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "files": { "ignore": ["**/dist/**", "**/node_modules/**", "**/.pgdata/**"] },
+  "organizeImports": { "enabled": false },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "style": { "noNonNullAssertion": "off", "useTemplate": "off", "noParameterAssign": "off" },
+      "suspicious": { "noExplicitAny": "off", "noArrayIndexKey": "off" },
+      "a11y": { "noSvgWithoutTitle": "off", "useKeyWithClickEvents": "off", "useSemanticElements": "off" },
+      "complexity": { "noForEach": "off", "useLiteralKeys": "off" }
+    }
+  }
+}

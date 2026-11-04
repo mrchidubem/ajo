@@ -1,0 +1,228 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource/courier-prime/400.css";
+@import "@fontsource/courier-prime/700.css";
+@import "@fontsource/reenie-beanie/400.css";
+
+/* The esusu collector's passbook, made digital: ruled lines, typewriter figures, rubber stamps.
+   Vermilion is stamp ink. It only ever means "this needs you" or "this is done". */
+@theme {
+  --color-page: #ffffff;
+  --color-card: #ffffff;
+  --color-sunk: #f4f4f1;
+  --color-line: #dcdcd7;
+  --color-line-2: #0d0d0d;
+  --color-ink: #0d0d0d;
+  --color-ink-2: #36363a;
+  --color-muted: #5f5f64;
+  --color-hot: #c9320f;
+  --color-hot-2: #a82809;
+  --color-hot-tint: #fdeee9;
+  --color-good: #0f6b4c;
+  --color-good-tint: #e7f4ee;
+  --color-warn: #8a5300;
+  --color-warn-tint: #fdf3e0;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Courier Prime", ui-monospace, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    background: #fff;
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    font-stretch: 112%;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  a {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-hot);
+    outline-offset: 2px;
+  }
+  input,
+  select {
+    font: inherit;
+  }
+  ::selection {
+    background: var(--color-hot);
+    color: #fff;
+  }
+}
+.display {
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  line-height: 0.94;
+}
+.type {
+  font-family: var(--font-mono);
+  letter-spacing: 0;
+}
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.grid > * {
+  min-width: 0;
+}
+.tiny-caps {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* The name ring turns slowly, like someone reading it round the table */
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.turning {
+  animation: turn 150s linear infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.name-seg {
+  transition: fill 700ms ease, stroke 700ms ease;
+}
+
+/* The stamp lands hard, then settles */
+@keyframes stamp-in {
+  0% {
+    transform: rotate(var(--r, -8deg)) scale(2.4);
+    opacity: 0;
+  }
+  55% {
+    transform: rotate(var(--r, -8deg)) scale(0.94);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--r, -8deg)) scale(1);
+    opacity: 1;
+  }
+}
+.stamp {
+  display: inline-block;
+  transform: rotate(var(--r, -8deg));
+  border: 2px solid currentColor;
+  color: var(--color-hot);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  filter: url(#ink);
+  mix-blend-mode: multiply;
+  white-space: nowrap;
+}
+.stamp-s {
+  filter: url(#ink-s);
+}
+.stamp-land {
+  animation: stamp-in 420ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+/* A receipt torn from the book */
+.torn {
+  --t: 9px;
+  padding-bottom: 20px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--t))
+    51% repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - var(--t) + 1px) no-repeat;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--t)) 51%
+    repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - var(--t) + 1px) no-repeat;
+}
+
+/* The notebook everybody already knows: ruled paper, a red margin, biro, a tea ring */
+.notebook {
+  padding: 34px 20px 34px 58px;
+  background-color: #fbfaf5;
+  background-image: radial-gradient(
+      circle at 82% 16%,
+      transparent 44px,
+      rgb(139 94 40 / 0.16) 46px,
+      rgb(139 94 40 / 0.05) 53px,
+      transparent 56px
+    ),
+    linear-gradient(90deg, transparent 44px, rgb(201 50 15 / 0.45) 44px, rgb(201 50 15 / 0.45) 46px, transparent 46px),
+    repeating-linear-gradient(transparent 0 33px, rgb(31 42 107 / 0.2) 33px 34px);
+}
+.hand {
+  font-family: "Reenie Beanie", cursive;
+  font-size: 33px;
+  line-height: 34px;
+  color: #1f2a6b;
+}
+.hand s {
+  text-decoration-thickness: 2px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+  }
+}
+.rise {
+  animation: rise .3s ease both;
+}
+@keyframes sheet {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+}
+.sheet {
+  animation: sheet .24s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes up {
+  from {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+}
+@media (max-width: 767px) {
+  .sheet {
+    animation-name: up;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .sheet,
+  .turning,
+  .stamp-land {
+    animation: none;
+  }
+  .name-seg {
+    transition: none;
+  }
+}
+
+/* Printing a receipt prints only the receipt */
+@media print {
+  body > #root {
+    display: none;
+  }
+  .no-print {
+    display: none !important;
+  }
+  [role="dialog"] {
+    position: static !important;
+    background: none !important;
+  }
+}

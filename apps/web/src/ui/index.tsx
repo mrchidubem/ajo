@@ -1,0 +1,435 @@
+import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode } from "react";
+import { useEffect, useId, useRef } from "react";
+import { Link } from "react-router-dom";
+import { ApiError } from "../lib/api";
+import { useLang } from "../lib/lang";
+import type { Query } from "../lib/use-query";
+
+/** Makes stamps look like real ink: worn and slightly uneven. Rendered once at the app root. */
+export const InkFilter = () => (
+  <svg width="0" height="0" aria-hidden style={{ position: "absolute" }}>
+    <filter id="ink-s">
+      <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="1" seed="3" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.7" />
+    </filter>
+    <filter id="ink">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" result="d" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="3" seed="9" result="w" />
+      <feColorMatrix in="w" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.5" result="m" />
+      <feComposite in="d" in2="m" operator="in" />
+    </filter>
+  </svg>
+);
+
+const STAMP_SIZE = {
+  s: "stamp-s px-2 py-1 text-[14px]",
+  m: "px-3 py-2 text-[20px]",
+  l: "border-4 px-5 py-3 text-[44px]",
+};
+export const Stamp = ({
+  children = "PAID",
+  size = "s",
+  r = -8,
+  land,
+}: { children?: ReactNode; size?: keyof typeof STAMP_SIZE; r?: number; land?: boolean }) => (
+  <span
+    className={`stamp ${land ? "stamp-land" : ""} ${STAMP_SIZE[size]}`}
+    style={{ "--r": `${r}deg` } as CSSProperties}
+  >
+    {children}
+  </span>
+);
+/** A different lean per row, so a column of stamps looks hand-pressed. */
+export const stampLean = (i: number) => [-7, 4, -3, 6, -9][i % 5]!;
+
+/** The signature: a ring made of the members' names. Paid names are solid; an unpaid name is only an outline. */
+export function NameRing({
+  names,
+  unpaid = [],
+  size = 600,
+  light,
+  children,
+  label,
+}: { names: string[]; unpaid?: number[]; size?: number; light?: boolean; children?: ReactNode; label: string }) {
+  const id = useId();
+  const r = size / 2 - size * 0.075;
+  const c = 2 * Math.PI * r;
+  const longest = Math.max(1, ...names.map((n) => n.length));
+  const font = Math.min(size * 0.082, ((c / Math.max(1, names.length)) * 0.88) / (longest * 0.82));
+  const ink = light ? "#ffffff" : "#0d0d0d";
+  return (
+    <div style={{ width: "100%", maxWidth: size, aspectRatio: "1 / 1" }} className="relative mx-auto">
+      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="block size-full overflow-visible">
+        <defs>
+          <path id={id} d={`M ${size / 2} ${size / 2 - r} a ${r} ${r} 0 1 1 -0.01 0`} fill="none" />
+        </defs>
+        <circle cx={size / 2} cy={size / 2} r={r - font * 0.5} fill="none" stroke={ink} strokeWidth={2} />
+        <g className="turning">
+          {names.map((n, i) => {
+            const out = unpaid.includes(i);
+            return (
+              <text
+                key={i}
+                style={{ fontSize: font, fontWeight: 800, fontStretch: "125%", letterSpacing: "0.01em" }}
+                className="name-seg"
+                fill={out ? "transparent" : ink}
+                stroke={out ? "#c9320f" : "none"}
+                strokeWidth={out ? 1.4 : 0}
+              >
+                <textPath
+                  href={`#${id}`}
+                  startOffset={`${((i + 0.5) / names.length) * 100}%`}
+                  textAnchor="middle"
+                  textLength={(c / names.length) * 0.88}
+                  lengthAdjust="spacing"
+                >
+                  {n.toUpperCase()}
+                </textPath>
+              </text>
+            );
+          })}
+          {names.map((_, i) => {
+            const a = (i / names.length) * 2 * Math.PI - Math.PI / 2;
+            return (
+              <circle
+                key={i}
+                cx={size / 2 + (r + font * 0.32) * Math.cos(a)}
+                cy={size / 2 + (r + font * 0.32) * Math.sin(a)}
+                r={size * 0.008}
+                fill={ink}
+              />
+            );
+          })}
+        </g>
+      </svg>
+      {children && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-[18%] text-center">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A collector's card row: one box per member, ticked off as they pay. */
+export function Seats({ total, paid, hot }: { total: number; paid: number; hot?: number }) {
+  return (
+    <span role="img" aria-label={`${paid} of ${total}`} className="inline-flex flex-wrap gap-[3px]">
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={`block size-3 border ${i === hot ? "border-hot bg-hot" : i < paid ? "border-ink bg-ink" : "border-ink/40"}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+type BtnKind = "hot" | "ink" | "line" | "ghost";
+type BtnSize = "s" | "m" | "l";
+const btnClass = (kind: BtnKind = "ink", size: BtnSize = "m") =>
+  `inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap transition-colors disabled:opacity-50 [font-stretch:112%] ${
+    { s: "min-h-9 px-3 text-[13px]", m: "min-h-11 px-4 text-[14px]", l: "min-h-14 px-6 text-[16px]" }[size]
+  } ${
+    {
+      hot: "bg-hot text-white hover:bg-hot-2",
+      ink: "bg-ink text-white hover:bg-hot",
+      line: "border-2 border-ink bg-white text-ink hover:bg-ink hover:text-white",
+      ghost: "text-ink underline-offset-4 hover:underline",
+    }[kind]
+  }`;
+export const Button = ({
+  kind,
+  size,
+  className = "",
+  ...p
+}: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; size?: BtnSize }) => (
+  <button type="button" {...p} className={`${btnClass(kind, size)} ${className}`} />
+);
+export const LinkButton = ({
+  to,
+  kind,
+  size,
+  children,
+  className = "",
+}: { to: string; kind?: BtnKind; size?: BtnSize; children: ReactNode; className?: string }) => (
+  <Link to={to} className={`${btnClass(kind, size)} ${className}`}>
+    {children}
+  </Link>
+);
+export const TextLink = ({ to, children }: { to: string; children: ReactNode }) => (
+  <Link to={to} className="font-semibold text-[14px] underline underline-offset-4 hover:text-hot">
+    {children}
+  </Link>
+);
+
+/** A ruled section of the book: a heavy line on top, no box around it. */
+export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
+  <section className={`border-ink border-t-2 ${className}`}>{children}</section>
+);
+export const CardHead = ({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) => (
+  <div className="flex flex-wrap items-baseline justify-between gap-3 border-line border-b py-3">
+    <div className="flex flex-wrap items-baseline gap-x-3">
+      <h2 className="text-[17px]">{title}</h2>
+      {sub && <p className="text-[13.5px] text-muted">{sub}</p>}
+    </div>
+    {right}
+  </div>
+);
+
+const TONES = { good: "text-good", hot: "text-hot", warn: "text-warn", none: "text-ink-2", ink: "text-ink" };
+export const Badge = ({ tone = "none", children }: { tone?: keyof typeof TONES; children: ReactNode }) => (
+  <span className={`tiny-caps inline-flex items-center gap-1.5 whitespace-nowrap ${TONES[tone]}`}>
+    <span aria-hidden className="size-1.5 bg-current" />
+    {children}
+  </span>
+);
+
+/** A member's chop: their initials, stamped. */
+export const Avatar = ({ name, size = 28 }: { name: string; size?: number }) => {
+  const initials = name
+    .split(" ")
+    .map((x) => x[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+  const code = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const inks = ["#0d0d0d", "#c9320f", "#1f2a6b", "#0f6b4c", "#6b1f5a"];
+  return (
+    <span
+      aria-hidden
+      style={{
+        width: size,
+        height: size,
+        fontSize: size * 0.42,
+        color: inks[code % inks.length],
+        transform: `rotate(${(code % 9) - 4}deg)`,
+        borderWidth: Math.max(1.5, size * 0.05),
+      }}
+      className="type stamp-s grid shrink-0 place-items-center border-current font-bold"
+    >
+      {initials}
+    </span>
+  );
+};
+
+export const Stat = ({ label, value, note, hot }: { label: string; value: string; note?: string; hot?: boolean }) => (
+  <div className="min-w-0">
+    <p className="tiny-caps text-muted">{label}</p>
+    <p className={`display mt-2 text-[21px] sm:text-[26px] md:text-[34px] ${hot ? "text-hot" : ""}`}>{value}</p>
+    {note && <p className="mt-1.5 text-[13px] text-muted">{note}</p>}
+  </div>
+);
+
+export function Field({
+  label,
+  hint,
+  error,
+  id,
+  ...p
+}: { label: string; hint?: string; error?: string } & InputHTMLAttributes<HTMLInputElement>) {
+  const auto = useId();
+  const fid = id ?? auto;
+  const note = `${fid}-note`;
+  return (
+    <div>
+      <label htmlFor={fid} className="tiny-caps text-ink">
+        {label}
+      </label>
+      <input
+        id={fid}
+        {...p}
+        aria-invalid={!!error || undefined}
+        aria-describedby={error || hint ? note : undefined}
+        className={`mt-1 block min-h-12 w-full border-0 border-b-2 bg-transparent px-0 text-[17px] outline-none focus:border-hot disabled:text-muted ${error ? "border-hot" : "border-ink"}`}
+      />
+      {(error || hint) && (
+        <p id={note} className={`mt-1 text-[13px] ${error ? "text-hot" : "text-muted"}`}>
+          {error ?? hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function Toggle({
+  label,
+  on,
+  onChange,
+  disabled,
+}: { label: string; on: boolean; onChange: (next: boolean) => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      className={`relative h-8 w-14 shrink-0 transition-colors disabled:opacity-50 ${on ? "bg-hot" : "bg-line"}`}
+    >
+      <span className={`absolute top-1 size-6 bg-white transition-all ${on ? "left-7" : "left-1"}`} />
+    </button>
+  );
+}
+
+export const Page = ({
+  title,
+  sub,
+  right,
+  children,
+}: { title: string; sub?: string; right?: ReactNode; children: ReactNode }) => (
+  <div className="rise mx-auto max-w-[1240px]">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4 md:mb-10">
+      <div className="min-w-0">
+        <h1 className="display text-[38px] md:text-[64px]">{title}</h1>
+        {sub && <p className="mt-3 text-[15px] text-ink-2 md:text-[17px]">{sub}</p>}
+      </div>
+      {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
+    </div>
+    {children}
+  </div>
+);
+
+export const Scroll = ({ children }: { children: ReactNode }) => <div className="overflow-x-auto">{children}</div>;
+export const th = "px-4 py-2.5 text-left tiny-caps font-normal whitespace-nowrap text-muted first:pl-0 last:pr-0";
+export const td = "px-4 py-3 align-middle first:pl-0 last:pr-0";
+
+const ICONS: Record<string, string> = {
+  plus: "M12 5v14M5 12h14",
+  check: "M5 12.500l4.500 4.500L19 7.500",
+  x: "M6 6l12 12M18 6L6 18",
+  down: "M12 4v12M6 11l6 6 6-6M5 21h14",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  arrow: "M4 12h16M14 6l6 6-6 6",
+  up: "M12 19V5M6 11l6-6 6 6",
+  dn: "M12 5v14M6 13l6 6 6-6",
+  lock: "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3",
+  alert: "M12 4l9 16H3zM12 10v4M12 17.500v.1",
+  bank: "M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18",
+  ring: "M12 3a9 9 0 109 9",
+};
+export const Icon = ({
+  name,
+  size = 18,
+  className = "",
+}: { name: keyof typeof ICONS; size?: number; className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="square"
+    strokeLinejoin="miter"
+    aria-hidden
+    className={`shrink-0 ${className}`}
+  >
+    <path d={ICONS[name]} />
+  </svg>
+);
+
+export const Spinner = () => (
+  <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
+);
+
+/** What every screen shows while it loads, or when it can't. */
+export function Loading() {
+  const { t } = useLang();
+  return (
+    <div
+      role="status"
+      className="rise mx-auto flex max-w-[1240px] items-center gap-3 border-ink border-t-2 py-6 text-[15px] text-muted"
+    >
+      <Spinner />
+      {t("Opening the book")}
+    </div>
+  );
+}
+export function Failed({ error, retry }: { error: ApiError; retry?: () => void }) {
+  const { t } = useLang();
+  const offline = error.code === "OFFLINE";
+  return (
+    <div role="alert" className="mx-auto max-w-[640px] border-ink border-t-2 py-6">
+      <span className="grid size-10 place-items-center bg-hot-tint text-hot">
+        <Icon name={offline ? "x" : "alert"} />
+      </span>
+      <h2 className="mt-3 text-[18px]">{offline ? t("You're offline") : t("That didn't work")}</h2>
+      <p className="mt-1 text-[15px] text-ink-2">
+        {offline ? t("Your circles are safe. Try again when you're back.") : t(error.message)}
+      </p>
+      {error.requestId && (
+        <p className="type mt-2 text-[12.5px] text-muted">
+          {t("Reference")}: {error.requestId}
+        </p>
+      )}
+      {retry && (
+        <Button kind="line" className="mt-3" onClick={retry}>
+          {t("Try again")}
+        </Button>
+      )}
+    </div>
+  );
+}
+/** A query's loading and error states, then its content. A reload keeps the old content on screen. */
+export function Loaded<T>({ query, children }: { query: Query<T>; children: (data: T) => ReactNode }) {
+  if (query.data) return <>{children(query.data)}</>;
+  if (query.error) return <Failed error={query.error} retry={() => void query.reload()} />;
+  return <Loading />;
+}
+
+/** The result of an action, said out loud to a screen reader too. */
+export const Notice = ({ tone = "good", children }: { tone?: "good" | "hot"; children: ReactNode }) => (
+  <p role={tone === "hot" ? "alert" : "status"} className={`text-[14px] ${tone === "hot" ? "text-hot" : "text-good"}`}>
+    {children}
+  </p>
+);
+export const errorText = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong");
+
+/** A panel over the page. Esc closes it, and focus goes in and comes back. */
+export function Dialog({
+  label,
+  onClose,
+  children,
+  className = "",
+  panelClass = "",
+}: { label: string; onClose: () => void; children: ReactNode; className?: string; panelClass?: string }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    panel.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab" || !panel.current) return;
+      const items = panel.current.querySelectorAll<HTMLElement>(
+        "a[href],button:not(:disabled),input:not(:disabled),select,textarea",
+      );
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+      before?.focus();
+    };
+  }, [onClose]);
+  return (
+    <div className={`fixed inset-0 z-50 ${className}`} role="dialog" aria-modal="true" aria-label={label}>
+      <div ref={panel} tabIndex={-1} className={`outline-none ${panelClass}`}>
+        {children}
+      </div>
+    </div>
+  );
+}

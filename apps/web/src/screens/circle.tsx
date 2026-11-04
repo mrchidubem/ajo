@@ -1,0 +1,1265 @@
+import {
+  type CircleDetailDto,
+  type CircleSummaryDto,
+  type CreatedInviteDto,
+  CreateCircle,
+  type InviteDto,
+  type MemberRecordDto,
+  type PaymentStatusDto,
+  type StartPaymentDto,
+  type StatementDto,
+} from "@ajo/shared";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Link, NavLink, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { api } from "../lib/api";
+import {
+  dayFull,
+  dayLong,
+  dayShort,
+  daysUntil,
+  firstName,
+  koboFromText,
+  moment,
+  monthYear,
+  naira,
+  shortRef,
+  todayInLagos,
+} from "../lib/format";
+import { inked, useLang } from "../lib/lang";
+import { safeNext, useMe, useSession } from "../lib/session";
+import { useQuery } from "../lib/use-query";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardHead,
+  Dialog,
+  errorText,
+  Failed,
+  Field,
+  Icon,
+  Loaded,
+  LinkButton,
+  Loading,
+  NameRing,
+  Notice,
+  Page,
+  Scroll,
+  Seats,
+  Spinner,
+  Stamp,
+  Stat,
+  stampLean,
+  td,
+  th,
+} from "../ui";
+import { Brand } from "../ui/shell";
+import { wantsAutopay } from "./account";
+import { check, useSubmit } from "./auth";
+import { circleState } from "./home";
+
+type T = ReturnType<typeof useLang>["t"];
+const frequencyWord = (f: string, t: T) => (f === "weekly" ? t("weekly") : t("monthly"));
+/** A big circle's ring can't fit full names. */
+const ringNames = (names: string[]) => (names.length > 8 ? names.map(firstName) : names);
+
+// ---------- The list ----------
+export function Circles() {
+  const { t } = useLang();
+  const circles = useQuery<{ circles: CircleSummaryDto[] }>("/circles");
+  return (
+    <Page
+      title={t("Circles")}
+      sub={t("Every savings circle you belong to.")}
+      right={
+        <LinkButton to="/circles/new" kind="ink">
+          <Icon name="plus" size={16} />
+          {t("New circle")}
+        </LinkButton>
+      }
+    >
+      <Loaded query={circles}>
+        {({ circles: list }) =>
+          !list.length ? (
+            <Card className="py-8">
+              <Seats total={5} paid={0} />
+              <h2 className="mt-4 text-[18px]">{t("Start your first circle")}</h2>
+              <p className="mt-1 max-w-[42ch] text-[15px] text-ink-2">
+                {t("Create one and invite your people, or open an invite link someone sent you.")}
+              </p>
+              <LinkButton to="/circles/new" kind="ink" className="mt-4">
+                {t("Create a circle")}
+              </LinkButton>
+            </Card>
+          ) : (
+            <ul className="border-ink border-t-2">
+              {list.map((c) => {
+                const state = circleState(c, t);
+                const boxes =
+                  c.status === "forming" ? c.members : c.status === "finished" ? c.members : (c.cycle?.paidCount ?? 0);
+                return (
+                  <li key={c.id} className="border-line border-b">
+                    <Link
+                      to={`/circles/${c.id}`}
+                      className="group grid items-center gap-x-8 gap-y-2 py-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto] md:py-7"
+                    >
+                      <span>
+                        <span className="display block text-[28px] group-hover:text-hot md:text-[38px]">{c.name}</span>
+                        <span className="mt-1.5 block text-[14px] text-muted">
+                          {c.status === "forming" && t("Not started. Starts {date}", { date: dayShort(c.startsOn) })}
+                          {c.status === "finished" && t("Finished")}
+                          {c.status === "running" &&
+                            c.cycle &&
+                            `${t("Cycle {a} of {b}", { a: c.cycle.number, b: c.members })} · ${dayShort(c.cycle.dueOn)}`}
+                        </span>
+                      </span>
+                      <Seats
+                        total={c.status === "forming" ? c.maxMembers : c.members}
+                        paid={boxes}
+                        hot={c.status === "running" && !c.iPaid ? boxes : undefined}
+                      />
+                      <span className="flex items-center justify-between gap-5 md:block md:text-right">
+                        <span className="num font-bold text-[20px]">
+                          {naira(c.contributionMinor)}{" "}
+                          <span className="font-normal text-[13px] text-muted">
+                            / {c.frequency === "weekly" ? t("wk") : t("mo")}
+                          </span>
+                        </span>
+                        <span className="md:mt-1 md:block">
+                          <Badge tone={state.tone}>{state.label}</Badge>
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        }
+      </Loaded>
+    </Page>
+  );
+}
+
+// ---------- New circle ----------
+export function NewCircle() {
+  const { t } = useLang();
+  const nav = useNavigate();
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("10,000");
+  const [size, setSize] = useState(5);
+  const [frequency, setFrequency] = useState<"monthly" | "weekly">("monthly");
+  const [startsOn, setStartsOn] = useState(todayInLagos());
+  const f = useSubmit();
+  const kobo = koboFromText(amount);
+  const count = Math.min(Math.max(size || 2, 2), 50);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const v = check(CreateCircle, { name, contributionMinor: kobo, frequency, maxMembers: size, startsOn });
+    if (!v.ok) return f.invalid(v.fields);
+    void f.run(async () => {
+      const r = await api.post<{ id: string }>("/circles", v.data);
+      nav(`/circles/${r.id}`, { replace: true });
+    });
+  };
+  return (
+    <Page
+      title={t("New circle")}
+      sub={t("These rules are fixed once the circle starts, so everyone knows where they stand.")}
+    >
+      <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <Card className="py-5 md:py-7">
+          <form className="grid gap-4" onSubmit={submit} noValidate>
+            <Field
+              label={t("Circle name")}
+              placeholder={t("Office circle")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              error={f.fields.name}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label={t("Each member pays (₦)")}
+                inputMode="numeric"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                error={f.fields.contributionMinor}
+              />
+              <Field
+                label={t("Number of members")}
+                type="number"
+                min={2}
+                max={50}
+                value={size || ""}
+                onChange={(e) => setSize(Number(e.target.value))}
+                error={f.fields.maxMembers}
+              />
+            </div>
+            <fieldset>
+              <legend className="tiny-caps">{t("How often")}</legend>
+              <div className="mt-1.5 grid grid-cols-2 gap-1 bg-sunk p-1">
+                {(["monthly", "weekly"] as const).map((x) => (
+                  <button
+                    key={x}
+                    type="button"
+                    aria-pressed={frequency === x}
+                    onClick={() => setFrequency(x)}
+                    className={`min-h-10 text-[14px] ${frequency === x ? "bg-ink font-semibold text-white" : "text-ink-2"}`}
+                  >
+                    {x === "monthly" ? t("Monthly") : t("Weekly")}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <Field
+              label={t("First payment due")}
+              type="date"
+              min={todayInLagos()}
+              value={startsOn}
+              onChange={(e) => setStartsOn(e.target.value)}
+              error={f.fields.startsOn}
+            />
+            {f.error && <Notice tone="hot">{f.error}</Notice>}
+            <div className="flex flex-wrap gap-2">
+              <Button kind="ink" size="l" type="submit" disabled={f.busy}>
+                {t("Create circle")}
+              </Button>
+              <LinkButton to="/circles" kind="ghost" size="l">
+                {t("Cancel")}
+              </LinkButton>
+            </div>
+          </form>
+        </Card>
+        <Card className="py-5 md:py-7">
+          <p className="tiny-caps">{t("What everyone is signing up for")}</p>
+          <p className="tiny-caps mt-5 text-muted">{t("Each pot")}</p>
+          <p className="display mt-2 text-[56px]">{naira(kobo * count)}</p>
+          <div className="mt-4">
+            <Seats total={count} paid={0} />
+          </div>
+          <dl className="mt-5 divide-y divide-line text-[14px]">
+            {[
+              [t("Each member pays"), `${naira(kobo)} ${frequencyWord(frequency, t)}`],
+              [t("Each member receives"), t("{amount}, once", { amount: naira(kobo * count) })],
+              [t("Runs for"), frequency === "weekly" ? t("{n} weeks", { n: count }) : t("{n} months", { n: count })],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 py-2.5">
+                <dt className="text-muted">{k}</dt>
+                <dd className="num text-right font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      </div>
+    </Page>
+  );
+}
+
+// ---------- One circle ----------
+export function CircleDetail() {
+  const { id = "", tab } = useParams();
+  const { t } = useLang();
+  const detail = useQuery<CircleDetailDto>(`/circles/${id}`);
+  return (
+    <Loaded query={detail}>
+      {(d) => {
+        if (d.circle.status === "forming") return <Forming d={d} reload={detail.reload} />;
+        const c = d.circle;
+        const sub = [
+          `${naira(c.contributionMinor)} ${frequencyWord(c.frequency, t)}`,
+          t("{n} members", { n: d.members.length }),
+          t("Started {date}", { date: dayShort(c.startsOn) }),
+        ].join(" · ");
+        const tabs = [
+          ["", t("Overview")],
+          ["members", t("Members")],
+          ["schedule", t("Schedule")],
+          ["statement", t("Statement")],
+          ["settings", t("Settings")],
+        ] as const;
+        return (
+          <Page title={c.name} sub={sub}>
+            <nav
+              aria-label={c.name}
+              className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-line border-b px-4 md:mx-0 md:px-0"
+            >
+              {tabs.map(([path, label]) => (
+                <NavLink
+                  key={path}
+                  to={`/circles/${id}${path ? `/${path}` : ""}`}
+                  end
+                  className={({ isActive }) =>
+                    `-mb-px flex min-h-10 items-center whitespace-nowrap border-b-2 px-3 text-[14px] ${isActive ? "border-ink font-medium" : "border-transparent text-muted hover:text-ink"}`
+                  }
+                >
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+            {!tab && <Overview d={d} id={id} />}
+            {tab === "members" && <MembersTab d={d} id={id} />}
+            {tab === "schedule" && <ScheduleTab d={d} />}
+            {tab === "statement" && <StatementTab id={id} />}
+            {tab === "settings" && <SettingsTab d={d} id={id} reload={detail.reload} />}
+          </Page>
+        );
+      }}
+    </Loaded>
+  );
+}
+
+function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
+  const { t } = useLang();
+  const me = useMe();
+  const [sheet, setSheet] = useState(false);
+  const cur = d.current;
+  const names = ringNames(d.members.map((m) => m.name));
+
+  if (!cur) {
+    return (
+      <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        <NameRing names={names} label={t("Every name is solid. This circle is finished.")}>
+          <p className="tiny-caps text-muted">{t("Finished")}</p>
+          <div className="mt-2">
+            <Stamp size="m" r={-9}>
+              DONE
+            </Stamp>
+          </div>
+        </NameRing>
+        <div>
+          <p className="display text-[34px] md:text-[48px]">{t("Every member has received. The ring is closed.")}</p>
+          <p className="mt-5 text-[15px]">
+            {t("In the pool")}: <b className="num font-bold">{naira(d.circle.poolBalanceMinor)}</b>
+          </p>
+          <Link
+            to={`/circles/${id}/statement`}
+            className="mt-2 inline-block font-semibold text-[14px] underline underline-offset-4 hover:text-hot"
+          >
+            {t("See every kobo")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const unpaid = d.members.flatMap((m, i) => (m.status === "paid" ? [] : [i]));
+  const iOwe = cur.myStatus !== "paid";
+  const everyonePaid = unpaid.length === 0;
+  const iReceive = cur.recipientId === me.id;
+  const days = daysUntil(cur.dueOn);
+  return (
+    <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+      <NameRing
+        names={names}
+        unpaid={unpaid}
+        label={t("{a} of {b} have paid. Names not yet paid are shown as an outline.", {
+          a: cur.paidCount,
+          b: cur.memberCount,
+        })}
+      >
+        <p className="tiny-caps text-muted">
+          {iReceive ? t("You receive") : t("{name} receives", { name: firstName(cur.recipientName) })}
+        </p>
+        <p className="display my-2 text-[44px] sm:text-[60px] lg:text-[72px]">{naira(cur.potMinor)}</p>
+        <p className="tiny-caps text-muted">{t("Cycle {a} of {b}", { a: cur.number, b: d.cycles.length })}</p>
+      </NameRing>
+      <div>
+        {iOwe ? (
+          <>
+            <h2 className="display text-[38px] md:text-[56px]">
+              {inked(
+                unpaid.length === 1 ? t("Your name is the only one *missing.*") : t("Your name is still *missing.*"),
+              )}
+            </h2>
+            <div className="mt-6">
+              <Button kind="hot" size="l" className="w-full sm:w-auto sm:px-12" onClick={() => setSheet(true)}>
+                {t("Pay {amount}", { amount: naira(d.circle.contributionMinor) })}
+              </Button>
+            </div>
+            <p className={`type mt-3 text-[14px] ${days < 0 ? "font-bold text-hot" : "text-muted"}`}>
+              {days < 0
+                ? t("{n} days late. {name} is waiting.", { n: -days, name: firstName(cur.recipientName) })
+                : t("Due {date}", { date: dayFull(cur.dueOn) })}
+            </p>
+          </>
+        ) : everyonePaid ? (
+          <EveryonePaid d={d} iReceive={iReceive} hasAccount={!!me.payoutAccount} />
+        ) : (
+          <h2 className="display text-[34px] md:text-[48px]">
+            {t("You've paid. Waiting on {n} more.", { n: unpaid.length })}
+          </h2>
+        )}
+        <ol className="mt-8 border-ink border-t-2">
+          {d.members.map((m, i) => (
+            <li
+              key={m.userId}
+              className="grid min-h-[58px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2 border-line border-b py-2"
+            >
+              <span className="type text-[14px] text-muted">{m.position}.</span>
+              <span className="min-w-0">
+                <span className="block truncate font-semibold text-[16px]">
+                  <Link to={`/people/${id}/${m.userId}`} className="underline-offset-4 hover:text-hot hover:underline">
+                    {m.name}
+                  </Link>
+                  {m.isMe && <span className="font-normal text-muted"> ({t("you")})</span>}
+                  {m.userId === cur.recipientId && (
+                    <span className="tiny-caps ml-2 font-normal text-muted">{t("Receives")}</span>
+                  )}
+                </span>
+                <span className="type block text-[13px] text-muted">
+                  {m.paidAt ? moment(m.paidAt) : m.status === "pending" ? t("Payment under way") : t("Not paid yet")}
+                </span>
+              </span>
+              {m.status === "paid" ? (
+                <Stamp r={stampLean(i)}>PAID</Stamp>
+              ) : (
+                <span
+                  className={`tiny-caps border border-dashed px-2 py-1 ${m.overdue ? "border-hot bg-hot-tint text-hot" : "border-hot text-hot"}`}
+                >
+                  {m.overdue ? t("Late") : t("Due")}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+        <div className="mt-5 flex flex-wrap items-baseline justify-between gap-3">
+          <p className="text-[15px]">
+            {t("In the pool")}: <b className="num font-bold">{naira(d.circle.poolBalanceMinor)}</b>
+          </p>
+          <Link
+            to={`/circles/${id}/statement`}
+            className="font-semibold text-[14px] underline underline-offset-4 hover:text-hot"
+          >
+            {t("See every kobo")}
+          </Link>
+        </div>
+      </div>
+      {sheet && <PaySheet d={d} onClose={() => setSheet(false)} />}
+    </div>
+  );
+}
+
+/** Everyone's in: either the pot is moving, it's waiting for an account, or a transfer failed and will retry. */
+function EveryonePaid({ d, iReceive, hasAccount }: { d: CircleDetailDto; iReceive: boolean; hasAccount: boolean }) {
+  const { t } = useLang();
+  const cur = d.current!;
+  if (cur.status === "paying")
+    return (
+      <h2 className="display text-[34px] md:text-[48px]">
+        {iReceive
+          ? t("Everyone has paid. {pot} is on its way to you.", { pot: naira(cur.potMinor) })
+          : t("Everyone has paid. {pot} is on its way to {name}.", {
+              pot: naira(cur.potMinor),
+              name: firstName(cur.recipientName),
+            })}
+      </h2>
+    );
+  if (iReceive && !hasAccount) {
+    return (
+      <div>
+        <span className="grid size-10 place-items-center bg-warn-tint text-warn">
+          <Icon name="bank" />
+        </span>
+        <h2 className="mt-3 text-[24px]">
+          {t("Add your bank account to receive {pot}", { pot: naira(cur.potMinor) })}
+        </h2>
+        <p className="mt-1 text-[15px] text-ink-2">
+          {t("It's your turn. We'll send it as soon as your account is added.")}
+        </p>
+        <LinkButton to="/settings?tab=Payout+account" kind="hot" className="mt-3">
+          {t("Add account")}
+        </LinkButton>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <span className="grid size-10 place-items-center bg-warn-tint text-warn">
+        <Icon name="alert" />
+      </span>
+      <h2 className="mt-3 text-[24px]">{t("Everyone has paid. The pot is waiting to go.")}</h2>
+      <p className="mt-1 text-[15px] text-ink-2">
+        {t("The money is safely in the pool, and Ajo keeps trying automatically. Nothing is lost.")}
+      </p>
+    </div>
+  );
+}
+
+function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
+  const { t } = useLang();
+  const me = useMe();
+  const cur = d.current!;
+  // one key for this sheet: pressing twice sends the same request, and the server answers the same
+  const key = useRef(crypto.randomUUID());
+  const [autopay, setAutopay] = useState(wantsAutopay() || d.circle.myAutopay);
+  const f = useSubmit();
+  const go = () =>
+    void f.run(async () => {
+      const r = await api.post<StartPaymentDto>(
+        `/cycles/${cur.id}/contributions`,
+        { autopay },
+        { "idempotency-key": key.current },
+      );
+      window.location.assign(r.authorizationUrl);
+      // stay "busy" while the browser leaves for the checkout
+      await new Promise(() => {});
+    });
+  const iReceive = cur.recipientId === me.id;
+  return createPortal(
+    <Dialog
+      label={t("Confirm your payment")}
+      onClose={onClose}
+      className="flex items-end justify-end bg-ink/60 md:items-stretch"
+      panelClass="sheet flex max-h-[92svh] w-full flex-col overflow-y-auto bg-white md:max-h-none md:w-[440px]"
+    >
+      <div className="flex items-center justify-between border-line border-b px-5 py-3.5">
+        <h2 className="text-[16px]">{t("Confirm your payment")}</h2>
+        <button
+          type="button"
+          aria-label={t("Close")}
+          onClick={onClose}
+          className="grid size-10 place-items-center hover:bg-sunk"
+        >
+          <Icon name="x" />
+        </button>
+      </div>
+      <div className="flex-1 p-5">
+        <p className="text-[13px] text-muted">{t("You pay")}</p>
+        <p className="num font-medium text-[44px] leading-tight tracking-[-0.04em]">
+          {naira(d.circle.contributionMinor)}
+        </p>
+        <dl className="mt-5 divide-y divide-line border-line border-y text-[14px]">
+          {[
+            [t("Circle"), d.circle.name],
+            [t("Cycle"), t("{a} of {b}", { a: cur.number, b: d.cycles.length })],
+            [
+              t("Goes to"),
+              iReceive
+                ? t("You, once everyone has paid")
+                : t("{name}, once everyone has paid", { name: cur.recipientName }),
+            ],
+            [t("Due"), dayFull(cur.dueOn)],
+          ].map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4 py-3">
+              <dt className="text-muted">{k}</dt>
+              <dd className="text-right font-medium">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <label className="mt-4 flex min-h-11 items-center gap-3 border-line border-b pb-3 text-[14px]">
+          <input
+            type="checkbox"
+            checked={autopay}
+            onChange={(e) => setAutopay(e.target.checked)}
+            className="size-5 accent-[#c9320f]"
+          />
+          {t("Pay automatically from next cycle")}
+        </label>
+        <p className="mt-4 flex gap-2 text-[13px] text-ink-2 leading-relaxed">
+          <Icon name="lock" size={16} className="mt-0.5" />
+          {t(
+            "You'll finish on Paystack's secure page. The amount is set by the circle and can't be changed, and pressing twice can't charge you twice.",
+          )}
+        </p>
+        {f.error && (
+          <div className="mt-3">
+            <Notice tone="hot">{f.error}</Notice>
+          </div>
+        )}
+      </div>
+      <div className="border-line border-t p-5">
+        <Button kind="hot" size="l" className="w-full" disabled={f.busy} onClick={go}>
+          {f.busy ? (
+            <>
+              <Spinner />
+              {t("Opening Paystack")}
+            </>
+          ) : (
+            t("Continue to Paystack")
+          )}
+        </Button>
+      </div>
+    </Dialog>,
+    document.body,
+  );
+}
+
+const POLL_MS = 2000;
+const POLL_LIMIT_MS = 30_000;
+
+/** Back from Paystack. The redirect proves nothing: this only shows what the server has confirmed. */
+export function PaymentReturn() {
+  const { t } = useLang();
+  const { id = "" } = useParams();
+  const [params] = useSearchParams();
+  const reference = params.get("reference") ?? params.get("trxref") ?? "";
+  const [state, setState] = useState<PaymentStatusDto | null>(null);
+  const [timedOut, setTimedOut] = useState(false);
+  const [error, setError] = useState(false);
+  const detail = useQuery<CircleDetailDto>(state?.status === "paid" ? `/circles/${id}` : null);
+
+  const poll = useCallback(async () => {
+    try {
+      const s = await api.get<PaymentStatusDto>(`/payments/${encodeURIComponent(reference)}`);
+      setState(s);
+      setError(false);
+      return s.status !== "pending";
+    } catch {
+      setError(true);
+      return false;
+    }
+  }, [reference]);
+
+  useEffect(() => {
+    if (!reference) return;
+    const started = Date.now();
+    let stop = false;
+    const tick = async () => {
+      if (stop) return;
+      if (await poll()) return;
+      if (Date.now() - started > POLL_LIMIT_MS) return setTimedOut(true);
+      setTimeout(() => void tick(), POLL_MS);
+    };
+    void tick();
+    return () => {
+      stop = true;
+    };
+  }, [reference, poll]);
+
+  if (state?.status === "paid") {
+    const d = detail.data;
+    return (
+      <div className="rise mx-auto grid max-w-[1240px] items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        {d && (
+          <NameRing
+            names={ringNames(d.members.map((m) => m.name))}
+            unpaid={d.members.flatMap((m, i) => (m.status === "paid" ? [] : [i]))}
+            label={t("Your name is solid now. Your payment is confirmed.")}
+          >
+            <p className="tiny-caps text-muted">{t("Cycle {n}", { n: state.number })}</p>
+            <p className="display my-2 text-[44px] sm:text-[60px]">{naira(state.amountMinor)}</p>
+            <Stamp size="m" r={-11} land>
+              PAID
+            </Stamp>
+          </NameRing>
+        )}
+        <div>
+          <p role="status" className="display text-[38px] md:text-[56px]">
+            {t("Payment confirmed.")}
+          </p>
+          <p className="mt-4 text-[16px] text-ink-2">{t("Your receipt is on its way by email.")}</p>
+          <LinkButton to={`/circles/${id}`} kind="ink" size="l" className="mt-6">
+            {t("Back to the circle")}
+          </LinkButton>
+        </div>
+      </div>
+    );
+  }
+  if (state?.status === "failed") {
+    return (
+      <div role="alert" className="rise mx-auto max-w-[640px] border-ink border-t-2 py-6">
+        <span className="grid size-10 place-items-center bg-hot-tint text-hot">
+          <Icon name="alert" />
+        </span>
+        <h1 className="mt-3 text-[28px]">{t("Your payment didn't go through")}</h1>
+        <p className="mt-1 text-[15px] text-ink-2">{t("You weren't charged. Try again, or use a different card.")}</p>
+        <LinkButton to={`/circles/${id}`} kind="ink" className="mt-4">
+          {t("Try again")}
+        </LinkButton>
+      </div>
+    );
+  }
+  return (
+    <div role="status" className="rise mx-auto max-w-[640px] border-ink border-t-2 py-6">
+      <span className="grid size-10 place-items-center bg-warn-tint text-warn">{!timedOut && <Spinner />}</span>
+      <h1 className="mt-3 text-[28px]">{timedOut ? t("Still confirming") : t("Confirming with Paystack")}</h1>
+      <p className="mt-1 text-[15px] text-ink-2">
+        {t("If you paid, it will show here shortly. You won't be charged twice.")}
+      </p>
+      {error && (
+        <p className="mt-2 text-[14px] text-muted">
+          {t("We can't reach Ajo right now. Check your connection and try again.")}
+        </p>
+      )}
+      {timedOut && (
+        <LinkButton to={`/circles/${id}`} kind="line" className="mt-4">
+          {t("Back to the circle")}
+        </LinkButton>
+      )}
+    </div>
+  );
+}
+
+function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
+  const { t } = useLang();
+  return (
+    <Card>
+      <CardHead title={t("Members")} sub={t("{a} of {b} joined", { a: d.members.length, b: d.circle.maxMembers })} />
+      <Scroll>
+        <table className="w-full min-w-[560px] text-[14px]">
+          <thead>
+            <tr className="border-line border-b">
+              <th className={th}>{t("Member")}</th>
+              <th className={th}>{t("Turn")}</th>
+              <th className={th}>{t("This cycle")}</th>
+              <th className={th}>{t("Received")}</th>
+              <th className={th}>{t("On time")}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {d.members.map((m) => (
+              <tr key={m.userId}>
+                <td className={td}>
+                  <Link
+                    to={`/people/${id}/${m.userId}`}
+                    className="flex items-center gap-2.5 underline-offset-4 hover:text-hot hover:underline"
+                  >
+                    <Avatar name={m.name} />
+                    {m.name}
+                  </Link>
+                </td>
+                <td className={`${td} num`}>{m.position}</td>
+                <td className={td}>
+                  {m.status === "paid" ? (
+                    <Badge tone="good">{t("Paid")}</Badge>
+                  ) : (
+                    <Badge tone="hot">{m.overdue ? t("Late") : t("Due")}</Badge>
+                  )}
+                </td>
+                <td className={`${td} text-ink-2`}>{m.receivedAt ? moment(m.receivedAt) : t("Not yet")}</td>
+                <td className={`${td} num text-ink-2`}>{t("{a} of {b}", { a: m.paidOnTime, b: m.paidTotal })}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Scroll>
+    </Card>
+  );
+}
+
+function ScheduleTab({ d }: { d: CircleDetailDto }) {
+  const { t } = useLang();
+  const me = useMe();
+  const pot = d.circle.contributionMinor * d.members.length;
+  return (
+    <Card>
+      <CardHead title={t("Who receives when")} sub={t("The order was fixed when the circle started.")} />
+      <ol>
+        {d.cycles.map((y) => {
+          const past = y.status === "paid_out";
+          const now = y.id === d.current?.id;
+          return (
+            <li key={y.id} className="flex items-center gap-4 border-line border-b py-4 last:border-0">
+              <span
+                className={`num grid size-9 shrink-0 place-items-center font-medium text-[13px] ${past ? "bg-ink text-white" : now ? "bg-hot text-white" : "bg-sunk text-ink-2"}`}
+              >
+                {past ? <Icon name="check" size={16} /> : y.number}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium text-[15px]">
+                  {y.recipientName}
+                  {y.recipientId === me.id && ` (${t("you")})`}
+                </span>
+                <span className="block text-[13px] text-muted">
+                  {past && y.paidOutAt
+                    ? t("Received on {date}", { date: moment(y.paidOutAt) })
+                    : now
+                      ? t("Receives when everyone has paid")
+                      : t("Due {date}", { date: dayShort(y.dueOn) })}
+                </span>
+              </span>
+              <span className="num font-medium text-[15px]">{naira(pot)}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
+  );
+}
+
+function StatementTab({ id }: { id: string }) {
+  const { t } = useLang();
+  const statement = useQuery<StatementDto>(`/circles/${id}/statement`);
+  const [error, setError] = useState("");
+  const download = () => {
+    setError("");
+    void api.download(`/circles/${id}/statement.csv`, "ajo-statement.csv").catch((e) => setError(t(errorText(e))));
+  };
+  return (
+    <Loaded query={statement}>
+      {(s) => (
+        <div className="grid gap-5">
+          <Card className="grid grid-cols-2 gap-5 border-b-2 py-5 md:grid-cols-4 md:py-7">
+            <Stat label={t("In the pool")} value={naira(s.balanceMinor)} />
+            <Stat label={t("Paid in, all time")} value={naira(s.paidInMinor)} />
+            <Stat label={t("Paid out, all time")} value={naira(s.paidOutMinor)} />
+            <div>
+              <p className="tiny-caps text-muted">{t("Last checked")}</p>
+              <p
+                className={`mt-2 flex items-center gap-1.5 font-medium text-[15px] ${s.books.balanced ? "text-good" : "text-hot"}`}
+              >
+                <Icon name={s.books.balanced ? "check" : "alert"} size={17} />
+                {s.books.balanced ? t("Balanced") : t("Being looked at")}
+              </p>
+              <p className="text-[13px] text-muted">{moment(s.books.checkedAt)}</p>
+            </div>
+          </Card>
+          <Card>
+            <CardHead
+              title={t("Every movement")}
+              sub={t("From a ledger no one can edit.")}
+              right={
+                <Button kind="line" size="s" onClick={download}>
+                  <Icon name="down" size={15} />
+                  {t("Download CSV")}
+                </Button>
+              }
+            />
+            {error && <Notice tone="hot">{error}</Notice>}
+            {!s.lines.length ? (
+              <p className="py-5 text-[15px] text-muted">
+                {t("Nothing yet. The first payment will be the first line.")}
+              </p>
+            ) : (
+              <Scroll>
+                <table className="w-full min-w-[640px] text-[14px]">
+                  <thead>
+                    <tr className="border-line border-b">
+                      <th className={th}>{t("Date")}</th>
+                      <th className={th}>{t("Description")}</th>
+                      <th className={th}>{t("Reference")}</th>
+                      <th className={`${th} text-right`}>{t("Amount")}</th>
+                      <th className={`${th} text-right`}>{t("Balance")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {[...s.lines].reverse().map((l) => (
+                      <tr key={l.reference}>
+                        <td className={`${td} whitespace-nowrap text-ink-2`}>{moment(l.at)}</td>
+                        <td className={td}>{l.memo}</td>
+                        <td className={`${td} font-mono text-[12.5px] text-muted`} title={l.reference}>
+                          {shortRef(l.reference)}
+                        </td>
+                        <td className={`${td} num text-right font-medium ${l.amountMinor > 0 ? "text-good" : ""}`}>
+                          {l.amountMinor > 0 ? "+" : "−"}
+                          {naira(Math.abs(l.amountMinor))}
+                        </td>
+                        <td className={`${td} num text-right text-ink-2`}>{naira(l.balanceMinor)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Scroll>
+            )}
+          </Card>
+        </div>
+      )}
+    </Loaded>
+  );
+}
+
+function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload: () => Promise<void> }) {
+  const { t } = useLang();
+  const me = useMe();
+  const [error, setError] = useState("");
+  const c = d.circle;
+  const setAutopay = (on: boolean) => {
+    setError("");
+    api
+      .put(`/circles/${id}/autopay`, { on })
+      .then(reload)
+      .catch((e) => setError(t(errorText(e))));
+  };
+  return (
+    <div className="grid max-w-[720px] gap-5">
+      <Card>
+        <CardHead title={t("Circle rules")} sub={t("Fixed after the start, so nobody can change them.")} />
+        <dl className="divide-y divide-line">
+          {[
+            [t("Contribution"), naira(c.contributionMinor)],
+            [t("How often"), c.frequency === "weekly" ? t("Weekly") : t("Monthly")],
+            [t("Members"), String(d.members.length)],
+            [t("Owner"), c.ownerName],
+            [t("Reminders"), t("3 days and 1 day before")],
+          ].map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4 py-3 text-[14px]">
+              <dt className="text-muted">{k}</dt>
+              <dd className="font-medium">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      {c.status === "running" && (
+        <Card className="py-4 md:py-6">
+          <h2 className="text-[15px]">{t("Autopay for this circle")}</h2>
+          {me.card ? (
+            <>
+              <p className="mt-1 text-[14px] text-ink-2">{me.card}</p>
+              <Button kind="line" size="s" className="mt-3" onClick={() => setAutopay(!c.myAutopay)}>
+                {c.myAutopay ? t("Turn off autopay") : t("Turn on autopay")}
+              </Button>
+            </>
+          ) : (
+            <p className="mt-1 text-[14px] text-ink-2">
+              {t('No card saved. When you next pay, tick "Pay automatically from next cycle" and we\'ll keep it.')}
+            </p>
+          )}
+          {error && <Notice tone="hot">{error}</Notice>}
+        </Card>
+      )}
+      <Card className="py-4 md:py-6">
+        <h2 className="text-[15px]">{t("Leaving this circle")}</h2>
+        <p className="mt-1 text-[14px] text-ink-2">
+          {t(
+            "A circle that has started can't be left until every member has received, because others are counting on your payments. If there's a problem, talk to the owner, {name}.",
+            { name: c.ownerName },
+          )}
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+// ---------- Before the start ----------
+function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void> }) {
+  const { t } = useLang();
+  const nav = useNavigate();
+  const c = d.circle;
+  const [order, setOrder] = useState(d.members);
+  const [invite, setInvite] = useState<CreatedInviteDto | null>(null);
+  const [copied, setCopied] = useState(false);
+  const f = useSubmit();
+  useEffect(() => setOrder(d.members), [d.members]);
+  const places = c.maxMembers - d.members.length;
+
+  const move = (i: number, by: number) => {
+    const next = [...order];
+    const [x] = next.splice(i, 1);
+    next.splice(i + by, 0, x!);
+    setOrder(next);
+    void f.run(async () => {
+      await api.put(`/circles/${c.id}/order`, { userIds: next.map((m) => m.userId) });
+      await reload();
+    });
+  };
+  const start = () =>
+    void f.run(async () => {
+      await api.post(`/circles/${c.id}/start`);
+      await reload();
+    });
+  const makeInvite = () =>
+    void f.run(async () => {
+      setInvite(await api.post<CreatedInviteDto>(`/circles/${c.id}/invites`));
+      setCopied(false);
+    });
+  const copy = async () => {
+    if (!invite) return;
+    try {
+      await navigator.clipboard.writeText(invite.url);
+      setCopied(true);
+    } catch {
+      f.setError(t("Your browser wouldn't copy it. Select the link and copy it by hand."));
+    }
+  };
+  const leave = () =>
+    void f.run(async () => {
+      await api.post(`/circles/${c.id}/leave`);
+      nav("/circles", { replace: true });
+    });
+
+  return (
+    <Page
+      title={c.name}
+      sub={`${naira(c.contributionMinor)} ${frequencyWord(c.frequency, t)} · ${t("Starts {date}", { date: dayShort(c.startsOn) })}`}
+      right={
+        c.isOwner ? (
+          <Button kind="ink" disabled={f.busy} onClick={start}>
+            {t("Start circle")}
+          </Button>
+        ) : undefined
+      }
+    >
+      {f.error && (
+        <div className="mb-4">
+          <Notice tone="hot">{f.error}</Notice>
+        </div>
+      )}
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.25fr]">
+        <div className="grid gap-5">
+          <Card className="py-5 md:py-7">
+            <div className="grid gap-3">
+              <Seats total={c.maxMembers} paid={d.members.length} />
+              <div>
+                <h2 className="text-[18px]">
+                  {places ? t("{n} places left", { n: places }) : t("The circle is full")}
+                </h2>
+                <p className="mt-0.5 text-[14px] text-ink-2">
+                  {t("You can start with fewer members. The pot gets smaller.")}
+                </p>
+              </div>
+            </div>
+          </Card>
+          {c.isOwner ? (
+            <Card className="py-5 md:py-7">
+              <h2 className="text-[17px]">{t("Invite people")}</h2>
+              <p className="mt-0.5 text-[14px] text-ink-2">
+                {t("Anyone with this link can join until the circle is full. It expires in 7 days.")}
+              </p>
+              {invite ? (
+                <div className="mt-3 flex items-center gap-2">
+                  <input
+                    readOnly
+                    aria-label={t("Invite link")}
+                    value={invite.url}
+                    onFocus={(e) => e.target.select()}
+                    className="type min-h-11 min-w-0 flex-1 bg-sunk px-3 text-[14px]"
+                  />
+                  <Button kind="line" onClick={() => void copy()}>
+                    {copied ? t("Copied") : t("Copy")}
+                  </Button>
+                </div>
+              ) : (
+                <Button kind="line" className="mt-3" disabled={f.busy} onClick={makeInvite}>
+                  <Icon name="copy" size={15} />
+                  {t("Create invite link")}
+                </Button>
+              )}
+            </Card>
+          ) : (
+            <Card className="py-5 md:py-7">
+              <h2 className="text-[17px]">{t("Waiting for {name} to start", { name: c.ownerName })}</h2>
+              <p className="mt-0.5 text-[14px] text-ink-2">{t("You can leave any time before the start.")}</p>
+              <Button kind="line" size="s" className="mt-3" disabled={f.busy} onClick={leave}>
+                {t("Leave this circle")}
+              </Button>
+            </Card>
+          )}
+        </div>
+        <Card>
+          <CardHead
+            title={t("Payout order")}
+            sub={
+              c.isOwner
+                ? t("Set it now. It's fixed when the circle starts.")
+                : t("The owner sets this. It's fixed when the circle starts.")
+            }
+          />
+          <ol className="divide-y divide-line">
+            {order.map((m, i) => (
+              <li key={m.userId} className="flex min-h-14 items-center gap-3 py-2">
+                <span className="num w-5 text-[13px] text-muted">{i + 1}</span>
+                <Avatar name={m.name} />
+                <span className="min-w-0 flex-1 truncate text-[15px]">
+                  {m.name}
+                  {m.isMe && <span className="text-muted"> ({t("you")})</span>}
+                </span>
+                {c.isOwner && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={t("Move {name} up", { name: m.name })}
+                      disabled={i === 0 || f.busy}
+                      onClick={() => move(i, -1)}
+                      className="grid size-10 place-items-center hover:bg-sunk disabled:opacity-25"
+                    >
+                      <Icon name="up" size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("Move {name} down", { name: m.name })}
+                      disabled={i === order.length - 1 || f.busy}
+                      onClick={() => move(i, 1)}
+                      className="grid size-10 place-items-center hover:bg-sunk disabled:opacity-25"
+                    >
+                      <Icon name="dn" size={16} />
+                    </button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ol>
+        </Card>
+      </div>
+    </Page>
+  );
+}
+
+// ---------- A member's record ----------
+export function Person() {
+  const { t } = useLang();
+  const { circleId = "", userId = "" } = useParams();
+  const record = useQuery<MemberRecordDto>(`/circles/${circleId}/members/${userId}`);
+  return (
+    <Loaded query={record}>
+      {(r) => (
+        <div className="rise mx-auto max-w-[1000px]">
+          <Link to={`/circles/${circleId}`} className="font-semibold text-[14px] underline underline-offset-4">
+            {r.circle}
+          </Link>
+          <div className="mt-6 flex flex-wrap items-center gap-5">
+            <Avatar name={r.name} size={92} />
+            <div>
+              <h1 className="display text-[44px] md:text-[72px]">{r.name}</h1>
+              <p className="mt-2 text-[15px] text-ink-2">{t("In your {name}.", { name: r.circle })}</p>
+            </div>
+          </div>
+          <section className="mt-10 border-ink border-t-2 pt-5">
+            <p className="tiny-caps text-muted">{t("Paid on time")}</p>
+            <p className="display mt-2 text-[64px] md:text-[96px]">{t("{a} of {b}", { a: r.onTime, b: r.total })}</p>
+            <div
+              className="mt-5 flex flex-wrap gap-1.5"
+              role="img"
+              aria-label={t("{a} of {b} payments on time", { a: r.onTime, b: r.total })}
+            >
+              {r.record.map((ok, i) => (
+                <span
+                  key={i}
+                  className={`block size-5 border md:size-7 ${ok ? "border-ink bg-ink" : "border-hot bg-hot"}`}
+                />
+              ))}
+            </div>
+            <p className="mt-3 text-[14px] text-muted">
+              {r.total ? t("One box per payment, oldest first. Red was late or unpaid.") : t("No payments due yet.")}
+            </p>
+          </section>
+          <dl className="mt-10 grid gap-x-8 border-ink border-t-2 sm:grid-cols-3">
+            {[
+              [t("Circles finished"), String(r.circlesFinished)],
+              [t("Pots received"), String(r.potsReceived)],
+              [t("With Ajo since"), monthYear(r.since)],
+            ].map(([k, v]) => (
+              <div key={k} className="border-line border-b py-4">
+                <dt className="tiny-caps text-muted">{k}</dt>
+                <dd className="mt-1 font-bold text-[22px] [font-stretch:112%]">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-6 max-w-[60ch] text-[14px] text-muted leading-relaxed">
+            {t(
+              "Only people who share a circle with {name} can see this, and it only shows payment dates. Never bank details.",
+              { name: firstName(r.name) },
+            )}
+          </p>
+        </div>
+      )}
+    </Loaded>
+  );
+}
+
+// ---------- An invitation ----------
+export function Invite() {
+  const { t } = useLang();
+  const { token = "" } = useParams();
+  const nav = useNavigate();
+  const { me, checking } = useSession();
+  const invite = useQuery<InviteDto>(`/invites/${token}`);
+  const f = useSubmit();
+  const here = safeNext(`/invites/${token}`);
+  const join = () =>
+    void f.run(async () => {
+      const r = await api.post<{ circleId: string }>(`/invites/${token}/accept`);
+      nav(`/circles/${r.circleId}`, { replace: true });
+    });
+  return (
+    <main className="grid min-h-svh place-items-center bg-ink px-4 py-8">
+      <div className="rise w-full max-w-[480px]">
+        <div className="torn bg-white p-6 md:p-8">
+          <div className="flex items-center justify-between">
+            <Brand />
+            <span className="type text-[13px]">{t("INVITATION")}</span>
+          </div>
+          {invite.loading && !invite.data && !invite.error && (
+            <div className="mt-6">
+              <Loading />
+            </div>
+          )}
+          {invite.error && (
+            <div className="mt-6">
+              {invite.error.status === 404 ? (
+                <div role="alert">
+                  <span className="grid size-10 place-items-center bg-sunk text-ink-2">
+                    <Icon name="lock" />
+                  </span>
+                  <h1 className="mt-3 text-[24px]">{t("This invite has expired")}</h1>
+                  <p className="mt-1 text-[15px] text-ink-2">{t("Ask the person who sent it for a new link.")}</p>
+                </div>
+              ) : (
+                <Failed error={invite.error} retry={() => void invite.reload()} />
+              )}
+            </div>
+          )}
+          {invite.data && <InviteBody i={invite.data} />}
+          {invite.data && (
+            <>
+              {f.error && (
+                <div className="mt-4">
+                  <Notice tone="hot">{f.error}</Notice>
+                </div>
+              )}
+              {invite.data.alreadyMember ? (
+                <LinkButton to={`/circles/${invite.data.id}`} kind="ink" size="l" className="mt-5 w-full">
+                  {t("You're already in. Open the circle")}
+                </LinkButton>
+              ) : invite.data.status !== "forming" ? (
+                <p className="mt-5 text-[15px] text-hot">{t("This circle has already started.")}</p>
+              ) : invite.data.members >= invite.data.maxMembers ? (
+                <p className="mt-5 text-[15px] text-hot">{t("This circle is full.")}</p>
+              ) : me ? (
+                <Button kind="hot" size="l" className="mt-5 w-full" disabled={f.busy} onClick={join}>
+                  {t("Join this circle")}
+                </Button>
+              ) : !checking ? (
+                <div className="mt-5 grid gap-2">
+                  <LinkButton to={`/signup?next=${encodeURIComponent(here)}`} kind="hot" size="l" className="w-full">
+                    {t("Create an account to join")}
+                  </LinkButton>
+                  <LinkButton to={`/signin?next=${encodeURIComponent(here)}`} kind="line" size="l" className="w-full">
+                    {t("I already have an account")}
+                  </LinkButton>
+                </div>
+              ) : null}
+              <p className="type mt-3 text-center text-[13px] text-muted">{t("This invite expires in 7 days.")}</p>
+            </>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function InviteBody({ i }: { i: InviteDto }) {
+  const { t } = useLang();
+  const per = i.frequency === "weekly" ? t("week") : t("month");
+  const plural = i.frequency === "weekly" ? t("{n} weeks", { n: i.maxMembers }) : t("{n} months", { n: i.maxMembers });
+  return (
+    <>
+      <p className="mt-7 text-[16px]">{t("{name} wants you in", { name: i.ownerName })}</p>
+      <h1 className="display mt-2 text-[52px]">{i.name}</h1>
+      <dl className="type mt-6 border-ink border-t-2 text-[15px]">
+        {[
+          [t("You pay"), `${naira(i.contributionMinor)} / ${per}`],
+          [t("You receive"), t("{amount}, once", { amount: naira(i.contributionMinor * i.maxMembers) })],
+          [t("First payment"), dayLong(i.startsOn)],
+        ].map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2.5">
+            <dt className="text-muted">{k}</dt>
+            <dd className="text-right font-bold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <Seats total={i.maxMembers} paid={i.members} />
+        <span className="type text-[14px] text-muted">{t("{a} of {b} joined", { a: i.members, b: i.maxMembers })}</span>
+      </div>
+      <p className="mt-5 text-[14px] text-ink-2 leading-relaxed">
+        {t(
+          "By joining, you agree to pay {amount} every {per} for {plural}, if the circle fills. Your turn to receive is set when the circle starts.",
+          { amount: naira(i.contributionMinor), per, plural },
+        )}
+      </p>
+    </>
+  );
+}

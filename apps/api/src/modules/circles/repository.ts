@@ -1,0 +1,182 @@
+import type { Q } from "../../kernel/db.js";
+
+/** A paid contribution counts as on time if it landed on or before the due date, on a Lagos calendar. */
+const ON_TIME = "(p.paid_at at time zone 'Africa/Lagos')::date <= y.due_on";
+
+export type CircleRow = {
+  id: string;
+  owner_id: string;
+  name: string;
+  contribution_minor: number;
+  frequency: "weekly" | "monthly";
+  max_members: number;
+  starts_on: string;
+  status: "forming" | "running" | "finished";
+  created_at: string;
+};
+
+export class CircleRepository {
+  async insert(
+    q: Q,
+    c: {
+      ownerId: string;
+      name: string;
+      contributionMinor: number;
+      frequency: string;
+      maxMembers: number;
+      startsOn: string;
+    },
+  ) {
+    const r = await q.query(
+      "insert into circles(owner_id,name,contribution_minor,frequency,max_members,starts_on) values ($1,$2,$3,$4,$5,$6) returning id",
+      [c.ownerId, c.name, c.contributionMinor, c.frequency, c.maxMembers, c.startsOn],
+    );
+    return r.rows[0].id as string;
+  }
+  addMember(q: Q, circleId: string, userId: string, position: number) {
+    return q.query("insert into memberships(circle_id,user_id,payout_position) values ($1,$2,$3)", [
+      circleId,
+      userId,
+      position,
+    ]);
+  }
+
+  /** The current cycle is the earliest one not yet paid out. */
+  async listForUser(q: Q, userId: string) {
+    const r = await q.query(
+      `select c.id,c.name,c.contribution_minor,c.frequency,c.max_members,c.status,c.starts_on,c.owner_id,m.autopay,
+              (select count(*) from memberships x where x.circle_id=c.id)::int as members,
+              y.id as cycle_id,y.number,y.due_on,y.status as cycle_status,y.recipient_id,u.name as recipient_name,
+              (select count(*) from contributions p where p.cycle_id=y.id and p.status='paid')::int as paid_count,
+              coalesce((select true from contributions p where p.cycle_id=y.id and p.user_id=$1 and p.status='paid'),false) as i_paid
+       from circles c join memberships m on m.circle_id=c.id and m.user_id=$1
+       left join lateral (select * from cycles z where z.circle_id=c.id and z.status<>'paid_out' order by z.number limit 1) y on true
+       left join users u on u.id=y.recipient_id
+       order by c.created_at desc`,
+      [userId],
+    );
+    return r.rows;
+  }
+
+  /** Membership is inside the query: no row means 404, and never confirms the circle exists. */
+  async findForMember(q: Q, circleId: string, userId: string, lock = false) {
+    const r = await q.query(
+      `select c.*,m.autopay,o.name as owner_name from circles c
+       join memberships m on m.circle_id=c.id and m.user_id=$2 join users o on o.id=c.owner_id
+       where c.id=$1 ${lock ? "for update of c" : ""}`,
+      [circleId, userId],
+    );
+    return r.rows[0] as (CircleRow & { autopay: boolean; owner_name: string }) | undefined;
+  }
+  async lockById(q: Q, circleId: string) {
+    const r = await q.query("select * from circles where id=$1 for update", [circleId]);
+    return r.rows[0] as CircleRow | undefined;
+  }
+  async inviteView(q: Q, circleId: string) {
+    const r = await q.query(
+      `select c.*,o.name as owner_name,(select count(*) from memberships x where x.circle_id=c.id)::int as members
+       from circles c join users o on o.id=c.owner_id where c.id=$1`,
+      [circleId],
+    );
+    return r.rows[0] as (CircleRow & { owner_name: string; members: number }) | undefined;
+  }
+  async isMember(q: Q, circleId: string, userId: string) {
+    return (
+      ((await q.query("select 1 from memberships where circle_id=$1 and user_id=$2", [circleId, userId])).rowCount ??
+        0) > 0
+    );
+  }
+  async memberIds(q: Q, circleId: string) {
+    const r = await q.query("select user_id from memberships where circle_id=$1 order by payout_position", [circleId]);
+    return r.rows.map((x) => x.user_id as string);
+  }
+  async ownerContact(q: Q, circleId: string) {
+    const r = await q.query("select u.email,u.notify from circles c join users u on u.id=c.owner_id where c.id=$1", [
+      circleId,
+    ]);
+    return r.rows[0] as { email: string; notify: Record<string, boolean> };
+  }
+
+  async members(q: Q, circleId: string, cycleId: string | null, today: string) {
+    const r = await q.query(
+      `select u.id,u.name,m.payout_position,s.status,s.paid_at,
+              (select count(*) from contributions p join cycles y on y.id=p.cycle_id
+                where y.circle_id=m.circle_id and p.user_id=u.id and p.status='paid' and ${ON_TIME})::int as on_time,
+              (select count(*) from cycles y where y.circle_id=m.circle_id and (y.due_on<=$3::date or exists
+                (select 1 from contributions p where p.cycle_id=y.id and p.user_id=u.id and p.status='paid')))::int as total,
+              (select y.paid_out_at from cycles y where y.circle_id=m.circle_id and y.recipient_id=u.id and y.status='paid_out' limit 1) as received_at
+       from memberships m join users u on u.id=m.user_id
+       left join lateral (select p.status,p.paid_at from contributions p where p.cycle_id=$2::uuid and p.user_id=u.id
+                          order by (p.status='paid') desc,p.created_at desc limit 1) s on true
+       where m.circle_id=$1 order by m.payout_position`,
+      [circleId, cycleId, today],
+    );
+    return r.rows;
+  }
+  async cycles(q: Q, circleId: string) {
+    const r = await q.query(
+      `select y.id,y.number,y.due_on,y.status,y.recipient_id,y.paid_out_at,u.name as recipient_name
+       from cycles y join users u on u.id=y.recipient_id where y.circle_id=$1 order by y.number`,
+      [circleId],
+    );
+    return r.rows;
+  }
+  setPosition(q: Q, circleId: string, userId: string, position: number) {
+    return q.query("update memberships set payout_position=$3 where circle_id=$1 and user_id=$2", [
+      circleId,
+      userId,
+      position,
+    ]);
+  }
+  insertCycle(q: Q, c: { circleId: string; number: number; dueOn: string; recipientId: string }) {
+    return q.query("insert into cycles(circle_id,number,due_on,recipient_id) values ($1,$2,$3,$4)", [
+      c.circleId,
+      c.number,
+      c.dueOn,
+      c.recipientId,
+    ]);
+  }
+  markRunning(q: Q, circleId: string, startsOn: string) {
+    return q.query("update circles set status='running',starts_on=$2 where id=$1 and status='forming'", [
+      circleId,
+      startsOn,
+    ]);
+  }
+  /** Removes a member and closes the gap in the order. */
+  async removeMember(q: Q, circleId: string, userId: string) {
+    const r = await q.query("delete from memberships where circle_id=$1 and user_id=$2 returning payout_position", [
+      circleId,
+      userId,
+    ]);
+    if (!r.rowCount) return;
+    await q.query(
+      "update memberships set payout_position=payout_position-1 where circle_id=$1 and payout_position>$2",
+      [circleId, r.rows[0].payout_position],
+    );
+  }
+  setAutopay(q: Q, circleId: string, userId: string, on: boolean) {
+    return q.query("update memberships set autopay=$3 where circle_id=$1 and user_id=$2", [circleId, userId, on]);
+  }
+  async hasCard(q: Q, userId: string) {
+    return !!(await q.query("select card_auth_enc from users where id=$1", [userId])).rows[0]?.card_auth_enc;
+  }
+
+  async memberRecord(q: Q, circleId: string, userId: string, today: string) {
+    const person = await q.query(
+      `select u.name,u.created_at,c.name as circle,
+              (select count(*) from memberships x join circles z on z.id=x.circle_id where x.user_id=u.id and z.status='finished')::int as finished,
+              (select count(*) from cycles y where y.recipient_id=u.id and y.status='paid_out')::int as pots
+       from memberships m join users u on u.id=m.user_id join circles c on c.id=m.circle_id
+       where m.circle_id=$1 and m.user_id=$2`,
+      [circleId, userId],
+    );
+    if (!person.rowCount) return null;
+    const rows = await q.query(
+      `select coalesce(${ON_TIME},false) as on_time from cycles y
+       left join contributions p on p.cycle_id=y.id and p.user_id=$2 and p.status='paid'
+       where y.circle_id=$1 and (y.due_on<=$3::date or p.id is not null) order by y.number`,
+      [circleId, userId, today],
+    );
+    return { ...person.rows[0], record: rows.rows.map((x) => x.on_time as boolean) };
+  }
+}

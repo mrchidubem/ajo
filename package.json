@@ -1,18 +1,28 @@
 {
   "name": "ajo",
   "private": true,
+  "type": "module",
   "workspaces": [
-    "server",
-    "web"
+    "apps/*",
+    "packages/*"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev:api": "npm run dev:demo -w server",
-    "dev:web": "npm run dev -w web",
-    "test": "npm test -w server",
-    "typecheck": "npm run typecheck -w server && npx tsc --noEmit -p web",
+    "prepare": "npm run build -w @ajo/shared",
+    "dev:api": "npm run dev:demo -w @ajo/api",
+    "dev:web": "npm run dev -w @ajo/web",
+    "typecheck": "npm run typecheck -w @ajo/shared && npm run typecheck -w @ajo/api && npm run typecheck -w @ajo/web",
+    "lint": "biome check apps packages e2e playwright.config.ts && npm run audit -w @ajo/api && npm run check:pidgin -w @ajo/web",
+    "format": "biome format --write apps packages",
+    "test": "npm test -w @ajo/api",
+    "build": "npm run build -w @ajo/shared && npm run build -w @ajo/api && npm run build -w @ajo/web",
     "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "1.9.4",
+    "@playwright/test": "^1",
+    "typescript": "^5"
   }
 }

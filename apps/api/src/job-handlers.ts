@@ -1,0 +1,35 @@
+import type { Container } from "./container.js";
+import type { QueueName } from "./kernel/ports.js";
+
+/** What each queue's job does. jobs.ts runs these under BullMQ; the local demo and the tests call them directly. */
+export function jobHandlers(k: Container): Record<QueueName, (id: string) => Promise<unknown>> {
+  return {
+    "paystack-events": (id) => k.webhooks.process(id),
+    email: (id) => k.notifications.deliver(id),
+    payouts: (id) => {
+      if (id === "scan") return k.payouts.sweep();
+      if (id === "autopay") return k.contributions.runAutopay();
+      return k.payouts.payOut(id);
+    },
+    reminders: () => k.notifications.sendReminders(),
+    maintenance: (id) => {
+      if (id === "outbox") return k.notifications.publishOutbox();
+      if (id === "sweep-pending") return k.contributions.sweepPending();
+      if (id === "requeue-events") return k.webhooks.requeueUnprocessed();
+      if (id === "reconcile") return k.ledger.reconcile();
+      throw new Error(`unknown maintenance job: ${id}`);
+    },
+  };
+}
+
+/** Every recurring job, in the members' own time zone. `every` is in milliseconds. */
+export const SCHEDULES: { name: string; queue: QueueName; id: string; every?: number; pattern?: string }[] = [
+  { name: "outbox-relay", queue: "maintenance", id: "outbox", every: 5_000 },
+  { name: "sweep-pending", queue: "maintenance", id: "sweep-pending", every: 10 * 60_000 },
+  { name: "requeue-events", queue: "maintenance", id: "requeue-events", every: 5 * 60_000 },
+  { name: "payout-sweep", queue: "payouts", id: "scan", every: 5 * 60_000 },
+  { name: "daily-autopay", queue: "payouts", id: "autopay", pattern: "0 7 * * *" },
+  { name: "daily-reminders", queue: "reminders", id: "daily", pattern: "0 8 * * *" },
+  { name: "daily-payouts", queue: "payouts", id: "scan", pattern: "0 9 * * *" },
+  { name: "nightly-reconcile", queue: "maintenance", id: "reconcile", pattern: "0 2 * * *" },
+];

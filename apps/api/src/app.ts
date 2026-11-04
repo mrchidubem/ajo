@@ -1,0 +1,137 @@
+import { randomUUID } from "node:crypto";
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { cors } from "hono/cors";
+import { secureHeaders } from "hono/secure-headers";
+import { ZodError } from "zod";
+import type { Container } from "./container.js";
+import { AppError, type ErrorCode, ProviderError, problem, statusOf } from "./kernel/errors.js";
+import { type AppEnv, type Ctx, docsPage, openApi, zodFields } from "./kernel/http.js";
+import { adminRoutes } from "./modules/admin/routes.js";
+import { buildGuards, clientIp } from "./modules/auth/guards.js";
+import { authRoutes } from "./modules/auth/routes.js";
+import { circleRoutes } from "./modules/circles/routes.js";
+import { contributionRoutes } from "./modules/contributions/routes.js";
+import { healthRoutes } from "./modules/health/routes.js";
+import { meRoutes } from "./modules/me/routes.js";
+import { supportRoutes } from "./modules/support/routes.js";
+import { userRoutes } from "./modules/users/routes.js";
+import { webhookRoutes } from "./modules/webhooks/routes.js";
+
+const BODY_LIMIT = 64 * 1024;
+const GENERAL_LIMIT_PER_MINUTE = 600;
+
+function answer(
+  c: Ctx,
+  code: ErrorCode,
+  detail?: string,
+  fields?: { path: string; message: string }[],
+  retryAfter?: number,
+) {
+  const body = problem(code, c.get("requestId") ?? "unknown", detail, fields);
+  return c.body(JSON.stringify(body), statusOf(code) as never, {
+    "content-type": "application/problem+json",
+    ...(retryAfter ? { "retry-after": String(retryAfter) } : {}),
+  });
+}
+
+/** Middleware runs in the order written here: id, log, headers, CORS, size, rate, then each route's guards. */
+export function createApp(k: Container) {
+  const app = new Hono<AppEnv>();
+
+  app.use("*", async (c, next) => {
+    const sent = c.req.header("x-request-id");
+    const id = sent && /^[\w-]{8,64}$/.test(sent) ? sent : randomUUID();
+    c.set("requestId", id);
+    c.header("x-request-id", id);
+    await next();
+  });
+  app.use("*", async (c, next) => {
+    const started = Date.now();
+    await next();
+    // the path only: a query string or a body can carry a secret
+    k.log.info(
+      {
+        requestId: c.get("requestId"),
+        method: c.req.method,
+        path: new URL(c.req.url).pathname,
+        status: c.res.status,
+        ms: Date.now() - started,
+      },
+      "request",
+    );
+  });
+  app.use(
+    "*",
+    secureHeaders({
+      referrerPolicy: "no-referrer",
+      contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"], styleSrc: ["'unsafe-inline'"] },
+    }),
+  );
+  app.use(
+    "/api/*",
+    cors({
+      origin: k.cfg.APP_URL,
+      credentials: true,
+      allowMethods: ["GET", "POST", "PUT", "OPTIONS"],
+      allowHeaders: ["content-type", "x-csrf-token", "idempotency-key", "x-request-id"],
+      exposeHeaders: ["x-request-id", "retry-after"],
+      maxAge: 600,
+    }),
+  );
+  app.use(
+    "*",
+    bodyLimit({
+      maxSize: BODY_LIMIT,
+      onError: () => {
+        throw new AppError("TOO_LARGE");
+      },
+    }),
+  );
+  // a broad cap for every API route; webhooks are exempt because all of Paystack shares a few addresses.
+  // Redis down must not take the app down here: the auth routes have their own limits, which fail closed.
+  app.use("/api/*", async (c, next) => {
+    if (!c.req.path.startsWith("/api/v1/webhooks/")) {
+      try {
+        await k.rate.check(`api:ip:${clientIp(c, k.cfg)}`, GENERAL_LIMIT_PER_MINUTE, 60);
+      } catch (e) {
+        if (e instanceof AppError && e.code === "RATE_LIMITED") throw e;
+      }
+    }
+    await next();
+    if (!c.res.headers.has("cache-control")) c.header("cache-control", "no-store");
+  });
+
+  const tables = [
+    healthRoutes(k.db, k.queue),
+    authRoutes(k.auth, k.rate, k.cfg),
+    userRoutes(k.users, k.rate),
+    circleRoutes(k.circles, k.auth, k.rate, k.cfg),
+    contributionRoutes(k.contributions, k.rate),
+    webhookRoutes(k.webhooks),
+    meRoutes(k.me),
+    supportRoutes(k.support, k.rate),
+    adminRoutes(k.admin),
+  ];
+  const guards = buildGuards(k.auth, k.cfg);
+  for (const table of tables) table.mount(app, guards);
+
+  const doc = openApi(tables);
+  app.get("/openapi.json", (c) => c.json(doc));
+  app.get("/docs", (c) => c.html(docsPage(doc)));
+
+  app.notFound((c) => answer(c, "NOT_FOUND"));
+  app.onError((e, c) => {
+    if (e instanceof AppError) return answer(c, e.code, e.detail, e.fields, e.retryAfterSeconds);
+    if (e instanceof ZodError) return answer(c, "VALIDATION", undefined, zodFields(e));
+    if (e instanceof ProviderError) {
+      k.log.warn({ requestId: c.get("requestId"), err: e.message }, "provider error");
+      return answer(c, "PROVIDER_UNAVAILABLE");
+    }
+    k.log.error({ requestId: c.get("requestId"), err: { message: e.message, stack: e.stack } }, "unexpected error");
+    k.report(e, c.get("requestId"));
+    return answer(c, "INTERNAL");
+  });
+
+  return app;
+}
