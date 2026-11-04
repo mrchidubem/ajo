@@ -75,6 +75,16 @@ describe("starting a payment", () => {
     await w.pay(members[0]!, cycleId);
     expect((await pay(members[0], cycleId, "key-00000006")).status).toBe(409);
   });
+  it("retrying a failed key while another payment is under way returns that payment", async () => {
+    const { members, cycleId } = await w.runningCircle(2);
+    w.payments.down = true;
+    await pay(members[0], cycleId, "key-00000020");
+    w.payments.down = false;
+    const other = await pay(members[0], cycleId, "key-00000021");
+    const retry = await pay(members[0], cycleId, "key-00000020");
+    expect(retry.status).toBe(201);
+    expect(retry.json.reference).toBe(other.json.reference);
+  });
   it("Paystack down: 503, marked failed, and a retry with the same key works", async () => {
     const { members, cycleId } = await w.runningCircle(2);
     w.payments.down = true;
@@ -128,6 +138,21 @@ describe("the webhook", () => {
     expect((await db.query("select status from contributions")).rows[0].status).toBe("failed");
     expect(await poolBalance(db, circleId)).toBe(0);
     expect((await db.query("select 1 from audit_log where action='payment.mismatch'")).rowCount).toBe(1);
+  });
+  it("a second charge for a member already paid is flagged for refund, not counted, and does not loop", async () => {
+    const { members, circleId, cycleId } = await w.runningCircle(3);
+    w.payments.down = true;
+    const failed = await pay(members[0], cycleId, "key-00000030");
+    expect(failed.status).toBe(503);
+    w.payments.down = false;
+    await w.pay(members[0]!, cycleId);
+    const ref = (await db.query("select reference from contributions where status='failed'")).rows[0].reference;
+    w.payments.charges.set(ref, { amountMinor: 1_000_000, status: "success", currency: "NGN" });
+    await w.webhook({ event: "charge.success", data: { id: 77, reference: ref } });
+    await w.drain();
+    expect(await poolBalance(db, circleId)).toBe(1_000_000);
+    expect((await db.query("select 1 from audit_log where action='payment.duplicate_refund_due'")).rowCount).toBe(1);
+    expect((await db.query("select 1 from webhook_events where processed_at is null")).rowCount).toBe(0);
   });
   it("the webhook's word is not enough: Paystack must confirm", async () => {
     const { members, circleId, cycleId } = await w.runningCircle(2);

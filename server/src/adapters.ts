@@ -90,8 +90,15 @@ export class Paystack implements Payments, Payouts {
     return d.recipient_code as string;
   }
   async transfer(p: Parameters<Payouts["transfer"]>[0]) {
-    const d = await this.call("POST", "/transfer", { source: "balance", amount: p.amountMinor, recipient: p.recipientCode, reference: p.reference, reason: p.reason, currency: "NGN" });
-    return { transferCode: d.transfer_code as string };
+    try {
+      const d = await this.call("POST", "/transfer", { source: "balance", amount: p.amountMinor, recipient: p.recipientCode, reference: p.reference, reason: p.reason, currency: "NGN" });
+      return { transferCode: d.transfer_code as string };
+    } catch (e) {
+      // a retry after a crash reuses the reference: if that transfer exists, it is this payout, not a new one
+      const known = await this.call("GET", `/transfer/verify/${encodeURIComponent(p.reference)}`).catch(() => null);
+      if (known && known.status !== "failed" && known.status !== "reversed") return { transferCode: known.transfer_code as string };
+      throw e;
+    }
   }
 }
 

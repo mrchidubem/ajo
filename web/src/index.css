@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@font-face { font-family: "Geist"; font-weight: 100 900; font-display: swap; src: url("/fonts/Geist.woff2") format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-weight: 100 900; font-display: swap; src: url("/fonts/GeistMono.woff2") format("woff2"); }
+@font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url("/fonts/InstrumentSerif-Italic.woff2") format("woff2"); }
+
+/* Neutral canvas; the one colour is Ajo's deep green, and the money is the loudest thing on any screen. */
+@theme {
+  --color-bg: #ffffff;
+  --color-tile: #f5f5f7;
+  --color-tile-2: #ededf0;
+  --color-line: rgb(0 0 0 / 0.09);
+  --color-line-strong: rgb(0 0 0 / 0.16);
+  --color-ink: #1d1d1f;
+  --color-ink-2: #424245;
+  --color-muted: #66666b;
+  --color-brand: #0a5c49;
+  --color-brand-2: #0b6f58;
+  --color-brand-tint: #e6f4ef;
+  --color-brand-ink: #074335;
+  --color-warn: #8f4f00;
+  --color-warn-tint: #fff3e0;
+  --color-bad: #b3261e;
+  --color-bad-tint: #fdecea;
+  --font-sans: "Geist", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, Consolas, monospace;
+  --font-serif: "Instrument Serif", Georgia, serif;
+}
+
+@layer base {
+  html { background: var(--color-bg); color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body { color: var(--color-ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.03em; font-weight: 500; }
+  a, button { -webkit-tap-highlight-color: transparent; }
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+  ::selection { background: var(--color-brand); color: #fff; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; border-radius: 8px; }
+  input, select { font: inherit; }
+}
+
+.serif { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* The signature element: the pot card. Deep green with soft light, like a bank note under glass. */
+.pot {
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(61 196 155 / 0.34), transparent 60%),
+    radial-gradient(90% 90% at 0% 100%, rgb(3 34 27 / 0.75), transparent 70%),
+    linear-gradient(150deg, #0b6f58, #063f32);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 30px 60px -32px rgb(6 63 50 / 0.65);
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.rise { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.skeleton { background: linear-gradient(90deg, var(--color-tile) 25%, var(--color-tile-2) 50%, var(--color-tile) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .rise, .skeleton { animation: none; }
+  * { transition: none !important; }
+}

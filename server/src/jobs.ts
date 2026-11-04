@@ -46,6 +46,14 @@ export async function processPaystackEvent(deps: Deps, eventId: string) {
         await markDone(c);
         return null;
       }
+      const already = await c.query("select 1 from contributions where cycle_id=$1 and user_id=$2 and status='paid'", [row.cycle_id, row.user_id]);
+      if (already.rowCount) {
+        // the member was charged twice. The ledger must not count it as a contribution; a person refunds it.
+        await c.query("update contributions set status='failed' where id=$1", [row.id]);
+        await audit(c, "payment.duplicate_refund_due", row.id, { amount: row.amount_minor, reference: row.reference });
+        await markDone(c);
+        return null;
+      }
       const memo = `${row.user_name} paid cycle ${row.number}`;
       await post(c, {
         kind: "contribution",

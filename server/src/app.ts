@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { hash as argonHash, verify as argonVerify } from "@node-rs/argon2";
+import * as Sentry from "@sentry/node";
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { cors } from "hono/cors";
@@ -127,6 +128,7 @@ export function createApp(deps: Deps) {
       return c.json({ error: { code: "provider_unavailable", message: "The payment provider is unavailable. Please try again.", requestId: rid } }, 503);
     }
     console.error(JSON.stringify({ level: "error", rid, msg: (e as Error).message, stack: (e as Error).stack }));
+    Sentry.captureException(e, { tags: { requestId: rid } });
     return c.json({ error: { code: "internal", message: "Something went wrong", requestId: rid } }, 500);
   });
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Not found", requestId: c.get("rid") } }, 404));
@@ -390,7 +392,12 @@ export function createApp(deps: Deps) {
     if (prior.rowCount) {
       row = prior.rows[0];
       if (row.status === "pending" && row.authorization_url) return answer(row as never);
-      if (row.status === "failed") await db.query("update contributions set status='pending' where id=$1", [row.id]);
+      if (row.status === "failed") {
+        const open = await db.query("select * from contributions where cycle_id=$1 and user_id=$2 and status='pending'", [cycleId, user.id]);
+        if (open.rows[0]?.authorization_url) return answer(open.rows[0]);
+        if (open.rowCount) throw new ApiError(409, "payment_in_progress", "A payment is already starting. Try again in a moment.");
+        await db.query("update contributions set status='pending' where id=$1", [row.id]);
+      }
     } else {
       const ins = await db.query(
         `insert into contributions(cycle_id,user_id,amount_minor,reference,idempotency_key) values ($1,$2,$3,$4,$5)
@@ -466,6 +473,5 @@ export function createApp(deps: Deps) {
     return c.body(["date,description,reference,amount_ngn,balance_ngn", ...rows].join("\r\n"));
   });
 
-  void payments;
   return app;
 }

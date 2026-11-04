@@ -1,1 +1,18 @@
-{ "name": "ajo", "private": true, "workspaces": ["server", "web"], "engines": { "node": ">=22" } }
+{
+  "name": "ajo",
+  "private": true,
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:api": "npm run dev:demo -w server",
+    "dev:web": "npm run dev -w web",
+    "test": "npm test -w server",
+    "typecheck": "npm run typecheck -w server && npx tsc --noEmit -p web",
+    "e2e": "playwright test"
+  }
+}
