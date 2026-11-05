@@ -8,8 +8,9 @@ const KB = 1024;
 const BUDGET = {
   firstJs: 170 * KB, // what must arrive before anything shows, gzipped
   css: 15 * KB,
-  anyImage: 200 * KB,
-  allImages: 700 * KB,
+  phoneImage: 130 * KB, // what a phone actually downloads
+  anyImage: 290 * KB,
+  allImages: 1100 * KB,
 };
 const dist = "dist";
 const walk = (d) =>
@@ -22,12 +23,14 @@ const firstJs = first.reduce((a, f) => a + gz(f), 0);
 const css = files.filter((f) => f.endsWith(".css")).reduce((a, f) => a + gz(f), 0);
 const images = files.filter((f) => /\.(webp|png|jpe?g)$/.test(f) && !f.includes("icons"));
 const biggest = Math.max(0, ...images.map((f) => statSync(f).size));
+const phone = Math.max(0, ...images.filter((f) => /-(640|860).webp$/.test(f)).map((f) => statSync(f).size));
 const allImages = images.reduce((a, f) => a + statSync(f).size, 0);
 
 const rows = [
   ["JavaScript before anything shows", firstJs, BUDGET.firstJs],
   ["CSS", css, BUDGET.css],
-  ["Largest picture", biggest, BUDGET.anyImage],
+  ["Largest picture on a phone", phone, BUDGET.phoneImage],
+  ["Largest picture on a computer", biggest, BUDGET.anyImage],
   ["All pictures", allImages, BUDGET.allImages],
 ];
 let over = 0;

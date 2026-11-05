@@ -5,12 +5,32 @@ import { LangToggle, useLang } from "../lib/lang";
 import { NameRing, Stamp, stampLean } from "../ui";
 import { Brand } from "../ui/shell";
 
+const LIVE_AFTER_MS = 8000;
 const MEMBERS = ["Ada Obi", "Bola Ade", "Chi Eze", "Dayo Musa", "Efe Okon"];
 
 /** The real app, running live inside a device on the website: the demo, at its own URL. */
-function LiveScreen({ src, w, h, title }: { src: string; w: number; h: number; title: string }) {
+function LiveScreen({
+  src,
+  w,
+  h,
+  title,
+  poster,
+}: { src: string; w: number; h: number; title: string; poster: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
+  const [ready, setReady] = useState(false);
+  // a picture first, so a phone isn't running the whole app twice while the page loads. The real thing arrives
+  // at the first touch or scroll, or after a few seconds.
+  useEffect(() => {
+    const show = () => setReady(true);
+    const timer = window.setTimeout(show, LIVE_AFTER_MS);
+    const events = ["scroll", "pointerdown", "keydown"];
+    for (const e of events) window.addEventListener(e, show, { once: true, passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      for (const e of events) window.removeEventListener(e, show);
+    };
+  }, []);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -27,7 +47,8 @@ function LiveScreen({ src, w, h, title }: { src: string; w: number; h: number; t
       className="relative w-full overflow-hidden bg-white"
       style={{ aspectRatio: `${w} / ${h}` }}
     >
-      {scale > 0 && (
+      <img data-heavy src={poster} alt="" width={w} height={h} loading="lazy" className="absolute inset-0 size-full" />
+      {scale > 0 && ready && (
         <iframe
           title={title}
           src={src}
@@ -36,7 +57,13 @@ function LiveScreen({ src, w, h, title }: { src: string; w: number; h: number; t
           loading="lazy"
           tabIndex={-1}
           scrolling="no"
-          style={{ border: 0, transform: `scale(${scale})`, transformOrigin: "0 0", pointerEvents: "none" }}
+          style={{
+            position: "relative",
+            border: 0,
+            transform: `scale(${scale})`,
+            transformOrigin: "0 0",
+            pointerEvents: "none",
+          }}
         />
       )}
     </div>
@@ -45,7 +72,7 @@ function LiveScreen({ src, w, h, title }: { src: string; w: number; h: number; t
 const Phone = ({ src }: { src: string }) => (
   <div className="rounded-[46px] bg-[#1b1b1d] p-[10px] shadow-[0_0_0_1px_rgb(255_255_255/0.18),0_50px_90px_-30px_rgb(0_0_0/0.75)]">
     <div className="overflow-hidden rounded-[37px]">
-      <LiveScreen src={src} w={390} h={844} title="Ajo on a phone" />
+      <LiveScreen src={src} w={390} h={844} title="Ajo on a phone" poster="/img/device-phone.webp" />
     </div>
   </div>
 );
@@ -208,6 +235,36 @@ export function Landing() {
     [t("Receipts"), t("One for every payment, ready to print.")],
     [t("The statement"), t("Every kobo, in order, from a ledger no one can edit.")],
     [t("Pidgin"), t("The whole point is that everybody understands it.")],
+    [t("Sealed book"), t("Your own phone checks that no line was changed.")],
+    [t("Receipts anyone can scan"), t("The end of the fake alert. It says GENUINE, or it doesn't.")],
+    [
+      t("Swap turns, by agreement"),
+      t("School fees due early? Ask. Everyone sees it happened, and no money changes hands."),
+    ],
+    [t("Cash circles"), t("Keep your collector. Both sides confirm every handover, and the book stays honest.")],
+    [
+      t("Your record goes with you"),
+      t("Years of paying on time count, wherever you go next. Only you decide who sees them."),
+    ],
+    [
+      t("Five languages, little data"),
+      t("English, Pidgin, Yoruba, Igbo and Hausa, on a cheap phone and a bad network."),
+    ],
+  ];
+  const stops = [
+    [
+      t("They get a few days of grace."),
+      t("Life happens. The number of days is fixed before the circle starts, so nobody has to beg."),
+    ],
+    [
+      t("Part of their pot was held back."),
+      t("Whoever collects early leaves some behind until they finish paying. That money covers them first."),
+    ],
+    [t("The pot still goes out."), t("With what is really there. One person can't freeze everybody else's money.")],
+    [
+      t("The debt follows them."),
+      t("It comes out of their own pot, and they can't join another circle until it's paid."),
+    ],
   ];
   const trust = [
     [
@@ -286,6 +343,8 @@ export function Landing() {
           <img
             data-heavy
             src="/img/market-hero.webp"
+            srcSet="/img/market-hero-640.webp 640w, /img/market-hero-860.webp 860w, /img/market-hero.webp 1400w"
+            sizes="(max-width: 640px) 460px, 100vw"
             alt="A crowded open-air market under red and white umbrellas, printed as a black and white halftone with the umbrellas in vermilion."
             width={2400}
             height={1400}
@@ -307,10 +366,29 @@ export function Landing() {
       <Story />
       <OldWay />
 
+      <section className="border-ink border-b-2 bg-white">
+        <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
+          <h2 className="display max-w-[14ch] text-[40px] md:text-[80px]">
+            {t("What happens if someone stops paying?")}
+          </h2>
+          <ol className="mt-10 grid border-ink border-t-2 md:mt-14 md:grid-cols-2 lg:grid-cols-4">
+            {stops.map(([h, d], i) => (
+              <li key={h} className="border-line border-b py-5 md:pr-8">
+                <span className="type text-[14px] text-hot">{i + 1}.</span>
+                <h3 className="mt-1 text-[24px]">{h}</h3>
+                <p className="mt-2 text-[15.5px] text-ink-2 leading-relaxed">{d}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       <section className="relative overflow-clip bg-ink text-white">
         <img
           data-heavy
           src="/img/market-street.webp"
+          srcSet="/img/market-street-640.webp 640w, /img/market-street-860.webp 860w, /img/market-street.webp 1400w"
+          sizes="(max-width: 640px) 460px, 100vw"
           alt=""
           width={2400}
           height={1100}
@@ -334,8 +412,8 @@ export function Landing() {
           </h2>
           <div className="mt-10 md:mt-14">
             <div className="border-2 border-ink bg-white shadow-[0_40px_70px_-44px_rgb(0_0_0/0.6)]">
-              <div className="type flex h-9 items-center gap-2 border-ink border-b-2 px-3 text-[13px]">ajo.app</div>
-              <LiveScreen src="/demo" w={1440} h={860} title="Ajo on a computer" />
+              <div className="type flex h-9 items-center gap-2 border-ink border-b-2 px-3 text-[13px]">Ajo</div>
+              <LiveScreen src="/demo" w={1440} h={860} title="Ajo on a computer" poster="/img/device-desktop.webp" />
             </div>
           </div>
           <ul className="mt-10 grid border-ink border-t-2 sm:grid-cols-2 lg:grid-cols-3">

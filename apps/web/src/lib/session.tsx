@@ -1,7 +1,7 @@
 import type { MeDto } from "@ajo/shared";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { ApiError, api, setCsrfToken, whenSignedOut } from "./api";
+import { ApiError, api, demoOnly, isDemo, setCsrfToken, whenSignedOut } from "./api";
 import { type Lang, setLanguage } from "./lang";
 
 type Session = {
@@ -80,7 +80,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMe(null);
       remember(false);
     });
-    void refresh();
+    // a first-time visitor to the website has no session to ask about, so nothing is asked
+    const nobodyHere = (demoOnly && !isDemo) || (window.location.pathname === "/" && !looksSignedIn());
+    if (nobodyHere) setChecking(false);
+    else void refresh();
   }, [refresh]);
 
   const value = useMemo(

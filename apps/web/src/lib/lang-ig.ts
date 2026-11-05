@@ -774,4 +774,32 @@ export const IGBO: Record<string, string> = {
   "{who} paid {amount} for cycle {n}": "{who} kwụrụ {amount} maka okirikiri {n}",
   "{yes} yes, {no} no, out of {all}. Closes {date}.": "{yes} ee, {no} mba, n'ime {all}. Ọ ga-emechi na {date}.",
   "₦50,000 goes to Chi. Once.": "₦50,000 na-aga n'aka Chi. Otu ugboro.",
+  "They get a few days of grace.": "Ha ga-enweta ụbọchị mgbakwunye ole na ole.",
+  "Life happens. The number of days is fixed before the circle starts, so nobody has to beg.":
+    "Ihe na-eme. A na-ekpebi ọnụọgụ ụbọchị tupu otu amalite, ka onye ọ bụla ghara ịrịọ.",
+  "Part of their pot was held back.": "E jidere akụkụ ego ha.",
+  "Whoever collects early leaves some behind until they finish paying. That money covers them first.":
+    "Onye natara n'oge na-ahapụ ụfọdụ ruo mgbe ọ kwụchara. Ego ahụ na-ebu ụzọ kpuchie ya.",
+  "The pot still goes out.": "Ego ahụ ka ga-apụ.",
+  "With what is really there. One person can't freeze everybody else's money.":
+    "Na ihe dị n'ezie. Otu onye enweghị ike igbochi ego ndị ọzọ.",
+  "The debt follows them.": "Ụgwọ ahụ na-eso ha.",
+  "It comes out of their own pot, and they can't join another circle until it's paid.":
+    "Ọ na-esi n'ego nke ha pụta, ha enweghịkwa ike isonye n'otu ọzọ ruo mgbe ha kwụrụ ya.",
+  "Your own phone checks that no line was changed.": "Ekwentị gị n'onwe ya na-enyocha na ọ dịghị ahịrị gbanwere.",
+  "Receipts anyone can scan": "Akwụkwọ ego onye ọ bụla nwere ike inyocha",
+  "The end of the fake alert. It says GENUINE, or it doesn't.":
+    "Njedebe nke ozi ụgha. Ọ na-ekwu Ọ BỤ EZIOKWU, ma ọ bụ ọ naghị ekwu.",
+  "Swap turns, by agreement": "Gbanwee oge, site na nkwekọrịta",
+  "School fees due early? Ask. Everyone sees it happened, and no money changes hands.":
+    "Ego ụlọ akwụkwọ na-eru n'oge? Jụọ. Onye ọ bụla ga-ahụ ya, ego adịghị agbanwe aka.",
+  "Cash circles": "Otu ego n'aka",
+  "Keep your collector. Both sides confirm every handover, and the book stays honest.":
+    "Debe onye na-anakọta gị. Akụkụ abụọ na-akwado nnyefe ọ bụla, akwụkwọ ahụ na-adịkwa n'eziokwu.",
+  "Your record goes with you": "Ndekọ gị na-eso gị",
+  "Years of paying on time count, wherever you go next. Only you decide who sees them.":
+    "Afọ ị kwụrụ n'oge na-agụ, ebe ọ bụla ị ga-aga. Naanị gị na-ekpebi onye ga-ahụ ya.",
+  "Five languages, little data": "Asụsụ ise, obere data",
+  "English, Pidgin, Yoruba, Igbo and Hausa, on a cheap phone and a bad network.":
+    "Bekee, Pidgin, Yoruba, Igbo na Hausa, na ekwentị dị ọnụ ala na netwọk na-adịghị mma.",
 };

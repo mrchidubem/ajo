@@ -229,6 +229,7 @@ const NEW_BREAKS = [
 
 const only = process.argv.slice(2).join(" ");
 let survived = 0;
+let unknown = 0;
 const ALL = [...BREAKS.map((b) => [...b, ""]), ...NEW_BREAKS.map((b) => [...b, NEWER])];
 for (const [name, file, from, to, tests] of ALL.filter(([n]) => n.includes(only))) {
   const original = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
@@ -242,19 +243,21 @@ for (const [name, file, from, to, tests] of ALL.filter(([n]) => n.includes(only)
     original.replace(from, () => to),
   );
   try {
-    const r = spawnSync(`npx vitest run --reporter=dot ${tests}`, { shell: true, encoding: "utf8", timeout: 240_000 });
+    const r = spawnSync(`npx vitest run --reporter=dot ${tests}`, { shell: true, encoding: "utf8", timeout: 900_000 });
     // colours off, so the summary line can be read
     const out = (r.stdout + r.stderr)
       .split(String.fromCharCode(27))
       .join("")
       .replace(/\[[0-9;]*m/g, "");
-    // a break the code can't even compile past counts as caught only if the tests really failed
-    const failed = /Tests\s+(\d+) failed/.exec(out)?.[1] ?? "0";
-    if (failed === "0") survived++;
-    console.log(`${failed === "0" ? "SURVIVED" : "caught  "} ${name} (${failed} tests failed)`);
+    const failed = /Tests\s+(\d+) failed/.exec(out)?.[1];
+    const finished = /Tests\s+\d+ (failed|passed)/.test(out);
+    // no summary means the run never finished, which proves nothing either way
+    if (!finished) unknown++;
+    else if (!failed) survived++;
+    console.log(`${!finished ? "NO RESULT" : failed ? "caught  " : "SURVIVED"} ${name} (${failed ?? 0} tests failed)`);
   } finally {
     writeFileSync(file, original);
   }
 }
-console.log(survived ? `${survived} break(s) were not caught` : "Every break was caught.");
-process.exit(survived ? 1 : 0);
+console.log(survived || unknown ? `${survived} not caught, ${unknown} with no result` : "Every break was caught.");
+process.exit(survived || unknown ? 1 : 0);

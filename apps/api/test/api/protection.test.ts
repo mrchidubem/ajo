@@ -1087,6 +1087,16 @@ describe("running it (C5, C9)", () => {
     const r = await new w.Client().req("GET", "/api/v1/status");
     expect(r.json).toMatchObject({ status: "degraded", jobs: false, database: true });
   });
+  it("an alert reaches the admins and the error tracker, once an hour, and only when something is wrong", async () => {
+    expect(await w.k.ops.checkAlerts()).toEqual([]);
+    const { members, cycles } = await w.runningCircle(2, R);
+    await members[1]!.req("POST", `/api/v1/cycles/${cycles[0]!.id}/disputes`, { message: "I paid at the bank" });
+    await w.db.query("update disputes set answer_by=now()-interval '1 minute'");
+    expect(await w.k.ops.checkAlerts()).toEqual(["disputes_overdue"]);
+    expect(await w.k.ops.checkAlerts()).toEqual([]);
+    expect(w.email.to("admin@ajo.test").filter((m) => m.subject.startsWith("Ajo alert")).length).toBe(1);
+    expect(w.reported.length).toBe(1);
+  });
   it("metrics need the token, and don't exist without one", async () => {
     expect((await new w.Client().req("GET", "/metrics")).status).toBe(404);
     w = await makeWorld({ METRICS_TOKEN: "t".repeat(40) });

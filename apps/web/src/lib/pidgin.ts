@@ -859,4 +859,32 @@ export const PIDGIN: Record<string, string> = {
     "We no see this payment for Paystack. Abeg pay, or send us more detail.",
   "48 hours passed with no payment found. Please pay, or tell us more.":
     "48 hours don pass and we no see payment. Abeg pay, or tell us more.",
+  "They get a few days of grace.": "Dem go get small extra days.",
+  "Life happens. The number of days is fixed before the circle starts, so nobody has to beg.":
+    "Life dey happen. We fix the number of days before the ajo start, so nobody go beg.",
+  "Part of their pot was held back.": "We don hold back part of their pot.",
+  "Whoever collects early leaves some behind until they finish paying. That money covers them first.":
+    "Person wey collect early go leave some behind until e finish to pay. Na that money go first cover am.",
+  "The pot still goes out.": "The pot go still comot.",
+  "With what is really there. One person can't freeze everybody else's money.":
+    "With wetin dey ground. One person no fit freeze everybody money.",
+  "The debt follows them.": "The debt go follow am.",
+  "It comes out of their own pot, and they can't join another circle until it's paid.":
+    "E go comot from their own pot, and dem no fit join another ajo until dem pay.",
+  "Your own phone checks that no line was changed.": "Your own phone go check say nobody change any line.",
+  "Receipts anyone can scan": "Receipt wey anybody fit scan",
+  "The end of the fake alert. It says GENUINE, or it doesn't.":
+    "Fake alert don finish. E go talk GENUINE, or e no go talk am.",
+  "Swap turns, by agreement": "Swap turn, if una agree",
+  "School fees due early? Ask. Everyone sees it happened, and no money changes hands.":
+    "School fees dey due early? Ask. Everybody go see say e happen, and no money go change hand.",
+  "Cash circles": "Cash ajo",
+  "Keep your collector. Both sides confirm every handover, and the book stays honest.":
+    "Keep your collector. Both sides go confirm every handover, and the book go remain straight.",
+  "Your record goes with you": "Your record dey follow you",
+  "Years of paying on time count, wherever you go next. Only you decide who sees them.":
+    "Years wey you pay on time go count, anywhere you go next. Na only you go decide who go see am.",
+  "Five languages, little data": "Five languages, small data",
+  "English, Pidgin, Yoruba, Igbo and Hausa, on a cheap phone and a bad network.":
+    "English, Pidgin, Yoruba, Igbo and Hausa, for cheap phone and bad network.",
 };

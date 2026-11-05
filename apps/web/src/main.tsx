@@ -1,8 +1,7 @@
 import { Component, type ComponentType, lazy, type ReactElement, type ReactNode, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { inPreview, isDemo } from "./lib/api";
-import displayFont from "@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url";
+import { demoOnly, inPreview, isDemo } from "./lib/api";
 import { languageReady } from "./lib/lang";
 import { applyLowData } from "./lib/low-data";
 import { InkFilter, Loading } from "./ui";
@@ -93,6 +92,29 @@ class ScreenFailed extends Component<{ children: ReactNode }, { failed: boolean 
   }
 }
 
+/** On the public demo, everything that would need a real account lands here. */
+function NotOpenYet() {
+  return (
+    <main className="mx-auto max-w-[720px] p-6 md:p-12">
+      <a href="/" className="display text-[26px] tracking-[-0.05em]">
+        ajo<span className="text-hot">.</span>
+      </a>
+      <h1 className="display mt-8 text-[44px] md:text-[72px]">Real accounts aren't open yet.</h1>
+      <p className="mt-4 max-w-[46ch] text-[17px] text-ink-2">
+        This is a demo. Every screen works, with sample people and no real money. Accounts open when Ajo has a licensed
+        payments partner.
+      </p>
+      <a
+        href="/demo"
+        className="mt-6 inline-flex min-h-14 items-center bg-hot px-7 font-semibold text-[17px] text-white"
+      >
+        Try the live demo
+      </a>
+    </main>
+  );
+}
+const open = (screen: ReactElement) => (demoOnly && !isDemo ? <NotOpenYet /> : screen);
+
 /** The website for visitors; your own page once you're signed in. */
 function Root() {
   const { me, checking } = useSession();
@@ -108,14 +130,6 @@ function Root() {
 }
 
 applyLowData();
-// the headline font, fetched first: without it the biggest words on the page jump when it arrives
-const font = document.createElement("link");
-font.rel = "preload";
-font.as = "font";
-font.type = "font/woff2";
-font.crossOrigin = "anonymous";
-font.href = displayFont;
-document.head.append(font);
 // the offline copy is for real accounts on the real site: never the demo, the preview frames, or a laptop's dev server
 if (import.meta.env.PROD && !isDemo && !inPreview && "serviceWorker" in navigator) {
   window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
@@ -137,28 +151,28 @@ void languageReady().finally(() =>
             >
               <Routes>
                 <Route path="/" element={<Root />} />
-                <Route path="/signin" element={<SignIn />} />
-                <Route path="/signup" element={<SignUp />} />
-                <Route path="/signup/verify" element={<VerifySignup />} />
-                <Route path="/forgot" element={<Forgot />} />
-                <Route path="/reset" element={<ResetPassword />} />
-                <Route path="/invites/:token" element={<Invite />} />
-                <Route path="/r/:token" element={<ReceiptCheck />} />
-                <Route path="/status" element={<Status />} />
-                <Route path="/record/:token" element={<SharedRecord />} />
-                <Route path="/welcome" element={alone(<Welcome />)} />
-                <Route path="/circles" element={signedIn(<Circles />)} />
-                <Route path="/circles/new" element={signedIn(<NewCircle />)} />
-                <Route path="/circles/:id/paid" element={signedIn(<PaymentReturn />)} />
-                <Route path="/circles/:id/:tab?" element={signedIn(<CircleDetail />)} />
-                <Route path="/people/:circleId/:userId" element={signedIn(<Person />)} />
-                <Route path="/calendar" element={signedIn(<Calendar />)} />
-                <Route path="/goals" element={signedIn(<Goals />)} />
-                <Route path="/payments" element={signedIn(<Payments />)} />
-                <Route path="/activity" element={signedIn(<Activity />)} />
-                <Route path="/settings" element={signedIn(<Settings />)} />
-                <Route path="/help" element={signedIn(<Help />)} />
-                <Route path="/admin" element={signedIn(<Admin />)} />
+                <Route path="/signin" element={open(<SignIn />)} />
+                <Route path="/signup" element={open(<SignUp />)} />
+                <Route path="/signup/verify" element={open(<VerifySignup />)} />
+                <Route path="/forgot" element={open(<Forgot />)} />
+                <Route path="/reset" element={open(<ResetPassword />)} />
+                <Route path="/invites/:token" element={open(<Invite />)} />
+                <Route path="/r/:token" element={open(<ReceiptCheck />)} />
+                <Route path="/status" element={open(<Status />)} />
+                <Route path="/record/:token" element={open(<SharedRecord />)} />
+                <Route path="/welcome" element={open(alone(<Welcome />))} />
+                <Route path="/circles" element={open(signedIn(<Circles />))} />
+                <Route path="/circles/new" element={open(signedIn(<NewCircle />))} />
+                <Route path="/circles/:id/paid" element={open(signedIn(<PaymentReturn />))} />
+                <Route path="/circles/:id/:tab?" element={open(signedIn(<CircleDetail />))} />
+                <Route path="/people/:circleId/:userId" element={open(signedIn(<Person />))} />
+                <Route path="/calendar" element={open(signedIn(<Calendar />))} />
+                <Route path="/goals" element={open(signedIn(<Goals />))} />
+                <Route path="/payments" element={open(signedIn(<Payments />))} />
+                <Route path="/activity" element={open(signedIn(<Activity />))} />
+                <Route path="/settings" element={open(signedIn(<Settings />))} />
+                <Route path="/help" element={open(signedIn(<Help />))} />
+                <Route path="/admin" element={open(signedIn(<Admin />))} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

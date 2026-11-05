@@ -2,6 +2,8 @@ import type { ProblemDto } from "@ajo/shared";
 
 /** The demo lives under /demo and answers from the browser. Nothing there reaches a server. */
 export const isDemo = window.location.pathname === "/demo" || window.location.pathname.startsWith("/demo/");
+/** The public demo: there is no API behind it, so nothing outside /demo may ask for one. */
+export const demoOnly = import.meta.env.VITE_DEMO_ONLY === "1";
 /** Running inside a device frame on the landing page. */
 export const inPreview = window.self !== window.top;
 

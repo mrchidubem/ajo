@@ -20,6 +20,7 @@ export function jobHandlers(k: Container): Record<QueueName, (id: string) => Pro
       if (id === "reconcile") return k.ledger.reconcile();
       if (id === "close-overdue") return k.protection.closeOverdue();
       if (id === "turns-expire") return k.turns.expireOld();
+      if (id === "alerts") return k.ops.checkAlerts();
       if (id === "disputes-deadline") return k.disputes.closePastDeadline();
       throw new Error(`unknown maintenance job: ${id}`);
     },
@@ -34,6 +35,7 @@ export const SCHEDULES: { name: string; queue: QueueName; id: string; every?: nu
   { name: "payout-sweep", queue: "payouts", id: "scan", every: 5 * 60_000 },
   { name: "daily-autopay", queue: "payouts", id: "autopay", pattern: "0 7 * * *" },
   { name: "daily-close-overdue", queue: "maintenance", id: "close-overdue", pattern: "30 8 * * *" },
+  { name: "check-alerts", queue: "maintenance", id: "alerts", every: 5 * 60_000 },
   { name: "hourly-turns-expire", queue: "maintenance", id: "turns-expire", pattern: "5 * * * *" },
   { name: "hourly-disputes", queue: "maintenance", id: "disputes-deadline", pattern: "15 * * * *" },
   { name: "daily-reminders", queue: "reminders", id: "daily", pattern: "0 8 * * *" },

@@ -8,3 +8,4 @@ playwright-report
 e2e/shots
 shots
 apps/api/.pgdata*
+apps/.bite-api

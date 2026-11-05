@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "build:demo": "vite build --mode demo",
     "typecheck": "tsc --noEmit",
     "check:pidgin": "node scripts/check-pidgin.mjs"
   },

@@ -69,7 +69,7 @@ export const titleOf = (code: ErrorCode) => TABLE[code][1];
 
 export function problem(code: ErrorCode, requestId: string, detail?: string, fields?: FieldError[]): ProblemDto {
   return {
-    type: `https://ajo.app/problems/${code.toLowerCase().replaceAll("_", "-")}`,
+    type: `/problems/${code.toLowerCase().replaceAll("_", "-")}`,
     title: titleOf(code),
     status: statusOf(code),
     detail: detail ?? titleOf(code),

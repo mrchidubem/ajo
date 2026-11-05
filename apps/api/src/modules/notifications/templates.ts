@@ -265,6 +265,14 @@ export const mail = {
       cta: { label: "Check the book", url: o.url },
       foot: "You can turn these emails off in Settings, under Receipts.",
     }),
+  alert: (o: { say: string; gauge: string; value: number }) =>
+    page({
+      subject: `Ajo alert: ${o.say}`,
+      heading: "Something needs a look.",
+      body: `${o.say}. The runbook says what to do first.`,
+      rows: [[o.gauge, String(o.value)]],
+      foot: "Sent to admins, at most once an hour while it lasts.",
+    }),
   joined: (o: { who: string; circle: string; url: string }) =>
     page({
       subject: `${o.who} joined ${o.circle}`,

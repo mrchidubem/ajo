@@ -15,7 +15,7 @@ export class OpsRepository {
       (select count(*) from disputes where status='open')::int as disputes_open,
       (select count(*) from disputes where status='open' and answer_by<now())::int as disputes_overdue,
       (select count(*) from missed_payments where status='open')::int as debts_open,
-      (select coalesce(extract(epoch from now()-max(at)),-1) from reconcile_runs)::int as books_checked_seconds_ago`);
+      (select coalesce(extract(epoch from now()-max(at)),0) from reconcile_runs)::int as books_checked_seconds_ago`);
     return r.rows[0] as Record<string, number>;
   }
 }

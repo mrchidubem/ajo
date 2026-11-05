@@ -774,4 +774,32 @@ export const HAUSA: Record<string, string> = {
   "{who} paid {amount} for cycle {n}": "{who} ya biya {amount} don zagaye {n}",
   "{yes} yes, {no} no, out of {all}. Closes {date}.": "{yes} i, {no} a'a, cikin {all}. Zai rufe a {date}.",
   "₦50,000 goes to Chi. Once.": "₦50,000 yana zuwa ga Chi. Sau ɗaya.",
+  "They get a few days of grace.": "Za su sami 'yan kwanakin rangwame.",
+  "Life happens. The number of days is fixed before the circle starts, so nobody has to beg.":
+    "Abubuwa suna faruwa. An ƙayyade yawan kwanakin kafin adashe ya fara, don kada kowa ya roƙa.",
+  "Part of their pot was held back.": "An riƙe wani ɓangare na kuɗinsu.",
+  "Whoever collects early leaves some behind until they finish paying. That money covers them first.":
+    "Wanda ya fara karɓa yana barin wani ɓangare har sai ya gama biya. Wannan kuɗin ne zai fara rufe shi.",
+  "The pot still goes out.": "Kuɗin zai fita duk da haka.",
+  "With what is really there. One person can't freeze everybody else's money.":
+    "Da abin da ke akwai a zahiri. Mutum ɗaya ba zai iya tsayar da kuɗin kowa ba.",
+  "The debt follows them.": "Bashin yana bin su.",
+  "It comes out of their own pot, and they can't join another circle until it's paid.":
+    "Yana fita daga kuɗinsu, kuma ba za su iya shiga wani adashe ba sai sun biya.",
+  "Your own phone checks that no line was changed.": "Wayar ka da kanta tana duba cewa ba a canza wani layi ba.",
+  "Receipts anyone can scan": "Shaidar da kowa zai iya dubawa",
+  "The end of the fake alert. It says GENUINE, or it doesn't.":
+    "Ƙarshen saƙon ƙarya. Zai ce GASKIYA NE, ko kuwa ba zai ce ba.",
+  "Swap turns, by agreement": "Musanya lokaci, ta hanyar yarjejeniya",
+  "School fees due early? Ask. Everyone sees it happened, and no money changes hands.":
+    "Kuɗin makaranta ya zo da wuri? Tambaya. Kowa zai gani, kuma babu kuɗin da ke canza hannu.",
+  "Cash circles": "Adashen tsabar kuɗi",
+  "Keep your collector. Both sides confirm every handover, and the book stays honest.":
+    "Ka riƙe mai karɓar ka. Ɓangarorin biyu suna tabbatar da kowace miƙawa, littafin kuma yana gaskiya.",
+  "Your record goes with you": "Rikodin ka yana tare da kai",
+  "Years of paying on time count, wherever you go next. Only you decide who sees them.":
+    "Shekarun da ka biya a kan lokaci suna ƙidaya, duk inda za ka je. Kai kaɗai ne za ka zaɓi wanda zai gani.",
+  "Five languages, little data": "Harsuna biyar, ƙaramin data",
+  "English, Pidgin, Yoruba, Igbo and Hausa, on a cheap phone and a bad network.":
+    "Turanci, Pidgin, Yarbanci, Ibo da Hausa, a waya mai arha da mummunan hanyar sadarwa.",
 };

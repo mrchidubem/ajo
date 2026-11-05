@@ -771,4 +771,31 @@ export const YORUBA: Record<string, string> = {
   "{who} paid {amount} for cycle {n}": "{who} san {amount} fún ìyípo {n}",
   "{yes} yes, {no} no, out of {all}. Closes {date}.": "{yes} bẹ́ẹ̀ni, {no} rárá, nínú {all}. Yóò parí ní {date}.",
   "₦50,000 goes to Chi. Once.": "₦50,000 lọ sọ́dọ̀ Chi. Lẹ́ẹ̀kan.",
+  "They get a few days of grace.": "Wọ́n máa ní ọjọ́ àfikún díẹ̀.",
+  "Life happens. The number of days is fixed before the circle starts, so nobody has to beg.":
+    "Ayé ń ṣẹlẹ̀. A ti pinnu iye ọjọ́ kí ẹgbẹ́ tó bẹ̀rẹ̀, kí ẹnikẹ́ni má bàa bẹ̀bẹ̀.",
+  "Part of their pot was held back.": "A ti dá apá kan owó wọn dúró.",
+  "Whoever collects early leaves some behind until they finish paying. That money covers them first.":
+    "Ẹni tó bá kọ́kọ́ gbà máa fi díẹ̀ sílẹ̀ títí yóò fi san tán. Owó yẹn ló máa kọ́kọ́ bò ó.",
+  "The pot still goes out.": "Owó náà ṣì máa jáde.",
+  "With what is really there. One person can't freeze everybody else's money.":
+    "Pẹ̀lú ohun tó wà gan-an. Ẹnì kan kò lè dá owó àwọn yòókù dúró.",
+  "The debt follows them.": "Gbèsè náà yóò tẹ̀lé wọn.",
+  "It comes out of their own pot, and they can't join another circle until it's paid.":
+    "Yóò jáde láti inú owó tiwọn, wọn kò sì lè darapọ̀ mọ́ ẹgbẹ́ mìíràn títí wọn yóò fi san án.",
+  "Your own phone checks that no line was changed.": "Fóònù rẹ fúnra rẹ̀ ń ṣàyẹ̀wò pé kò sí ìlà tí a yí padà.",
+  "Receipts anyone can scan": "Ìwé ẹ̀rí tí ẹnikẹ́ni lè ṣàyẹ̀wò",
+  "The end of the fake alert. It says GENUINE, or it doesn't.": "Òpin ìkìlọ̀ èké. Yóò sọ ÒÓTỌ́ NI, tàbí kò ní sọ.",
+  "Swap turns, by agreement": "Pààrọ̀ ìgbà, nípa àdéhùn",
+  "School fees due early? Ask. Everyone sees it happened, and no money changes hands.":
+    "Owó ilé-ìwé ń yá? Béèrè. Gbogbo ènìyàn máa rí i, kò sì sí owó tó ń pààrọ̀ ọwọ́.",
+  "Cash circles": "Ẹgbẹ́ owó ọwọ́",
+  "Keep your collector. Both sides confirm every handover, and the book stays honest.":
+    "Pa agbowó rẹ mọ́. Ẹgbẹ́ méjèèjì ń fọwọ́ sí gbogbo ìfàlé-lọ́wọ́, ìwé sì wà ní òtítọ́.",
+  "Your record goes with you": "Àkọsílẹ̀ rẹ ń tẹ̀lé ọ",
+  "Years of paying on time count, wherever you go next. Only you decide who sees them.":
+    "Ọdún tí o fi san ní àkókò yóò kà, ibikíbi tí o bá lọ. Ìwọ nìkan lo lè pinnu ẹni tó máa rí i.",
+  "Five languages, little data": "Èdè márùn-ún, dátà díẹ̀",
+  "English, Pidgin, Yoruba, Igbo and Hausa, on a cheap phone and a bad network.":
+    "Gẹ̀ẹ́sì, Pidgin, Yorùbá, Igbo àti Hausa, lórí fóònù olówó pọ́ọ́kú àti nẹ́tíwọ̀ọ̀kì búburú.",
 };

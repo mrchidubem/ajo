@@ -158,7 +158,18 @@ export function buildContainer(cfg: Config, edges: Edges) {
   );
   const me = new MeService(db, new MeRepository(), circleRepo, userRepo);
   const support = new SupportService(db, new SupportRepository());
-  const ops = new OpsService(db, new OpsRepository(), ledgerRepo, queue);
+  const ops = new OpsService(
+    db,
+    new OpsRepository(),
+    ledgerRepo,
+    queue,
+    kv,
+    notifications,
+    cfg.ADMIN_EMAILS.split(",")
+      .map((x) => x.trim())
+      .filter(Boolean),
+    edges.report,
+  );
   const trustRepo = new TrustRepository();
   const trust = new TrustService(db, trustRepo, ledgerRepo, cfg);
   const turns = new TurnService(db, new TurnRepository(), circleRepo, trustRepo, notifications, cfg);
