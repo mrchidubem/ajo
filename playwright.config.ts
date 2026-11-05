@@ -30,5 +30,12 @@ export default defineConfig({
       env: { ADMIN_EMAILS: process.env.E2E_ADMIN, PG_DATA: "../.pgdata-e2e" },
     },
     { command: "npm run dev -w @ajo/web", url: "http://localhost:5173", reuseExistingServer: false, timeout: 60_000 },
+    // the real built site, for the one thing a dev server can't do: work offline
+    {
+      command: "npm run build -w @ajo/web && npm run preview -w @ajo/web -- --port 5174 --strictPort",
+      url: "http://localhost:5174",
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
   ],
 });

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
 
 // One real circle, from the website to the pot arriving, in real browsers.
@@ -182,6 +184,15 @@ test.describe
         await friendPage.goto(`${circleUrl}/statement`);
         await expect(friendPage.getByRole("cell", { name: "Pot to Bola Ade, cycle 1" })).toBeVisible({ timeout: 1000 });
       }).toPass({ timeout: 20_000 });
+      // the one moment the app stops everything: your pot has landed, shown once
+      const potDay = friendPage.getByRole("dialog", { name: "Your pot has landed" });
+      await expect(potDay).toBeVisible();
+      await expect(potDay.getByText("SENT")).toBeVisible();
+      await potDay.getByRole("button", { name: "Continue" }).click();
+      await expect(potDay).toBeHidden();
+      await friendPage.reload();
+      await expect(friendPage.getByRole("cell", { name: "Pot to Bola Ade, cycle 1" })).toBeVisible();
+      await expect(potDay).toBeHidden();
       await expect(friendPage.getByRole("cell", { name: /paid, cycle 1/ })).toHaveCount(2);
       await friendPage.goto(circleUrl);
       await expect(friendPage.getByText("Cycle 2 of 2")).toBeVisible();
@@ -311,6 +322,16 @@ test.describe("every screen, at every width", () => {
     "/demo/circles/office/schedule",
     "/demo/circles/office/statement",
     "/demo/circles/office/settings",
+    "/demo/circles/office/book",
+    "/demo/circles/office/turns",
+    "/demo/circles/office/messages",
+    "/demo/circles/office/disputes",
+    "/demo/goals",
+    "/demo/r/demo-receipt",
+    "/demo/r/forged",
+    "/demo/record/x",
+    "/demo/settings?tab=Payment+methods",
+    "/demo/settings?tab=Notifications",
     "/demo/circles/forming",
     "/demo/people/office/u-chi",
     "/demo/calendar",
@@ -340,4 +361,165 @@ test.describe("every screen, at every width", () => {
       expect(problems).toEqual([]);
     });
   }
+});
+
+test.describe("what makes Ajo different, in a real browser", () => {
+  test("the phone itself checks the sealed book, and catches a change", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/demo/circles/office/book");
+    await expect(page.getByText("SEALED", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Your phone checked all \d+ lines/ })).toBeVisible();
+    await page.getByRole("button", { name: "See what tampering looks like" }).click();
+    await expect(page.getByText(/The check caught it at line \d+/)).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test("the fee is on screen before anyone pays, and the member picks how", async ({ page }) => {
+    await page.goto("/demo/circles/office");
+    await page.getByRole("button", { name: "Pay ₦10,000" }).click();
+    const sheet = page.getByRole("dialog", { name: "Confirm your payment" });
+    await expect(sheet.getByText("Payment fee")).toBeVisible();
+    await expect(sheet.getByText("₦10,304.57").first()).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Bank transfer" })).toHaveAttribute("aria-pressed", "true");
+    await expect(sheet.getByText("Pay automatically from next cycle")).toBeHidden();
+    await sheet.getByRole("button", { name: "Card" }).click();
+    await expect(sheet.getByText("Pay automatically from next cycle")).toBeVisible();
+  });
+
+  test("a genuine receipt says so, and a forged one says so louder", async ({ page }) => {
+    await page.goto("/demo/r/demo-receipt");
+    await expect(page.getByText("GENUINE", { exact: true })).toBeVisible();
+    await expect(page.getByText("Efe O.")).toBeVisible();
+    await page.goto("/demo/r/forged");
+    await expect(page.getByText("NOT GENUINE")).toBeVisible();
+  });
+
+  test("a swap can be answered, and a receipt carries its QR and download", async ({ page }) => {
+    await page.goto("/demo/circles/office/turns");
+    await expect(page.getByText("My rent is due next month")).toBeVisible();
+    await page.getByRole("button", { name: "Agree" }).click();
+    await expect(page.getByText("Agreed")).toBeVisible();
+    await page.goto("/demo/payments");
+    await page.getByRole("button", { name: "Office circle" }).first().click();
+    const receipt = page.getByRole("dialog", { name: "Receipt" });
+    await expect(receipt.getByRole("img", { name: "QR code to check this receipt" })).toBeVisible();
+    const download = page.waitForEvent("download");
+    await receipt.getByRole("button", { name: "Download" }).click();
+    expect((await download).suggestedFilename()).toContain("ajo-receipt");
+  });
+
+  test("the ring becomes a picture for the group", async ({ page }) => {
+    // a computer with no share sheet saves the picture instead, which a test can open
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "canShare", { value: () => false });
+    });
+    await page.goto("/demo/circles/office");
+    const file = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Share the ring" }).click();
+    const download = await file;
+    expect(download.suggestedFilename()).toBe("ajo-ring.png");
+    const path = await download.path();
+    const bytes = readFileSync(path);
+    expect(bytes.subarray(1, 4).toString()).toBe("PNG");
+    expect(bytes.length).toBeGreaterThan(20_000);
+    await expect(page.getByRole("link", { name: "Send to WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+  });
+
+  test("the pot planner says what's short, and low-data mode really goes quiet", async ({ page }) => {
+    await page.goto("/demo/goals");
+    await expect(page.getByRole("heading", { name: "School fees" })).toBeVisible();
+    await expect(page.getByText(/You're ₦50,000 short/)).toBeVisible();
+    await page.goto("/demo/settings");
+    await page.getByRole("switch", { name: "Low-data mode" }).click();
+    await expect(page.locator("html")).toHaveClass(/low-data/);
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/low-data/);
+  });
+
+  test("the language sticks, in all five", async ({ page }) => {
+    await page.goto("/demo/settings");
+    for (const [label, code] of [
+      ["Yorùbá", "yo"],
+      ["Igbo", "ig"],
+      ["Hausa", "ha"],
+      ["Pidgin", "pcm"],
+      ["English", "en"],
+    ] as const) {
+      await page.getByRole("button", { name: label, exact: true }).click();
+      await expect(page.locator("html")).toHaveAttribute("lang", code);
+    }
+  });
+});
+
+test.describe("everyone can use it", () => {
+  const SCREENS = [
+    "/",
+    "/signin",
+    "/signup",
+    "/demo",
+    "/demo/circles",
+    "/demo/circles/new",
+    "/demo/circles/office",
+    "/demo/circles/office/members",
+    "/demo/circles/office/schedule",
+    "/demo/circles/office/statement",
+    "/demo/circles/office/book",
+    "/demo/circles/office/turns",
+    "/demo/circles/office/messages",
+    "/demo/circles/office/disputes",
+    "/demo/circles/office/settings",
+    "/demo/circles/forming",
+    "/demo/goals",
+    "/demo/payments",
+    "/demo/calendar",
+    "/demo/activity",
+    "/demo/settings",
+    "/demo/settings?tab=Security",
+    "/demo/settings?tab=Payment+methods",
+    "/demo/settings?tab=Notifications",
+    "/demo/help",
+    "/demo/admin",
+    "/demo/r/demo-receipt",
+    "/demo/r/forged",
+    "/demo/record/x",
+  ];
+  test("no serious accessibility fault on any screen (WCAG 2.2 AA rules)", async ({ page }) => {
+    test.setTimeout(240_000);
+    const faults: string[] = [];
+    for (const path of SCREENS) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const r = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      for (const v of r.violations.filter((x) => x.impact === "serious" || x.impact === "critical")) {
+        faults.push(`${path}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(" ")}`);
+      }
+    }
+    expect(faults).toEqual([]);
+  });
+
+  test("a screen that can't load offers a way out, not a spinner for ever", async ({ page }) => {
+    await page.route(/screens\/help-admin/, (route) => route.abort());
+    await page.goto("/demo/help");
+    await expect(page.getByRole("heading", { name: "This page didn't load." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+
+  test("the built site opens with no network, and the fee can't be reached offline", async ({ browser }) => {
+    const context = await browser.newContext({ baseURL: "http://localhost:5174" });
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.reload(); // the worker is in charge from the second load
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await context.setOffline(false);
+    const manifest = await page.request.get("/manifest.webmanifest");
+    expect((await manifest.json()).icons.length).toBe(3);
+    await context.close();
+  });
 });

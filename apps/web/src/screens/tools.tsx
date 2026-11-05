@@ -1278,7 +1278,7 @@ export function ReceiptCheck() {
               <Stamp size="l" r={-6} land>
                 {t("GENUINE")}
               </Stamp>
-              <p className="display mt-5 text-[52px]">{naira(q.data.amountMinor)}</p>
+              <h1 className="display mt-5 text-[52px]">{naira(q.data.amountMinor)}</h1>
               <dl className="type mt-4 border-ink border-t-2 text-[14px]">
                 {[
                   [q.data.kind === "paid" ? t("Paid by") : t("Received by"), q.data.name],

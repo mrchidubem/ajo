@@ -21,6 +21,7 @@
     "e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@biomejs/biome": "1.9.4",
     "@playwright/test": "^1",
     "typescript": "^5"

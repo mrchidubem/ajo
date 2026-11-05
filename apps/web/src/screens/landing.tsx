@@ -284,6 +284,7 @@ export function Landing() {
         </div>
         <div className="relative mt-8 md:mt-4">
           <img
+            data-heavy
             src="/img/market-hero.webp"
             alt="A crowded open-air market under red and white umbrellas, printed as a black and white halftone with the umbrellas in vermilion."
             width={2400}
@@ -308,6 +309,7 @@ export function Landing() {
 
       <section className="relative overflow-clip bg-ink text-white">
         <img
+          data-heavy
           src="/img/market-street.webp"
           alt=""
           width={2400}

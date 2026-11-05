@@ -26,8 +26,7 @@
     "pg": "^8",
     "pino": "^9",
     "qrcode": "^1.5.4",
-    "zod": "^3",
-    "zod-to-json-schema": "^3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22",

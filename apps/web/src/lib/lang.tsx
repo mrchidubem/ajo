@@ -75,6 +75,12 @@ export const inked = (text: string): ReactNode =>
     ),
   );
 
+const DRAFT: Partial<Record<Lang, string>> = {
+  yo: "Ìtúmọ̀ àkọ́kọ́ ni èyí. A ń ṣàyẹ̀wò rẹ̀.",
+  ig: "Nke a bụ ntụgharị mbụ. A ka na-enyocha ya.",
+  ha: "Wannan fassarar farko ce. Ana dubawa.",
+};
+
 export function LangToggle({ light, onChange }: { light?: boolean; onChange?: (lang: Lang) => void }) {
   const { lang } = useLang();
   const cell = (l: Lang, label: string) => (
@@ -100,16 +106,23 @@ export function LangToggle({ light, onChange }: { light?: boolean; onChange?: (l
     </button>
   );
   return (
-    <div
-      role="group"
-      aria-label="Language"
-      className={`inline-flex flex-wrap border ${light ? "border-white/60" : "border-ink"}`}
-    >
-      {cell("en", "English")}
-      {cell("pg", "Pidgin")}
-      {cell("yo", "Yorùbá")}
-      {cell("ig", "Igbo")}
-      {cell("ha", "Hausa")}
+    <div className="min-w-0">
+      <div
+        role="group"
+        aria-label="Language"
+        className={`inline-flex flex-wrap border ${light ? "border-white/60" : "border-ink"}`}
+      >
+        {cell("en", "English")}
+        {cell("pg", "Pidgin")}
+        {cell("yo", "Yorùbá")}
+        {cell("ig", "Igbo")}
+        {cell("ha", "Hausa")}
+      </div>
+      {DRAFT[lang] && (
+        <p lang={HTML_LANG[lang]} className={`mt-1 text-[12.5px] ${light ? "text-white/80" : "text-muted"}`}>
+          {DRAFT[lang]}
+        </p>
+      )}
     </div>
   );
 }

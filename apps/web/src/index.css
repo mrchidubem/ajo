@@ -201,6 +201,18 @@
     animation-name: up;
   }
 }
+/* Low-data mode: the phone's data saver, or the member's own switch. */
+.low-data *,
+.low-data *::before,
+.low-data *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.low-data img[data-heavy],
+.low-data iframe {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .sheet,

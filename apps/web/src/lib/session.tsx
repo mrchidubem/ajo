@@ -26,6 +26,9 @@ const remember = (on: boolean) => {
     // no storage: at worst the website flashes first
   }
 };
+const clearOfflineCopy = () => {
+  void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage("clear-data")).catch(() => {});
+};
 export const looksSignedIn = () => {
   try {
     return localStorage.getItem(HINT) === "1";
@@ -64,6 +67,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await api.post("/auth/signout").catch(() => {});
+    clearOfflineCopy();
     setCsrfToken("");
     setMe(null);
     remember(false);
@@ -71,6 +75,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     whenSignedOut(() => {
+      clearOfflineCopy();
       setCsrfToken("");
       setMe(null);
       remember(false);

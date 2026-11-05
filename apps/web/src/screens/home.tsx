@@ -127,7 +127,7 @@ export function Home() {
               </div>
             )}
             <DebtsBand debts={h.debts} />
-            <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-ink border-y-2 py-5 md:mt-16 md:grid-cols-3 md:py-7">
+            <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-ink border-y-2 py-5 md:mt-16 md:grid-cols-3 md:py-7">
               <Stat
                 label={t("Saved this year")}
                 value={naira(h.savedThisYearMinor)}
@@ -143,7 +143,7 @@ export function Home() {
                 value={naira(h.receivedMinor)}
                 note={t("{n} pots", { n: h.receivedCount })}
               />
-            </dl>
+            </div>
             <div className="mt-10 grid gap-10 md:mt-16 lg:grid-cols-[1.7fr_1fr] lg:gap-16">
               <div>
                 <div className="flex items-baseline justify-between gap-3">

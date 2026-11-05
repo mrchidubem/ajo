@@ -1,6 +1,6 @@
 import type { Context, Hono, MiddlewareHandler } from "hono";
 import { type ZodTypeAny, z } from "zod";
-import { zodToJsonSchema } from "zod-to-json-schema";
+
 import { AppError, type ErrorCode, statusOf, titleOf } from "./errors.js";
 
 export type SessionUser = {
@@ -95,7 +95,7 @@ export function openApi(tables: RouteTable[]) {
             requestBody: {
               required: true,
               content: {
-                "application/json": { schema: zodToJsonSchema(spec.body as ZodTypeAny, { target: "openApi3" }) },
+                "application/json": { schema: z.toJSONSchema(spec.body as ZodTypeAny, { target: "draft-7", io: "input" }) },
               },
             },
           }
