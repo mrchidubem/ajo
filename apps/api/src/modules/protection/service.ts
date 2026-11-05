@@ -307,6 +307,31 @@ export class ProtectionService {
     return id;
   }
 
+  /**
+   * When a cycle closes, every member gets the book's latest seal in their own inbox. Ajo can't reach that copy,
+   * so even someone able to rebuild the whole chain couldn't make it match what members already hold.
+   */
+  async sendSeal(q: Q, circleId: string, cycleId: string, number: number) {
+    const seal = await this.ledger.latestSeal(q, circleId);
+    if (!seal) return;
+    for (const m of await this.repo.contacts(q, circleId)) {
+      if (!wants(m.notify, "receipts")) continue;
+      await this.notifications.enqueue(
+        q,
+        "seal",
+        `seal:${cycleId}:${m.id}`,
+        m.email,
+        mail.sealed({
+          circle: m.circle,
+          cycle: number,
+          line: seal.seq,
+          hash: seal.hash,
+          url: `${this.url(circleId)}/book`,
+        }),
+      );
+    }
+  }
+
   /** Asks the worker to send what's queued, now rather than at the next sweep. */
   kickSends() {
     const id = `send-${Date.now()}`;

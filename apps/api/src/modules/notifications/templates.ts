@@ -253,6 +253,18 @@ export const mail = {
       body: "This address is no longer on your Ajo account. Your other devices were signed out. If this wasn't you, contact us straight away.",
       foot: "This message is about your account's security.",
     }),
+  sealed: (o: { circle: string; cycle: number; line: number; hash: string; url: string }) =>
+    page({
+      subject: `Cycle ${o.cycle} of ${o.circle} is closed: your copy of the seal`,
+      heading: "Keep this seal.",
+      body: `Cycle ${o.cycle} of ${o.circle} has closed. This is the seal on line ${o.line} of the book. Your phone can check it any time, and because this copy is yours, nobody at Ajo can quietly change it. You don't need to do anything.`,
+      rows: [
+        ["Line", String(o.line)],
+        ["Seal", o.hash],
+      ],
+      cta: { label: "Check the book", url: o.url },
+      foot: "You can turn these emails off in Settings, under Receipts.",
+    }),
   joined: (o: { who: string; circle: string; url: string }) =>
     page({
       subject: `${o.who} joined ${o.circle}`,

@@ -26,6 +26,7 @@ const STAMP_SIZE = {
   s: "stamp-s px-2 py-1 text-[14px]",
   m: "px-3 py-2 text-[20px]",
   l: "border-4 px-3 py-2 text-[28px] sm:px-5 sm:py-3 sm:text-[44px]",
+  wide: "border-4 px-3 py-2 text-[20px] sm:px-5 sm:py-3 sm:text-[44px]",
 };
 export const Stamp = ({
   children = "PAID",

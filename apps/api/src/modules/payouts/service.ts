@@ -143,6 +143,7 @@ export class PayoutService {
       });
       await this.repo.finishCircleIfDone(q, cycle.circle_id);
       await this.protection.releaseAllIfFinished(q, cycle.circle_id);
+      await this.protection.sendSeal(q, cycle.circle_id, cycleId, cycle.number);
       await audit(q, "payout.sent", cycleId, {
         potMinor: cycle.net_minor ?? 0,
         recipientId: cycle.recipient_id,

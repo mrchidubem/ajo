@@ -88,6 +88,10 @@ export class LedgerRepository {
     ]);
     return r.rows as { seq: number; prev_hash: string; hash: string; canon: string }[];
   }
+  async latestSeal(q: Q, circleId: string) {
+    const r = await q.query("select seq,hash from book_seals where circle_id=$1 order by seq desc limit 1", [circleId]);
+    return r.rows[0] as { seq: number; hash: string } | undefined;
+  }
   async allSeals(q: Q) {
     const r = await q.query("select circle_id,seq,prev_hash,hash,canon from book_seals order by circle_id,seq");
     return r.rows as { circle_id: string; seq: number; prev_hash: string; hash: string; canon: string }[];

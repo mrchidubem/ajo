@@ -1,26 +1,33 @@
 # Security pass
 
-Each line was checked in the code or by a test. "Test" names where it is proven. "Deploy" means it can only be confirmed on the live site.
+Each line is checked in the code or by a test. "Bite" means `scripts/prove-tests-bite.mjs` breaks that control on purpose and the tests must fail. "Not verified" means it can only be confirmed once deployed or with a real account.
 
 | Area | Control | Proof |
 |---|---|---|
-| Passwords | Argon2id; unknown emails compared against a dummy hash, so timing does not reveal accounts | code, `auth-circles.test.ts` |
-| Sign-up | Code stored hashed, 10-minute TTL, 5 tries, account created only after verifying; same answer for an existing email | test |
-| Rate limits | Sign-up and sign-in, by email and by IP; the 6th wrong password is refused | test |
-| Sessions | `__Host-session`: HttpOnly, Secure, SameSite=Lax. Only the token's hash is stored. Sign-out revokes; expiry enforced | test |
-| CSRF | Every session write needs `x-csrf-token`, bound to the session; pre-session writes check Origin | test |
-| CORS | One allowed origin, with credentials | code |
-| Authorisation | Non-members get 404 on circles, statements and cycles; owner-only actions answer 403 | test |
-| Invites | HMAC-signed, expiring; a tampered token is refused; the last place cannot be taken twice | test |
-| Money input | The amount comes from the circle; the client's number is ignored | test |
-| Webhooks | HMAC-SHA512 on the raw body, compared in constant time; forged is refused; size limited | test |
-| Payment truth | The webhook's word is not enough: the worker verifies with Paystack and checks amount, currency and reference | test |
-| Ledger | Balanced at commit by the database; append-only; reference unique | test |
-| Live keys | The app refuses to start with `sk_live_` | code |
-| Secrets | Read from the environment; `.env` is git-ignored; none in the repository | `git grep` |
-| Logs | Structured, with a request id; no passwords, tokens or card data. Sign-up codes appear only with `EMAIL_PROVIDER=log`, so production must use a real provider | code |
-| CSV | Cells that could run as spreadsheet formulas are neutralised | code |
-| Headers (API) | Hono secure headers, including HSTS | code |
-| Headers (frontend) | CSP, frame denial, nosniff in `web/public/_headers` | Deploy |
-| Bank details | Account numbers are stored in plain text so a recipient can be recreated; the API returns the last 4 only | known limit |
-| Dependencies | `npm audit` runs in CI | Deploy |
+| Passwords | Argon2id; at least 15 characters; breached ones refused; unknown emails take the same time | test |
+| Sign-up and email change | Codes hashed, 10 minutes, 5 tries. Changing email needs the password and a code from both addresses | test, bite |
+| Enumeration | Sign-up, reset and email change answer the same for a taken address | test |
+| Two-step | TOTP, encrypted at rest, a code works once, recovery codes hashed | test |
+| Sessions | `__Host-session`, only the hash stored, 12 hours absolute, 15 minutes idle | test, bite |
+| CSRF | Header bound to the session on every write, plus an Origin check | test, bite |
+| Authorisation | Membership inside each query, so no row means 404. Photos, messages, the book, receipts and disputes each have a stranger test | test, bite |
+| Money input | The amount comes from the circle or the debt, never the client | test |
+| Webhooks | HMAC-SHA512 of the raw body in constant time. A webhook only triggers a check with Paystack | test, bite |
+| Double spending | Conditional claim, row locks, unique references, a frozen net amount on retries | test, bite, load |
+| Ledger | Balanced at commit by the database; append-only by trigger; holdback table reconciled against it | test |
+| Sealed book | Hash chain, append-only, walked nightly, and checked in the member's browser | test, bite, browser |
+| Receipts | Signed tokens. A forged one looks like one that never existed. Strangers see initials only | test, bite |
+| Record links | Made only by the member, 30 days, revocable, token stored hashed | test, bite |
+| Pictures | Type read from the bytes, never the browser's word. SVG and HTML refused. Size capped. `nosniff` | test, bite |
+| BVN | Sent to the provider and nowhere else. A test searches users and the audit log for it | test |
+| Bank numbers and card tokens | Encrypted at rest. Only the last four are readable | test |
+| Cash | Nothing counts until someone other than the recorder confirms | test, bite |
+| Disputes | A screenshot never makes a payment count, and neither does an admin: only Paystack | test, bite |
+| Offline copy | Reads only. Cleared on sign-out and on a 401. Photos and pictures are never saved | code; the offline open is browser-tested, the wipe isn't |
+| CSV and PDF | Formula cells neutralised. Names can't break out of the PDF | test |
+| Live keys | The boot refuses anything but `sk_test_` | code |
+| Logs | Request id and path only. No bodies, query strings, tokens or BVN | code |
+| Dependencies | `npm audit --omit=dev` in CI, failing on high. Moderate findings remain as of 5 November 2026 | run |
+| Secrets in git | gitleaks in CI | Not verified: CI hasn't run |
+| Headers (web) | CSP, frame rules, nosniff in `apps/web/public/_headers` | Not verified until deployed |
+| Independent test | A penetration test by an outside company | **Not done** |

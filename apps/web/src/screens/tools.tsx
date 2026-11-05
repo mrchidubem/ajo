@@ -1262,7 +1262,7 @@ export function ReceiptCheck() {
           )}
           {notFound && (
             <div role="alert" className="mt-6">
-              <Stamp size="l" r={-4} land>
+              <Stamp size="wide" r={-4} land>
                 {t("NOT GENUINE")}
               </Stamp>
               <h1 className="mt-5 text-[24px]">{t("Ajo has no receipt like this.")}</h1>

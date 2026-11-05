@@ -228,6 +228,7 @@ export class CashService {
     });
     await audit(q, "payout.sent", r.cycle_id, { potMinor: left, recipientId: r.user_id, cash: true });
     await this.repo.finishIfDone(q, r.circle_id);
+    await this.protection.sendSeal(q, r.circle_id, r.cycle_id, y.number);
   }
 
   private async applyMakeup(q: Q, r: CashRow) {

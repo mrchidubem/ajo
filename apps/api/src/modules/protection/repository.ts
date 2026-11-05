@@ -210,6 +210,13 @@ export class ProtectionRepository {
     const r = await q.query("select user_id from memberships where circle_id=$1", [circleId]);
     return r.rows.map((x) => x.user_id as string);
   }
+  async contacts(q: Q, circleId: string) {
+    const r = await q.query(
+      "select u.id,u.email,u.notify,c.name as circle from memberships m join users u on u.id=m.user_id join circles c on c.id=m.circle_id where m.circle_id=$1",
+      [circleId],
+    );
+    return r.rows as { id: string; email: string; notify: Record<string, boolean>; circle: string }[];
+  }
   async nameOf(q: Q, userId: string) {
     return (await q.query("select name from users where id=$1", [userId])).rows[0]?.name as string;
   }

@@ -283,6 +283,19 @@ describe("the sealed book (F5)", () => {
     expect(payout.pool).toBeLessThan(0);
   });
 
+  it("when a cycle closes, every member holds their own copy of the seal, and it matches the book", async () => {
+    const { members, cycles, circleId } = await w.runningCircle(2, R);
+    await payAll(members, cycles[0]!.id);
+    await w.drain();
+    const book = await members[0]!.req("GET", `/api/v1/circles/${circleId}/book`);
+    const tip = book.json.tip as string;
+    for (const m of members) {
+      const copy = w.email.to(m.email).filter((x) => x.subject.includes("your copy of the seal"));
+      expect(copy.length).toBe(1);
+      expect(copy[0]!.text).toContain(tip);
+    }
+  });
+
   it("a stranger can't read it", async () => {
     const { circleId } = await w.runningCircle(2, R);
     const stranger = await new w.Client().signUp("Stranger");

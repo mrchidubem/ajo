@@ -243,6 +243,79 @@ test.describe
       await expect(friendPage.getByText("This device")).toBeVisible();
     });
 
+    test("with a real account: change photo, message the owner, check the book, download a receipt", async () => {
+      const problems = watch(friendPage);
+      await friendPage.goto("/settings");
+      await expect(friendPage.locator("main img")).toHaveCount(0);
+      // a real picture, drawn here and shrunk by the same code a phone uses
+      const png = await friendPage.evaluate(async () => {
+        const c = document.createElement("canvas");
+        c.width = 900;
+        c.height = 900;
+        const x = c.getContext("2d")!;
+        x.fillStyle = "#1f2a6b";
+        x.fillRect(0, 0, 900, 900);
+        const blob = await new Promise<Blob>((done) => c.toBlob((b) => done(b!), "image/png"));
+        return [...new Uint8Array(await blob.arrayBuffer())];
+      });
+      await friendPage.getByLabel("Change photo").setInputFiles({
+        name: "me.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(png),
+      });
+      await expect(friendPage.locator("main img")).toHaveCount(1);
+      await friendPage.goto(`${circleUrl}/members`);
+      await expect(friendPage.locator("main table img")).toHaveCount(1);
+
+      await friendPage.goto(`${circleUrl}/settings`);
+      await friendPage.getByRole("link", { name: "Message the owner" }).click();
+      await friendPage.getByLabel("Your message").fill("Please check the date for cycle 2");
+      await friendPage.getByRole("button", { name: "Send" }).click();
+      await expect(friendPage.getByText("Please check the date for cycle 2")).toBeVisible();
+      await ownerPage.goto(`${circleUrl}/messages`);
+      await expect(ownerPage.getByText("Please check the date for cycle 2")).toBeVisible();
+
+      // real hashes from the real server, checked by the browser
+      await friendPage.goto(`${circleUrl}/book`);
+      await expect(friendPage.getByText("SEALED", { exact: true })).toBeVisible();
+      await expect(friendPage.getByRole("heading", { name: /Your phone checked all \d+ lines/ })).toBeVisible();
+
+      await friendPage.goto("/payments");
+      await friendPage.getByRole("button", { name: "Office circle" }).first().click();
+      const receipt = friendPage.getByRole("dialog", { name: "Receipt" });
+      await expect(receipt.getByRole("img", { name: "QR code to check this receipt" })).toBeVisible();
+      const file = friendPage.waitForEvent("download");
+      await receipt.getByRole("button", { name: "Download" }).click();
+      const pdf = readFileSync(await (await file).path());
+      expect(pdf.subarray(0, 8).toString()).toBe("%PDF-1.4");
+      expect(problems).toEqual([]);
+    });
+
+    test("with a real account: change email needs both codes", async ({ browser }) => {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const before = emailFor("temi");
+      const after = emailFor("temi-new");
+      await page.goto("/signup");
+      await signUp(page, "Temi Lawal", before);
+      await skipWelcome(page);
+      await page.goto("/settings");
+      await page.getByRole("button", { name: "Change email" }).click();
+      await page.getByLabel("New email").fill(after);
+      await page.getByLabel("Your password").fill(PASSWORD);
+      await page.getByRole("button", { name: "Send the codes" }).click();
+      await expect(page.getByLabel(`Code sent to ${before}`)).toBeVisible(); // the emails have gone by now
+      await page.getByLabel(`Code sent to ${before}`).fill(await codeFor(before));
+      await page.getByLabel(`Code sent to ${after}`).fill("000000");
+      await page.getByRole("button", { name: "Change my email" }).click();
+      await expect(page.getByText("That code is wrong or has expired")).toBeVisible();
+      await page.getByLabel(`Code sent to ${after}`).fill(await codeFor(after));
+      await page.getByRole("button", { name: "Change my email" }).click();
+      await expect(page.getByText("Your email has changed.")).toBeVisible();
+      await expect(page.getByLabel("Email", { exact: true })).toHaveValue(after);
+      await context.close();
+    });
+
     test("sign-out really signs out; a wrong password gets one plain answer", async () => {
       const page = await (await friendPage.context().browser()!.newContext()).newPage();
       await page.goto("/circles");

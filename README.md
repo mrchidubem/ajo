@@ -1,61 +1,72 @@
 # Ajo
 
-Group savings you can check. Every member pays the same amount each cycle, one member receives the whole pot, and a double-entry ledger proves every kobo.
+Ajo, without the wahala. Group savings you can check.
 
-**Ajo runs in Paystack test mode and never holds anyone's money.** It refuses to start with a live key. A live launch would need a licensed payments partner and compliance work.
+Every member pays the same amount each cycle, and one member receives the pot. Ajo adds what a notebook can't: money that is held back so nobody can collect and run, a book each member's own phone can verify, receipts anyone can scan, and turn changes that only happen by agreement and on the record.
 
-## The example
+**Ajo runs in Paystack test mode and never holds anyone's money.** It refuses to start with a live key. A live launch needs a licensed payments partner and a lawyer: see [docs/launch.md](docs/launch.md).
 
-Five colleagues each pay ₦10,000 a month. Once all five have paid, that cycle's recipient receives ₦50,000, the next cycle opens, and the statement shows every kobo in and out.
+## What happens when someone stops paying
 
-## Hard problems
-
-| Problem | What Ajo does |
+| Step | What Ajo does |
 |---|---|
-| The browser lies about the amount | The server takes it from the circle. The client only says who is paying. |
-| Webhooks arrive twice, or are forged | HMAC-SHA512 on the raw body, then the event id is stored under a unique key. The worker confirms with Paystack before believing it. |
-| A retry pays twice | One conditional `UPDATE` claims the cycle: one row changed means this worker owns the payout. The transfer reference is the cycle id. |
-| A crash mid-payout | A sweep resumes with the same reference. No lock is held while the provider is called. |
-| The books drift | The database refuses an unbalanced transaction at commit, the ledger is append-only, and a nightly query looks for anything wrong. |
+| Before | Reminders 3 days and 1 day before, by email, and by SMS or WhatsApp once connected |
+| Grace | A fixed number of days after the due date, 3 by default, set before the circle starts |
+| Held back | 20% of an early pot by default waits behind, never more than that person still owes. It comes home as they finish paying |
+| They stop | Held money covers them first. Anything more is a debt to the person who was short |
+| The pot | Goes out with what is really there, so nobody waits for ever |
+| Afterwards | Someone who hasn't collected moves to the back, and the debt comes out of their pot first. A debtor can't join or start another circle until it's paid |
 
-## Paying a contribution
+Decision and limits: [docs/adr-002-when-someone-stops-paying.md](docs/adr-002-when-someone-stops-paying.md).
 
-```
-Member      Frontend         API                    Paystack      Worker
-  |-- Pay ----->|               |                       |            |
-  |             |-- POST + key ->|-- store pending ---->|            |
-  |             |<---- URL ------|<-- authorization_url |            |
-  |-------- pays on Paystack's page ------------------->|            |
-  |             |               |<-- signed webhook ----|            |
-  |             |               |-- store event, queue ------------->|
-  |             |               |                       |<-- verify -|
-  |             |               |    ledger + paid + receipt, in one |
-  |             |               |    transaction <-------------------|
-```
+## Layout
 
-## Stack
+| Path | What it is |
+|---|---|
+| `apps/api` | Hono API and BullMQ workers. Every module is `routes.ts` → `service.ts` → `repository.ts` |
+| `apps/web` | React app, the approved passbook design, and a no-account demo at `/demo` |
+| `packages/shared` | Zod schemas, DTOs and the money rules both sides use |
+| `design/` | The approved design source |
+| `server/`, `web/` | The first version, kept until the owner decides to remove it. Nothing uses them |
 
-Node 22, TypeScript, Hono, Zod · PostgreSQL · Redis and BullMQ · Paystack (test mode) · React, Vite, Tailwind · Vitest, Playwright · Sentry
+`docs/standard.md` is the standard this is built to. `npm run audit` fails the build if a module breaks the boundaries.
 
 ## Run it locally
 
-Needs Node 22. PostgreSQL comes from npm and runs inside the project. Paystack is replaced by a local test checkout, and the queue runs in-process, so Redis is not needed for this demo.
+Needs Node 22. PostgreSQL comes from npm. Paystack is replaced by a local checkout and the queue runs in-process, so no accounts are needed.
 
 ```bash
 npm install
-npm run dev:api     # terminal 1: API on :8787, test checkout on :8788, Postgres on :54329
-npm run dev:web     # terminal 2: the app on http://localhost:5173
+npm run dev:api     # API on :8787, test checkout on :8788, Postgres on :54329
+npm run dev:web     # the app on http://localhost:5173
 ```
 
-Sign-up codes are printed in the API terminal.
+Codes and emails print in the API terminal. `/demo` works with no account at all.
 
-## Tests
+## Checks
 
 ```bash
-npm test            # API and money tests, against a real PostgreSQL
-npm run e2e         # the whole product in a real browser (run the two dev commands first)
+npm run lint        # Biome, module boundaries, migration safety, every string has Pidgin
+npm run typecheck
+npm test            # API, money and failure tests, on a real PostgreSQL
+npm run e2e         # the whole product in a real browser, with accessibility and offline checks
+
+cd apps/api
+node scripts/prove-tests-bite.mjs        # breaks each protection on purpose, and expects the tests to fail
+npx tsx scripts/load.ts 100 10 50        # 100 circles of 10, 50 at a time, then checks every kobo
+npx tsx scripts/restore-drill.ts         # restores a copy, and proves the money and the seals survived
+REDIS_URL=... npx tsx scripts/redis-proof.ts   # real Redis and BullMQ
+
+cd apps/web && npm run build && node scripts/check-size.mjs   # size budget for cheap phones
 ```
 
-## Production
+## Deploying
 
-`server/src/main.ts` is the API and `server/src/worker.ts` is the worker. Both need the variables in `.env.example`. Run `npm run migrate -w server` on deploy. See [docs/runbook.md](docs/runbook.md), [docs/security.md](docs/security.md) and [docs/adr-001-stack.md](docs/adr-001-stack.md). The API documents itself at `/docs`.
+| Part | Where | Notes |
+|---|---|---|
+| Web | Cloudflare Pages | `apps/web/dist`, with `public/_headers` for the CSP. Set `VITE_API_URL` and replace `%API_URL%` |
+| API and workers | Any Node host, from the `Dockerfile` | Two processes from one image: `node apps/api/dist/server.js` and `node apps/api/dist/jobs.js` |
+| Database | PostgreSQL, such as Neon | Run `npm run migrate -w @ajo/api` first |
+| Queue and codes | Redis 6.2 or newer | |
+
+The API and workers hold open connections to Postgres and Redis, so they run on a Node host, not Cloudflare Workers. Cloudflare sits in front as CDN and WAF. The variables are in `apps/api/.env.example`. Steps and alerts are in [docs/runbook.md](docs/runbook.md).
