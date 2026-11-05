@@ -559,6 +559,7 @@ test.describe("everyone can use it", () => {
   ];
   test("no serious accessibility fault on any screen (WCAG 2.2 AA rules)", async ({ page }) => {
     test.setTimeout(240_000);
+    await page.emulateMedia({ reducedMotion: "reduce" }); // measure the page, not the page halfway through fading in
     const faults: string[] = [];
     for (const path of SCREENS) {
       await page.goto(path);
