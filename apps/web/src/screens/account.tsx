@@ -164,7 +164,7 @@ export function Welcome() {
       </div>
       <main key={step} className="rise mx-auto my-auto w-full max-w-[640px] py-10">
         <p className="tiny-caps text-muted">{t("Question {a} of {b}", { a: step + 1, b: 3 })}</p>
-        <h1 className="display mt-3 text-[44px] md:text-[72px]">{titles[step]}</h1>
+        <h1 className="display mt-3 text-[38px] md:text-[56px]">{titles[step]}</h1>
         <p className="mt-4 max-w-[46ch] text-[17px] text-ink-2 leading-relaxed">{subs[step]}</p>
         <div className="mt-8">
           {step === 0 && <PayoutForm onSaved={advance} saveLabel={t("Save and continue")} />}

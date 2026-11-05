@@ -887,4 +887,18 @@ export const PIDGIN: Record<string, string> = {
   "Five languages, little data": "Five languages, small data",
   "English, Pidgin, Yoruba, Igbo and Hausa, on a cheap phone and a bad network.":
     "English, Pidgin, Yoruba, Igbo and Hausa, for cheap phone and bad network.",
+  "Everyone pays their share.": "Everybody pay their own share.",
+  "By card, or in cash that the other side confirms. Reminders go out for you.":
+    "With card, or cash wey the other person confirm. Reminder go comot by itself.",
+  "The book fills in.": "The book dey fill.",
+  "Each payment is written twice and every member can read it.":
+    "Every payment dey write two times, and every member fit read am.",
+  "The pot goes out once.": "The pot go comot one time.",
+  "When the last share lands, the whole pot goes to whoever's turn it is.":
+    "When the last share land, the whole pot go reach the person wey e turn reach.",
+  "5 of 5 have paid. The pot went to Chi Eze.": "5 out of 5 don pay. The pot don go Chi Eze.",
+  "Group savings with a book every member can check.": "Group savings with book wey every member fit check.",
+  Product: "Product",
+  "Your account": "Your account",
+  Support: "Help desk",
 };

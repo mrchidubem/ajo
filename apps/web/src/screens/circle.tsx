@@ -477,7 +477,8 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
   const iReceive = cur.recipientId === me.id;
   const days = daysUntil(cur.dueOn);
   return (
-    <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+    // on a phone, what you have to do comes first; the ring follows it
+    <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16 [&>*:first-child]:order-2 lg:[&>*:first-child]:order-none">
       <NameRing
         names={names}
         unpaid={unpaid}
@@ -495,7 +496,7 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
       <div>
         {iOwe ? (
           <>
-            <h2 className="display text-[38px] md:text-[56px]">
+            <h2 className="display text-[32px] md:text-[44px]">
               {inked(
                 unpaid.length === 1 ? t("Your name is the only one *missing.*") : t("Your name is still *missing.*"),
               )}
@@ -535,7 +536,7 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
         ) : everyonePaid ? (
           <EveryonePaid d={d} iReceive={iReceive} hasAccount={!!me.payoutAccount} />
         ) : (
-          <h2 className="display text-[34px] md:text-[48px]">
+          <h2 className="display text-[30px] md:text-[40px]">
             {t("You've paid. Waiting on {n} more.", { n: unpaid.length })}
           </h2>
         )}
@@ -560,12 +561,11 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
                   {m.paidAt ? moment(m.paidAt) : m.status === "pending" ? t("Payment under way") : t("Not paid yet")}
                 </span>
               </span>
+              {/* the stamp is saved for the moments that matter (a receipt, a pot sent); a list reads quietly */}
               {m.status === "paid" ? (
-                <Stamp r={stampLean(i)}>PAID</Stamp>
+                <span className="tiny-caps text-good">{t("Paid")}</span>
               ) : (
-                <span
-                  className={`tiny-caps border border-dashed px-2 py-1 ${m.overdue ? "border-hot bg-hot-tint text-hot" : "border-hot text-hot"}`}
-                >
+                <span className={`tiny-caps text-hot ${m.overdue ? "font-bold" : ""}`}>
                   {m.overdue ? t("Late") : t("Due")}
                 </span>
               )}
@@ -1315,13 +1315,13 @@ export function Person() {
           <div className="mt-6 flex flex-wrap items-center gap-5">
             <Avatar name={r.name} size={92} />
             <div>
-              <h1 className="display text-[44px] md:text-[72px]">{r.name}</h1>
+              <h1 className="display text-[38px] md:text-[56px]">{r.name}</h1>
               <p className="mt-2 text-[15px] text-ink-2">{t("In your {name}.", { name: r.circle })}</p>
             </div>
           </div>
           <section className="mt-10 border-ink border-t-2 pt-5">
             <p className="tiny-caps text-muted">{t("Paid on time")}</p>
-            <p className="display mt-2 text-[64px] md:text-[96px]">{t("{a} of {b}", { a: r.onTime, b: r.total })}</p>
+            <p className="display mt-2 text-[56px] md:text-[80px]">{t("{a} of {b}", { a: r.onTime, b: r.total })}</p>
             <div
               className="mt-5 flex flex-wrap gap-1.5"
               role="img"

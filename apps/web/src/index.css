@@ -35,16 +35,17 @@
   body {
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 15px;
-    line-height: 1.5;
+    font-size: 16px;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   h1,
   h2,
   h3 {
-    font-weight: 700;
-    font-stretch: 112%;
-    letter-spacing: -0.015em;
+    font-weight: 650;
+    font-stretch: 104%;
+    letter-spacing: -0.012em;
     text-wrap: balance;
   }
   button:not(:disabled),
@@ -64,11 +65,12 @@
     color: #fff;
   }
 }
+/* Big type speaks once per screen. Wide and heavy enough to be Ajo's, calm enough to be trusted with money. */
 .display {
-  font-weight: 800;
-  font-stretch: 125%;
-  letter-spacing: -0.035em;
-  line-height: 0.94;
+  font-weight: 720;
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
 }
 .type {
   font-family: var(--font-mono);
