@@ -356,6 +356,7 @@ export function NewCircle() {
 export function CircleDetail() {
   const { id = "", tab } = useParams();
   const { t } = useLang();
+  const me = useMe();
   const detail = useQuery<CircleDetailDto>(`/circles/${id}`);
   return (
     <Loaded query={detail}>
@@ -379,6 +380,10 @@ export function CircleDetail() {
           ["disputes", t("Problems")],
           ["settings", t("Settings")],
         ] as const;
+        const off = (path: string) => {
+          const name = { turns: "swaps", messages: "messages", disputes: "disputes", cash: "cash" }[path];
+          return !!name && me.featuresOff.includes(name);
+        };
         return (
           <Page title={c.name} sub={sub} right={<ShareRing d={d} />}>
             <PotDay d={d} />
@@ -386,18 +391,20 @@ export function CircleDetail() {
               aria-label={c.name}
               className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-line border-b px-4 md:mx-0 md:px-0"
             >
-              {tabs.map(([path, label]) => (
-                <NavLink
-                  key={path}
-                  to={`/circles/${id}${path ? `/${path}` : ""}`}
-                  end
-                  className={({ isActive }) =>
-                    `-mb-px flex min-h-10 items-center whitespace-nowrap border-b-2 px-3 text-[14px] ${isActive ? "border-ink font-medium" : "border-transparent text-muted hover:text-ink"}`
-                  }
-                >
-                  {label}
-                </NavLink>
-              ))}
+              {tabs
+                .filter(([path]) => !off(path))
+                .map(([path, label]) => (
+                  <NavLink
+                    key={path}
+                    to={`/circles/${id}${path ? `/${path}` : ""}`}
+                    end
+                    className={({ isActive }) =>
+                      `-mb-px flex min-h-10 items-center whitespace-nowrap border-b-2 px-3 text-[14px] ${isActive ? "border-ink font-medium" : "border-transparent text-muted hover:text-ink"}`
+                    }
+                  >
+                    {label}
+                  </NavLink>
+                ))}
             </nav>
             {!tab && <Overview d={d} id={id} />}
             {tab === "members" && <MembersTab d={d} id={id} />}
@@ -684,8 +691,8 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
             [
               t("Goes to"),
               iReceive
-                ? t("You, once the round closes")
-                : t("{name}, once the round closes", { name: cur.recipientName }),
+                ? t("You, once the cycle closes")
+                : t("{name}, once the cycle closes", { name: cur.recipientName }),
             ],
             [t("Due"), dayFull(cur.dueOn)],
           ].map(([k, v]) => (
@@ -918,7 +925,7 @@ function ScheduleTab({ d }: { d: CircleDetailDto }) {
                   {past && y.paidOutAt
                     ? t("Received on {date}", { date: moment(y.paidOutAt) })
                     : now
-                      ? t("Receives when the round closes")
+                      ? t("Receives when the cycle closes")
                       : t("Due {date}", { date: dayShort(y.dueOn) })}
                 </span>
               </span>

@@ -38,6 +38,7 @@ const NotFound = page(landing, "NotFound");
 const Goals = page(tools, "Goals");
 const ReceiptCheck = page(tools, "ReceiptCheck");
 const SharedRecord = page(tools, "SharedRecord");
+const Status = page(tools, "Status");
 
 import { Shell } from "./ui/shell";
 import "./index.css";
@@ -132,6 +133,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="/reset" element={<ResetPassword />} />
               <Route path="/invites/:token" element={<Invite />} />
               <Route path="/r/:token" element={<ReceiptCheck />} />
+              <Route path="/status" element={<Status />} />
               <Route path="/record/:token" element={<SharedRecord />} />
               <Route path="/welcome" element={alone(<Welcome />)} />
               <Route path="/circles" element={signedIn(<Circles />)} />

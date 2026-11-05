@@ -471,3 +471,11 @@ export interface MessageDto {
   at: string;
   mine: boolean;
 }
+
+export interface StatusDto {
+  status: "ok" | "degraded";
+  database: boolean;
+  jobs: boolean;
+  books: { balanced: boolean; checkedAt: string } | null;
+  at: string;
+}

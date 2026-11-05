@@ -95,7 +95,9 @@ export function openApi(tables: RouteTable[]) {
             requestBody: {
               required: true,
               content: {
-                "application/json": { schema: z.toJSONSchema(spec.body as ZodTypeAny, { target: "draft-7", io: "input" }) },
+                "application/json": {
+                  schema: z.toJSONSchema(spec.body as ZodTypeAny, { target: "draft-7", io: "input" }),
+                },
               },
             },
           }

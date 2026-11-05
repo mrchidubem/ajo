@@ -17,6 +17,7 @@ import { contributionRoutes } from "./modules/contributions/routes.js";
 import { disputeRoutes } from "./modules/disputes/routes.js";
 import { healthRoutes } from "./modules/health/routes.js";
 import { meRoutes } from "./modules/me/routes.js";
+import { opsRoutes } from "./modules/ops/routes.js";
 import { supportRoutes } from "./modules/support/routes.js";
 import { trustRoutes } from "./modules/trust/routes.js";
 import { turnRoutes } from "./modules/turns/routes.js";
@@ -27,6 +28,19 @@ const BODY_LIMIT = 64 * 1024;
 /** Only a dispute carries a picture of the payment. */
 const DISPUTE_BODY_LIMIT = 512 * 1024;
 const GENERAL_LIMIT_PER_MINUTE = 600;
+
+/** What each named feature covers, for switching it off without a deploy. Money already moving is never on this list. */
+const FEATURE_PATHS: Record<string, RegExp[]> = {
+  swaps: [/\/swaps(\/|$)/],
+  votes: [/\/votes(\/|$)/],
+  disputes: [/\/disputes(\/|$)/],
+  cash: [/\/cash(\/|$)/],
+  messages: [/\/messages$/],
+  goals: [/\/me\/goals/],
+  records: [/\/me\/record\/links/, /\/records\//],
+  texts: [/\/users\/me\/phone/],
+  photos: [/\/photo/],
+};
 
 function answer(
   c: Ctx,
@@ -56,6 +70,7 @@ export function createApp(k: Container) {
   app.use("*", async (c, next) => {
     const started = Date.now();
     await next();
+    k.ops.countRequest(c.res.status, Date.now() - started);
     // the path only: a query string or a body can carry a secret
     k.log.info(
       {
@@ -108,6 +123,17 @@ export function createApp(k: Container) {
     if (!c.res.headers.has("cache-control")) c.header("cache-control", "no-store");
   });
 
+  const off = k.cfg.FEATURES_OFF.split(",")
+    .map((f) => f.trim())
+    .filter(Boolean);
+  const blocked = off.flatMap((f) => FEATURE_PATHS[f] ?? []);
+  if (blocked.length) {
+    app.use("/api/*", async (c, next) => {
+      if (blocked.some((p) => p.test(c.req.path))) throw new AppError("NOT_AVAILABLE");
+      await next();
+    });
+  }
+
   const tables = [
     healthRoutes(k.db, k.queue),
     authRoutes(k.auth, k.rate, k.cfg),
@@ -123,6 +149,7 @@ export function createApp(k: Container) {
     turnRoutes(k.turns, k.rate),
     disputeRoutes(k.disputes, k.rate),
     cashRoutes(k.cash),
+    opsRoutes(k.ops, k.cfg),
   ];
   const guards = buildGuards(k.auth, k.cfg);
   for (const table of tables) table.mount(app, guards);

@@ -21,7 +21,10 @@ const SCREENS = [
   ["help", "/help"],
 ];
 const b = await chromium.launch({ channel: "chrome" });
-for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]]) {
+for (const [label, width, height] of [
+  ["desktop", 1440, 900],
+  ["phone", 390, 844],
+]) {
   const context = await b.newContext({ viewport: { width, height }, reducedMotion: "reduce" });
   const p = await context.newPage();
   for (const [name, path] of SCREENS) {

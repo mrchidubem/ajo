@@ -61,8 +61,7 @@ const BREAKS = [
   [
     "refund of a counted payment allowed",
     "src/modules/admin/service.ts",
-    "if (await this.ledgerRepo.hasTransaction(this.db, `contribution:${contributionId}`))
-      throw new AppError(\"NOT_REFUNDABLE\");",
+    'if (await this.ledgerRepo.hasTransaction(this.db, `contribution:${contributionId}`))\n      throw new AppError("NOT_REFUNDABLE");',
     "",
   ],
   [

@@ -157,7 +157,7 @@ export const HAUSA: Record<string, string> = {
   "Each member pays": "Kowane memba yana biya",
   "Each member pays (₦)": "Kowane memba yana biya (₦)",
   "Each member receives": "Kowane memba yana karɓa",
-  "Each person would pay *{amount}* a round.": "Kowane mutum zai biya *{amount}* a zagaye.",
+  "Each person would pay *{amount}* a cycle.": "Kowane mutum zai biya *{amount}* a zagaye.",
   "Each pot": "Kowane kuɗi",
   "Each works once if you lose your phone. They won't be shown again.":
     "Kowanne yana aiki sau ɗaya idan wayar ka ta ɓace. Ba za a sake nuna su ba.",
@@ -437,7 +437,7 @@ export const HAUSA: Record<string, string> = {
   "Received so far": "Abin da aka karɓa zuwa yanzu",
   "Received this year": "Abin da aka karɓa a bana",
   Receives: "Yana karɓa",
-  "Receives when the round closes": "Zai karɓa idan zagaye ya rufe",
+  "Receives when the cycle closes": "Zai karɓa idan zagaye ya rufe",
   "Record your cash": "Rubuta tsabar kuɗin ka",
   "Recorded by {name}.": "{name} ne ya rubuta.",
   Reference: "Lamba",
@@ -450,9 +450,7 @@ export const HAUSA: Record<string, string> = {
     "Haya, kuɗin makaranta, shago. Ka faɗa, ka ga kuɗin da za su kai ka a kan lokaci.",
   "Report it": "Kai rahoto",
   "Reset your password": "Sake saita kalmar sirri",
-  Round: "Zagaye",
-  "Round {n}": "Zagaye {n}",
-  "Round {n}: who has handed in cash": "Zagaye {n}: waɗanda suka kawo tsabar kuɗi",
+  "Cycle {n}: who has handed in cash": "Zagaye {n}: waɗanda suka kawo tsabar kuɗi",
   "Runs for": "Zai gudana har",
   SEALED: "AN RUFE",
   SENT: "YA TAFI",
@@ -658,8 +656,8 @@ export const HAUSA: Record<string, string> = {
   "You know this notebook.": "Ka san wannan littafi.",
   "You offered this circle to {name}.": "Ka miƙa wannan adashe ga {name}.",
   "You owe": "Kana da bashi",
-  "You owe *{amount}* from round {n}.": "Kana bin *{amount}* daga zagaye {n}.",
-  "You owe *{amount}* in {circle}, from round {n}.": "Kana bin *{amount}* a {circle}, daga zagaye {n}.",
+  "You owe *{amount}* from cycle {n}.": "Kana bin *{amount}* daga zagaye {n}.",
+  "You owe *{amount}* in {circle}, from cycle {n}.": "Kana bin *{amount}* a {circle}, daga zagaye {n}.",
   "You owe {amount} to {circle}. It is due on {date}.": "Kana bin {amount} a {circle}. Zai kai lokaci a {date}.",
   "You owe. {name} receives.": "Kana da bashi. {name} yana karɓa.",
   "You paid": "Ka biya",
@@ -683,10 +681,10 @@ export const HAUSA: Record<string, string> = {
     "Kai ne na ƙarshe. Kuɗin {pot} zai zo gare ka da zarar ka biya.",
   "You're the last one. {name} gets the {pot} pot the moment you pay.":
     "Kai ne na ƙarshe. {name} zai karɓi kuɗin {pot} da zarar ka biya.",
-  "You've paid this round, so there's nothing to report.":
+  "You've paid this cycle, so there's nothing to report.":
     "Ka biya wannan zagaye, don haka babu abin da za ka kai rahoto.",
   "You've paid. Waiting on {n} more.": "Ka biya. Ana jiran {n} kuma.",
-  "You, once the round closes": "Kai, idan zagaye ya rufe",
+  "You, once the cycle closes": "Kai, idan zagaye ya rufe",
   "Your BVN": "BVN ɗin ka",
   "Your bank says this account belongs to": "Bankin ka ya ce wannan asusu na",
   "Your browser wouldn't copy it. Select the link and copy it by hand.":
@@ -743,7 +741,7 @@ export const HAUSA: Record<string, string> = {
   "{a} of {b} payments": "Biya {a} cikin {b}",
   "{a} of {b} payments on time": "Biya {a} cikin {b} a kan lokaci",
   "{circle}: every member has received. The ring is closed.": "{circle}: kowane memba ya karɓa. An rufe zoben.",
-  "{circle}: {a} of {b} have paid. {name} receives this round.":
+  "{circle}: {a} of {b} have paid. {name} receives this cycle.":
     "{circle}: {a} cikin {b} sun biya. {name} yana karɓa a wannan zagaye.",
   "{held} held back": "{held} yana jira",
   "{held} waits behind and comes home as you finish paying.": "{held} yana jira, zai dawo yayin da kake gama biya.",
@@ -756,7 +754,7 @@ export const HAUSA: Record<string, string> = {
   "{name} receives this cycle": "{name} yana karɓa a wannan zagaye",
   "{name} wants you in": "{name} yana son ka shiga",
   "{name} wants you to run this circle.": "{name} yana son ka gudanar da wannan adashe.",
-  "{name}, once the round closes": "{name}, idan zagaye ya rufe",
+  "{name}, once the cycle closes": "{name}, idan zagaye ya rufe",
   "{name}, start your first circle.": "{name}, fara adashen ka na farko.",
   "{name}, you owe *{amount}* by {date}.": "{name}, kana bin *{amount}* kafin {date}.",
   "{name}, you're *all paid up.*": "{name}, ka *gama biyan komai.*",

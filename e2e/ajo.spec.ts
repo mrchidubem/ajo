@@ -330,6 +330,7 @@ test.describe("every screen, at every width", () => {
     "/demo/r/demo-receipt",
     "/demo/r/forged",
     "/demo/record/x",
+    "/demo/status",
     "/demo/settings?tab=Payment+methods",
     "/demo/settings?tab=Notifications",
     "/demo/circles/forming",

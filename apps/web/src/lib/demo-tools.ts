@@ -187,6 +187,9 @@ export function toolsAnswer(
         seal: { seq: 7, hash: "4f8a1c0de2b64f6a" },
       } satisfies PublicReceiptDto;
     }
+    if (path === "/status") {
+      return { status: "ok", database: true, jobs: true, books: { balanced: true, checkedAt: when(0) }, at: when(0) };
+    }
     if (path === "/me/record") return RECORD;
     if (path === "/me/record/links") return { links: state.links };
     if (part[0] === "records") return { ...RECORD, expiresAt: when(30) };

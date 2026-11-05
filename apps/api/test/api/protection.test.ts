@@ -1057,3 +1057,42 @@ describe("the pot planner (F13)", () => {
     ).toBe(422);
   });
 });
+
+describe("running it (C5, C9)", () => {
+  it("the status page is public and shows nothing private", async () => {
+    const { members, cycles } = await w.runningCircle(2, R);
+    await w.pay(members[0]!, cycles[0]!.id);
+    await w.k.ledger.reconcile();
+    const r = await new w.Client().req("GET", "/api/v1/status");
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ status: "ok", database: true, jobs: true });
+    expect(r.json.books.checkedAt).toBeTruthy();
+    expect(JSON.stringify(r.json)).not.toContain("Member");
+  });
+  it("says so when the queue is down, instead of pretending", async () => {
+    w.queue.down = true;
+    const r = await new w.Client().req("GET", "/api/v1/status");
+    expect(r.json).toMatchObject({ status: "degraded", jobs: false, database: true });
+  });
+  it("metrics need the token, and don't exist without one", async () => {
+    expect((await new w.Client().req("GET", "/metrics")).status).toBe(404);
+    w = await makeWorld({ METRICS_TOKEN: "t".repeat(40) });
+    const c = new w.Client();
+    expect((await c.req("GET", "/metrics", undefined, { authorization: "Bearer wrong" })).status).toBe(404);
+    await c.req("GET", "/api/v1/status");
+    const m = await c.req("GET", "/metrics", undefined, { authorization: `Bearer ${"t".repeat(40)}` });
+    expect(m.status).toBe(200);
+    expect(String(m.json)).toContain("ajo_payouts_stuck 0");
+    expect(String(m.json)).toContain('ajo_requests_total{status="2xx"}');
+  });
+  it("a feature can be switched off without a deploy, and the rest keeps working", async () => {
+    w = await makeWorld({ FEATURES_OFF: "swaps, cash" });
+    const { members, circleId, cycles } = await w.runningCircle(2, R);
+    const off = await members[0]!.req("POST", `/api/v1/circles/${circleId}/swaps`, { toUserId: members[1]!.id });
+    expect(off.status).toBe(503);
+    expect(off.json.code).toBe("NOT_AVAILABLE");
+    expect((await members[0]!.refreshMe()).user.featuresOff).toEqual(["swaps", "cash"]);
+    await w.pay(members[0]!, cycles[0]!.id);
+    expect(await w.paidCount(cycles[0]!.id)).toBe(1);
+  });
+});

@@ -17,6 +17,7 @@ import {
   SaveGoal,
   SendMessage,
   type StartPaymentDto,
+  type StatusDto,
   paymentFeeMinor,
 } from "@ajo/shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -141,7 +142,7 @@ export function ProtectionPanel({
       {mine.map((m) => (
         <div key={m.id} role="alert" className="border-hot border-t-4 pt-4">
           <h2 className="display text-[28px] md:text-[38px]">
-            {inked(t("You owe *{amount}* from round {n}.", { amount: naira(m.owedMinor), n: m.number }))}
+            {inked(t("You owe *{amount}* from cycle {n}.", { amount: naira(m.owedMinor), n: m.number }))}
           </h2>
           <p className="mt-2 max-w-[52ch] text-[15px] text-ink-2">
             {t("It goes straight to {name}, who was short. Until it's paid, you can't join or start another circle.", {
@@ -188,7 +189,7 @@ export function ProtectionPanel({
               <thead>
                 <tr className="border-line border-b">
                   <th className={th}>{t("Member")}</th>
-                  <th className={th}>{t("Round")}</th>
+                  <th className={th}>{t("Cycle")}</th>
                   <th className={`${th} text-right`}>{t("Still owed")}</th>
                   <th className={th}>{t("What happened")}</th>
                 </tr>
@@ -871,7 +872,7 @@ export function CashTab({ d, id, reload }: { d: CircleDetailDto; id: string; rel
               {cur && (
                 <Card>
                   <CardHead
-                    title={t("Round {n}: who has handed in cash", { n: cur.number })}
+                    title={t("Cycle {n}: who has handed in cash", { n: cur.number })}
                     sub={t("{a} of {b}", { a: cur.paidCount, b: cur.memberCount })}
                   />
                   <ul className="divide-y divide-line">
@@ -924,7 +925,7 @@ export function CashTab({ d, id, reload }: { d: CircleDetailDto; id: string; rel
                         <span>
                           {t(KIND[r.kind] ?? r.kind)}, {r.userName}
                           <span className="type block text-[13px] text-muted">
-                            {t("Round {n}", { n: r.number })} · {moment(r.at)}
+                            {t("Cycle {n}", { n: r.number })} · {moment(r.at)}
                           </span>
                         </span>
                         <span className="num font-medium">
@@ -1008,7 +1009,7 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
                     <li key={x.id} className="py-4">
                       <div className="flex flex-wrap items-baseline justify-between gap-3">
                         <span className="font-semibold text-[15px]">
-                          {t("Round {n}", { n: x.number })}
+                          {t("Cycle {n}", { n: x.number })}
                           {!x.isMine && `, ${x.name}`}
                         </span>
                         <Badge tone={word[1]}>{t(word[0])}</Badge>
@@ -1077,7 +1078,7 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
           </div>
         </form>
       ) : (
-        <p className="text-[14px] text-muted">{t("You've paid this round, so there's nothing to report.")}</p>
+        <p className="text-[14px] text-muted">{t("You've paid this cycle, so there's nothing to report.")}</p>
       )}
     </div>
   );
@@ -1150,7 +1151,7 @@ export function DebtsBand({ debts }: { debts: DebtDto[] }) {
           <li key={x.cycleId} className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-[16px]">
               {inked(
-                t("You owe *{amount}* in {circle}, from round {n}.", {
+                t("You owe *{amount}* in {circle}, from cycle {n}.", {
                   amount: naira(x.amountMinor),
                   circle: x.circle,
                   n: x.number,
@@ -1283,7 +1284,7 @@ export function ReceiptCheck() {
                 {[
                   [q.data.kind === "paid" ? t("Paid by") : t("Received by"), q.data.name],
                   [t("Circle"), q.data.circle],
-                  [t("Round"), String(q.data.number)],
+                  [t("Cycle"), String(q.data.number)],
                   [t("Date"), moment(q.data.at)],
                   ...(q.data.seal ? [[t("Sealed in the book"), t("Line {n}", { n: q.data.seal.seq })]] : []),
                 ].map(([k, v]) => (
@@ -1508,7 +1509,7 @@ export function Goals() {
               onChange={(e) => setPeople(Number(e.target.value))}
             />
             <p className="border-ink border-y-2 py-3 text-[15px]">
-              {inked(t("Each person would pay *{amount}* a round.", { amount: naira(each) }))}
+              {inked(t("Each person would pay *{amount}* a cycle.", { amount: naira(each) }))}
             </p>
             {f.error && <Notice tone="hot">{f.error}</Notice>}
             <div>
@@ -1532,7 +1533,7 @@ export function ShareRing({ d }: { d: CircleDetailDto }) {
   const paid = cur?.paidCount ?? d.members.length;
   const total = cur?.memberCount ?? d.members.length;
   const line = cur
-    ? t("{circle}: {a} of {b} have paid. {name} receives this round.", {
+    ? t("{circle}: {a} of {b} have paid. {name} receives this cycle.", {
         circle: d.circle.name,
         a: paid,
         b: total,
@@ -1543,7 +1544,7 @@ export function ShareRing({ d }: { d: CircleDetailDto }) {
     setNote("");
     void ringCard({
       circle: d.circle.name,
-      headline: cur ? t("Round {n}", { n: cur.number }) : t("Finished"),
+      headline: cur ? t("Cycle {n}", { n: cur.number }) : t("Finished"),
       amount: naira(cur?.potMinor ?? d.circle.contributionMinor * d.members.length),
       footer: t("{a} of {b} have paid", { a: paid, b: total }),
       names: d.members.map((m) => ({
@@ -1657,7 +1658,7 @@ export function PotDay({ d }: { d: CircleDetailDto }) {
       circle: d.circle.name,
       headline: t("It's my turn"),
       amount,
-      footer: t("Round {n}", { n: mine.number }),
+      footer: t("Cycle {n}", { n: mine.number }),
       names: d.members.map((m, i) => ({ name: names[i]!, paid: true })),
     })
       .then((blob) =>
@@ -1713,5 +1714,49 @@ export function PotDay({ d }: { d: CircleDetailDto }) {
       </Link>
     </Dialog>,
     document.body,
+  );
+}
+
+// ---------- Is Ajo working? ----------
+
+/** Public, and in plain English: it's what you read when something feels wrong, so it needs no account. */
+export function Status() {
+  const q = useQuery<StatusDto>("/status");
+  const rows: [string, boolean | null, string][] = q.data
+    ? [
+        ["Ajo itself", q.data.database, q.data.database ? "Working" : "Having trouble"],
+        [
+          "Payments and emails",
+          q.data.jobs,
+          q.data.jobs ? "Working" : "Delayed. Nothing is lost, and they will catch up.",
+        ],
+        [
+          "The books",
+          q.data.books ? q.data.books.balanced : null,
+          q.data.books
+            ? `${q.data.books.balanced ? "Balanced" : "Being looked at"}, last checked ${moment(q.data.books.checkedAt)}`
+            : "Not checked yet",
+        ],
+      ]
+    : [];
+  return (
+    <main className="min-h-svh bg-white px-4 py-8 md:px-10">
+      <div className="rise mx-auto max-w-[760px]">
+        <Brand />
+        <h1 className="display mt-8 text-[44px] md:text-[72px]">
+          {q.error ? "We can't reach Ajo." : q.data?.status === "degraded" ? "Something is slow." : "Ajo is working."}
+        </h1>
+        {q.error && <p className="mt-3 text-[16px] text-ink-2">Your money is safe. Try again in a few minutes.</p>}
+        <ul className="mt-8 border-ink border-t-2">
+          {rows.map(([name, good, note]) => (
+            <li key={name} className="flex flex-wrap items-baseline justify-between gap-3 border-line border-b py-4">
+              <span className="font-bold text-[17px]">{name}</span>
+              <Badge tone={good === null ? "none" : good ? "good" : "hot"}>{note}</Badge>
+            </li>
+          ))}
+        </ul>
+        {q.data && <p className="type mt-4 text-[13px] text-muted">Checked {moment(q.data.at)}</p>}
+      </div>
+    </main>
   );
 }

@@ -14,7 +14,7 @@
     "dev:api": "npm run dev:demo -w @ajo/api",
     "dev:web": "npm run dev -w @ajo/web",
     "typecheck": "npm run typecheck -w @ajo/shared && npm run typecheck -w @ajo/api && npm run typecheck -w @ajo/web",
-    "lint": "biome check apps packages e2e playwright.config.ts && npm run audit -w @ajo/api && npm run check:pidgin -w @ajo/web",
+    "lint": "biome check apps packages e2e playwright.config.ts && npm run audit -w @ajo/api && npm run check:migrations -w @ajo/api && npm run check:pidgin -w @ajo/web",
     "format": "biome format --write apps packages",
     "test": "npm test -w @ajo/api",
     "build": "npm run build -w @ajo/shared && npm run build -w @ajo/api && npm run build -w @ajo/web",

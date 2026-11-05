@@ -157,7 +157,7 @@ export const YORUBA: Record<string, string> = {
   "Each member pays": "Ọmọ ẹgbẹ́ kọ̀ọ̀kan ń san",
   "Each member pays (₦)": "Ọmọ ẹgbẹ́ kọ̀ọ̀kan ń san (₦)",
   "Each member receives": "Ọmọ ẹgbẹ́ kọ̀ọ̀kan ń gbà",
-  "Each person would pay *{amount}* a round.": "Ẹnì kọ̀ọ̀kan yóò san *{amount}* ní ìyípo kan.",
+  "Each person would pay *{amount}* a cycle.": "Ẹnì kọ̀ọ̀kan yóò san *{amount}* ní ìyípo kan.",
   "Each pot": "Owó kọ̀ọ̀kan",
   "Each works once if you lose your phone. They won't be shown again.":
     "Ọ̀kọ̀ọ̀kan ń ṣiṣẹ́ lẹ́ẹ̀kan bí fóònù rẹ bá sọnù. A kò ní fi wọ́n hàn mọ́.",
@@ -436,7 +436,7 @@ export const YORUBA: Record<string, string> = {
   "Received so far": "Ohun tí o ti gbà",
   "Received this year": "Ohun tí o gbà lọ́dún yìí",
   Receives: "Ó ń gbà",
-  "Receives when the round closes": "Yóò gbà nígbà tí ìyípo bá parí",
+  "Receives when the cycle closes": "Yóò gbà nígbà tí ìyípo bá parí",
   "Record your cash": "Kọ owó ọwọ́ rẹ sílẹ̀",
   "Recorded by {name}.": "{name} ló kọ ọ́.",
   Reference: "Nọ́mbà",
@@ -449,9 +449,7 @@ export const YORUBA: Record<string, string> = {
     "Owó ilé, owó ilé-ìwé, ṣọ́ọ̀bù. Dárúkọ rẹ̀, kí o sì rí owó tó máa dé ní àkókò.",
   "Report it": "Fi tó wa létí",
   "Reset your password": "Tún ọ̀rọ̀ aṣínà rẹ ṣe",
-  Round: "Ìyípo",
-  "Round {n}": "Ìyípo {n}",
-  "Round {n}: who has handed in cash": "Ìyípo {n}: àwọn tó ti mú owó ọwọ́ wá",
+  "Cycle {n}: who has handed in cash": "Ìyípo {n}: àwọn tó ti mú owó ọwọ́ wá",
   "Runs for": "Yóò lọ fún",
   SEALED: "Ó TI DÌ",
   SENT: "Ó TI LỌ",
@@ -655,8 +653,8 @@ export const YORUBA: Record<string, string> = {
   "You know this notebook.": "O mọ ìwé yìí.",
   "You offered this circle to {name}.": "O ti fi ẹgbẹ́ yìí lọ {name}.",
   "You owe": "O jẹ gbèsè",
-  "You owe *{amount}* from round {n}.": "O jẹ *{amount}* láti ìyípo {n}.",
-  "You owe *{amount}* in {circle}, from round {n}.": "O jẹ *{amount}* ní {circle}, láti ìyípo {n}.",
+  "You owe *{amount}* from cycle {n}.": "O jẹ *{amount}* láti ìyípo {n}.",
+  "You owe *{amount}* in {circle}, from cycle {n}.": "O jẹ *{amount}* ní {circle}, láti ìyípo {n}.",
   "You owe {amount} to {circle}. It is due on {date}.": "O jẹ {amount} fún {circle}. Ó máa tó àkókò ní {date}.",
   "You owe. {name} receives.": "O jẹ gbèsè. {name} ń gbà.",
   "You paid": "O ti sanwó",
@@ -680,10 +678,10 @@ export const YORUBA: Record<string, string> = {
     "Ìwọ ló kẹ́yìn. Owó {pot} yóò wá sọ́dọ̀ rẹ ní kété tí o bá sanwó.",
   "You're the last one. {name} gets the {pot} pot the moment you pay.":
     "Ìwọ ló kẹ́yìn. {name} yóò gba owó {pot} ní kété tí o bá sanwó.",
-  "You've paid this round, so there's nothing to report.":
+  "You've paid this cycle, so there's nothing to report.":
     "O ti san ìyípo yìí, nítorí náà kò sí ohun tí o máa fi tó wa létí.",
   "You've paid. Waiting on {n} more.": "O ti sanwó. A ń dúró de {n} sí i.",
-  "You, once the round closes": "Ìwọ, nígbà tí ìyípo bá parí",
+  "You, once the cycle closes": "Ìwọ, nígbà tí ìyípo bá parí",
   "Your BVN": "BVN rẹ",
   "Your bank says this account belongs to": "Báńkì rẹ sọ pé àkáǹtì yìí jẹ́ ti",
   "Your browser wouldn't copy it. Select the link and copy it by hand.":
@@ -740,7 +738,7 @@ export const YORUBA: Record<string, string> = {
   "{a} of {b} payments": "Ìsanwó {a} nínú {b}",
   "{a} of {b} payments on time": "Ìsanwó {a} nínú {b} wà ní àkókò",
   "{circle}: every member has received. The ring is closed.": "{circle}: gbogbo ọmọ ẹgbẹ́ ti gbà. Òrùka ti dé.",
-  "{circle}: {a} of {b} have paid. {name} receives this round.":
+  "{circle}: {a} of {b} have paid. {name} receives this cycle.":
     "{circle}: {a} nínú {b} ti sanwó. {name} ló ń gbà ní ìyípo yìí.",
   "{held} held back": "{held} dúró",
   "{held} waits behind and comes home as you finish paying.": "{held} ń dúró, yóò sì padà bí o ṣe ń san tán.",
@@ -753,7 +751,7 @@ export const YORUBA: Record<string, string> = {
   "{name} receives this cycle": "{name} ń gbà ní ìyípo yìí",
   "{name} wants you in": "{name} fẹ́ kí o wọlé",
   "{name} wants you to run this circle.": "{name} fẹ́ kí o darí ẹgbẹ́ yìí.",
-  "{name}, once the round closes": "{name}, nígbà tí ìyípo bá parí",
+  "{name}, once the cycle closes": "{name}, nígbà tí ìyípo bá parí",
   "{name}, start your first circle.": "{name}, dá ẹgbẹ́ àkọ́kọ́ rẹ sílẹ̀.",
   "{name}, you owe *{amount}* by {date}.": "{name}, o jẹ *{amount}* kí {date} tó dé.",
   "{name}, you're *all paid up.*": "{name}, o ti *san gbogbo rẹ̀.*",

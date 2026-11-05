@@ -144,7 +144,7 @@ export class TrustService {
     const rows: [string, string][] = [
       [r.kind === "paid" ? "Paid by" : "Received by", r.name],
       ["Circle", r.circle],
-      ["Round", String(r.number)],
+      ["Cycle", String(r.number)],
       ["Date", new Date(r.at).toISOString().slice(0, 10)],
       [r.kind === "paid" ? "Contribution" : "Sent to your bank", naira(r.amountMinor)],
       ...(r.feeMinor ? ([["Payment fee", naira(r.feeMinor)]] as [string, string][]) : []),

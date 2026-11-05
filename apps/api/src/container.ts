@@ -33,6 +33,8 @@ import { MeRepository } from "./modules/me/repository.js";
 import { MeService } from "./modules/me/service.js";
 import { NotificationRepository } from "./modules/notifications/repository.js";
 import { NotificationService } from "./modules/notifications/service.js";
+import { OpsRepository } from "./modules/ops/repository.js";
+import { OpsService } from "./modules/ops/service.js";
 import { PayoutRepository } from "./modules/payouts/repository.js";
 import { PayoutService } from "./modules/payouts/service.js";
 import { ProtectionRepository } from "./modules/protection/repository.js";
@@ -156,6 +158,7 @@ export function buildContainer(cfg: Config, edges: Edges) {
   );
   const me = new MeService(db, new MeRepository(), circleRepo, userRepo);
   const support = new SupportService(db, new SupportRepository());
+  const ops = new OpsService(db, new OpsRepository(), ledgerRepo, queue);
   const trustRepo = new TrustRepository();
   const trust = new TrustService(db, trustRepo, ledgerRepo, cfg);
   const turns = new TurnService(db, new TurnRepository(), circleRepo, trustRepo, notifications, cfg);
@@ -179,6 +182,7 @@ export function buildContainer(cfg: Config, edges: Edges) {
     me,
     support,
     admin,
+    ops,
     account,
     trust,
     turns,
