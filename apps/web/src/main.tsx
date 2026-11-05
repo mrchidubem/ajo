@@ -2,7 +2,9 @@ import { Component, type ComponentType, lazy, type ReactElement, type ReactNode,
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { inPreview, isDemo } from "./lib/api";
-import { applyLowData } from "./lib/media";
+import displayFont from "@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url";
+import { languageReady } from "./lib/lang";
+import { applyLowData } from "./lib/low-data";
 import { InkFilter, Loading } from "./ui";
 import { looksSignedIn, RequireSession, SessionProvider, useSession } from "./lib/session";
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
@@ -106,53 +108,63 @@ function Root() {
 }
 
 applyLowData();
+// the headline font, fetched first: without it the biggest words on the page jump when it arrives
+const font = document.createElement("link");
+font.rel = "preload";
+font.as = "font";
+font.type = "font/woff2";
+font.crossOrigin = "anonymous";
+font.href = displayFont;
+document.head.append(font);
 // the offline copy is for real accounts on the real site: never the demo, the preview frames, or a laptop's dev server
 if (import.meta.env.PROD && !isDemo && !inPreview && "serviceWorker" in navigator) {
   window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <BrowserRouter basename={isDemo ? "/demo" : undefined}>
-      <SessionProvider>
-        <InkFilter />
-        <ScreenFailed>
-          <Suspense
-            fallback={
-              <main className="p-6 md:p-12">
-                <Loading />
-              </main>
-            }
-          >
-            <Routes>
-              <Route path="/" element={<Root />} />
-              <Route path="/signin" element={<SignIn />} />
-              <Route path="/signup" element={<SignUp />} />
-              <Route path="/signup/verify" element={<VerifySignup />} />
-              <Route path="/forgot" element={<Forgot />} />
-              <Route path="/reset" element={<ResetPassword />} />
-              <Route path="/invites/:token" element={<Invite />} />
-              <Route path="/r/:token" element={<ReceiptCheck />} />
-              <Route path="/status" element={<Status />} />
-              <Route path="/record/:token" element={<SharedRecord />} />
-              <Route path="/welcome" element={alone(<Welcome />)} />
-              <Route path="/circles" element={signedIn(<Circles />)} />
-              <Route path="/circles/new" element={signedIn(<NewCircle />)} />
-              <Route path="/circles/:id/paid" element={signedIn(<PaymentReturn />)} />
-              <Route path="/circles/:id/:tab?" element={signedIn(<CircleDetail />)} />
-              <Route path="/people/:circleId/:userId" element={signedIn(<Person />)} />
-              <Route path="/calendar" element={signedIn(<Calendar />)} />
-              <Route path="/goals" element={signedIn(<Goals />)} />
-              <Route path="/payments" element={signedIn(<Payments />)} />
-              <Route path="/activity" element={signedIn(<Activity />)} />
-              <Route path="/settings" element={signedIn(<Settings />)} />
-              <Route path="/help" element={signedIn(<Help />)} />
-              <Route path="/admin" element={signedIn(<Admin />)} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
-        </ScreenFailed>
-      </SessionProvider>
-    </BrowserRouter>
-  </StrictMode>,
+void languageReady().finally(() =>
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <BrowserRouter basename={isDemo ? "/demo" : undefined}>
+        <SessionProvider>
+          <InkFilter />
+          <ScreenFailed>
+            <Suspense
+              fallback={
+                <main className="p-6 md:p-12">
+                  <Loading />
+                </main>
+              }
+            >
+              <Routes>
+                <Route path="/" element={<Root />} />
+                <Route path="/signin" element={<SignIn />} />
+                <Route path="/signup" element={<SignUp />} />
+                <Route path="/signup/verify" element={<VerifySignup />} />
+                <Route path="/forgot" element={<Forgot />} />
+                <Route path="/reset" element={<ResetPassword />} />
+                <Route path="/invites/:token" element={<Invite />} />
+                <Route path="/r/:token" element={<ReceiptCheck />} />
+                <Route path="/status" element={<Status />} />
+                <Route path="/record/:token" element={<SharedRecord />} />
+                <Route path="/welcome" element={alone(<Welcome />)} />
+                <Route path="/circles" element={signedIn(<Circles />)} />
+                <Route path="/circles/new" element={signedIn(<NewCircle />)} />
+                <Route path="/circles/:id/paid" element={signedIn(<PaymentReturn />)} />
+                <Route path="/circles/:id/:tab?" element={signedIn(<CircleDetail />)} />
+                <Route path="/people/:circleId/:userId" element={signedIn(<Person />)} />
+                <Route path="/calendar" element={signedIn(<Calendar />)} />
+                <Route path="/goals" element={signedIn(<Goals />)} />
+                <Route path="/payments" element={signedIn(<Payments />)} />
+                <Route path="/activity" element={signedIn(<Activity />)} />
+                <Route path="/settings" element={signedIn(<Settings />)} />
+                <Route path="/help" element={signedIn(<Help />)} />
+                <Route path="/admin" element={signedIn(<Admin />)} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </ScreenFailed>
+        </SessionProvider>
+      </BrowserRouter>
+    </StrictMode>,
+  ),
 );

@@ -1,24 +1,22 @@
 import { type ReactNode, useSyncExternalStore } from "react";
-import { PIDGIN } from "./pidgin";
 
 // One tap between English, Pidgin, Yoruba, Igbo and Hausa. Saved in this browser, and on the account once signed in.
 // The three bigger dictionaries load only for the people who choose them.
 export type Lang = "en" | "pg" | "yo" | "ig" | "ha";
 const LANGS: Lang[] = ["en", "pg", "yo", "ig", "ha"];
 const HTML_LANG: Record<Lang, string> = { en: "en", pg: "pcm", yo: "yo", ig: "ig", ha: "ha" };
-const dictionaries: Partial<Record<Lang, Record<string, string>>> = { pg: PIDGIN };
+const dictionaries: Partial<Record<Lang, Record<string, string>>> = {};
 const LOAD: Partial<Record<Lang, () => Promise<Record<string, string>>>> = {
+  pg: () => import("./pidgin").then((m) => m.PIDGIN),
   yo: () => import("./lang-yo").then((m) => m.YORUBA),
   ig: () => import("./lang-ig").then((m) => m.IGBO),
   ha: () => import("./lang-ha").then((m) => m.HAUSA),
 };
-const loadDictionary = (lang: Lang) => {
+const loadDictionary = async (lang: Lang) => {
   const load = LOAD[lang];
   if (!load || dictionaries[lang]) return;
-  void load().then((d) => {
-    dictionaries[lang] = d;
-    for (const fn of listeners) fn();
-  });
+  dictionaries[lang] = await load();
+  for (const fn of listeners) fn();
 };
 const KEY = "ajo-lang";
 const listeners = new Set<() => void>();
@@ -47,12 +45,13 @@ export function setLanguage(lang: Lang) {
     // the choice just won't be remembered
   }
   document.documentElement.lang = HTML_LANG[lang];
-  loadDictionary(lang);
+  void loadDictionary(lang).catch(() => {}); // no dictionary yet: English shows, and nothing breaks
   for (const fn of listeners) fn();
 }
 
 type Vars = Record<string, string | number>;
-loadDictionary(read());
+/** The saved language is in place before the first paint, so nobody sees a flash of English. */
+export const languageReady = () => loadDictionary(read()).catch(() => {});
 const fill = (text: string, vars?: Vars) =>
   vars ? text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? "")) : text;
 
