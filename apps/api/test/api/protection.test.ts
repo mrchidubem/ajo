@@ -728,6 +728,13 @@ describe("cash mode (F12)", () => {
     const [owner, member] = [members[0]!, members[1]!];
     // the owner's own money: they record it, the only other person confirms
     await owner.req("POST", `/api/v1/circles/${circleId}/cash/contribution`, { userId: owner.id });
+    // their own money, and no other collector: still never theirs to confirm
+    const own = (await records(owner, circleId))[0]!;
+    expect(own.canAnswer).toBe(false);
+    expect((await owner.req("POST", `/api/v1/cash/${own.id}/decide`, { yes: true })).json.code).toBe(
+      "NOT_YOUR_TURN_TO_CONFIRM",
+    );
+    expect(await w.paidCount(cycles[0]!.id)).toBe(0);
     await member.req("POST", `/api/v1/cash/${(await records(member, circleId))[0]!.id}/decide`, { yes: true });
     await owner.req("POST", `/api/v1/circles/${circleId}/cash/contribution`, { userId: member.id });
     await member.req(
@@ -738,7 +745,9 @@ describe("cash mode (F12)", () => {
     expect(await w.poolBalance(circleId)).toBe(2 * R);
     await w.drain();
     await w.k.payouts.sweep();
-    expect(await w.cycleStatus(cycles[0]!.id)).toBe("open"); // the worker leaves cash alone
+    // the worker leaves cash alone, even when it is handed this cycle directly (a queued job does exactly that)
+    expect(await w.k.payouts.payOut(cycles[0]!.id)).toBe("cash");
+    expect(await w.cycleStatus(cycles[0]!.id)).toBe("open");
     expect(w.paystack.initializeCalls + w.paystack.transferCalls.length).toBe(0);
     await owner.req("POST", `/api/v1/circles/${circleId}/cash/pot`);
     await member.req(
