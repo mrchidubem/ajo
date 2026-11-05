@@ -15,6 +15,7 @@ import { dayLong, dayOfMonth, dayFull, daysUntil, firstName, moment, monthName, 
 import { inked, useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
+import { DebtsBand, ReadAloud, ReceiptProof } from "./tools";
 import {
   Badge,
   Button,
@@ -122,8 +123,10 @@ export function Home() {
                   {t("Pay {name}", { name: owed.circle })} <Icon name="arrow" />
                 </LinkButton>
                 <p className="max-w-[46ch] text-[16px] text-ink-2 leading-snug">{ownedSentence(owed, t)}</p>
+                <ReadAloud text={ownedSentence(owed, t)} />
               </div>
             )}
+            <DebtsBand debts={h.debts} />
             <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-ink border-y-2 py-5 md:mt-16 md:grid-cols-3 md:py-7">
               <Stat
                 label={t("Saved this year")}
@@ -145,7 +148,10 @@ export function Home() {
               <div>
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="text-[22px]">{t("Your circles")}</h2>
-                  <TextLink to="/circles/new">{t("Start a new one")}</TextLink>
+                  <span className="flex flex-wrap gap-4">
+                    <TextLink to="/goals">{t("What are you saving for?")}</TextLink>
+                    <TextLink to="/circles/new">{t("Start a new one")}</TextLink>
+                  </span>
                 </div>
                 <ul className="mt-3 border-ink border-t-2">
                   {h.circles.slice(0, 4).map((c) => {
@@ -432,6 +438,7 @@ function Receipt({ row, onClose }: { row: PaymentRowDto; onClose: () => void }) 
             </div>
           ))}
         </dl>
+        <ReceiptProof reference={row.reference} />
       </div>
       <div className="no-print mt-3 grid grid-cols-2 gap-2">
         <Button kind="line" className="bg-white" onClick={() => window.print()}>

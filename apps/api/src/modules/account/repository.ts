@@ -180,14 +180,14 @@ export class AccountRepository {
   // ---- messages to the owner ----
   async messageContext(q: Q, circleId: string, userId: string) {
     const r = await q.query(
-      `select c.name,c.owner_id from circles c join memberships m on m.circle_id=c.id and m.user_id=$2 where c.id=$1`,
+      "select c.name,c.owner_id from circles c join memberships m on m.circle_id=c.id and m.user_id=$2 where c.id=$1",
       [circleId, userId],
     );
     return r.rows[0] as { name: string; owner_id: string } | undefined;
   }
   async personInCircle(q: Q, circleId: string, userId: string) {
     const r = await q.query(
-      `select u.id,u.name,u.email,u.notify from memberships m join users u on u.id=m.user_id where m.circle_id=$1 and m.user_id=$2`,
+      "select u.id,u.name,u.email,u.notify from memberships m join users u on u.id=m.user_id where m.circle_id=$1 and m.user_id=$2",
       [circleId, userId],
     );
     return r.rows[0] as { id: string; name: string; email: string; notify: Record<string, boolean> } | undefined;

@@ -9,6 +9,7 @@ import { CircleDetail, Circles, Invite, NewCircle, PaymentReturn, Person } from 
 import { Admin, Help } from "./screens/help-admin";
 import { Activity, Calendar, Home, Payments } from "./screens/home";
 import { Landing, NotFound } from "./screens/landing";
+import { Goals, ReceiptCheck, SharedRecord } from "./screens/tools";
 import { InkFilter, Loading } from "./ui";
 import { Shell } from "./ui/shell";
 import "./index.css";
@@ -61,6 +62,8 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/forgot" element={<Forgot />} />
           <Route path="/reset" element={<ResetPassword />} />
           <Route path="/invites/:token" element={<Invite />} />
+          <Route path="/r/:token" element={<ReceiptCheck />} />
+          <Route path="/record/:token" element={<SharedRecord />} />
           <Route path="/welcome" element={alone(<Welcome />)} />
           <Route path="/circles" element={signedIn(<Circles />)} />
           <Route path="/circles/new" element={signedIn(<NewCircle />)} />
@@ -68,6 +71,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/circles/:id/:tab?" element={signedIn(<CircleDetail />)} />
           <Route path="/people/:circleId/:userId" element={signedIn(<Person />)} />
           <Route path="/calendar" element={signedIn(<Calendar />)} />
+          <Route path="/goals" element={signedIn(<Goals />)} />
           <Route path="/payments" element={signedIn(<Payments />)} />
           <Route path="/activity" element={signedIn(<Activity />)} />
           <Route path="/settings" element={signedIn(<Settings />)} />

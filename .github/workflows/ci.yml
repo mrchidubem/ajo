@@ -8,15 +8,66 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ajo
+          POSTGRES_PASSWORD: ajo
+          POSTGRES_DB: ajo_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U ajo" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    env:
+      TEST_DATABASE_URL: postgres://ajo:ajo@localhost:5432/ajo_test
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build -w web
-      - run: npm audit --omit=dev --audit-level=high
+      - name: The tests must bite
+        run: node scripts/prove-tests-bite.mjs
+        working-directory: apps/api
+      - name: Real Redis and BullMQ
+        run: npx tsx scripts/redis-proof.ts
+        working-directory: apps/api
+        env:
+          REDIS_URL: redis://localhost:6379
+      - name: Many circles at once
+        run: npx tsx scripts/load.ts 50 10 25
+        working-directory: apps/api
+      - name: A backup that restores
+        run: npx tsx scripts/restore-drill.ts
+        working-directory: apps/api
+      - run: npm run build
+      - name: Size budget
+        run: node scripts/check-size.mjs
+        working-directory: apps/web
+      - run: npx playwright install --with-deps chrome
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: test-results
+      - name: Known security holes in what we ship
+        run: npm audit --omit=dev --audit-level=high
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

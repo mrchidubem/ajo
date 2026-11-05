@@ -1,4 +1,4 @@
-import { type AdminOverviewDto, SupportReport, type ReviewItemDto } from "@ajo/shared";
+import { type AdminDisputeDto, type AdminOverviewDto, SupportReport, type ReviewItemDto } from "@ajo/shared";
 import { type FormEvent, useState } from "react";
 import { api, csvCell, saveText } from "../lib/api";
 import { moment, naira } from "../lib/format";
@@ -30,7 +30,7 @@ export function Help() {
     [
       t("What happens if someone doesn't pay?"),
       t(
-        "The pot waits. Ajo never pays out part of a pot. Everyone can see who is late, and Ajo reminds every unpaid member before the due date.",
+        "Everyone gets a few days of grace. After that the pot goes out with what is really there. Part of each early pot is held back until that person finishes paying, and it covers them first if they stop. Anything more is a debt to whoever was short: it comes out of the debtor's own pot, and they can't join another circle until it's paid.",
       ),
     ],
     [
@@ -47,7 +47,9 @@ export function Help() {
     ],
     [
       t("Can the owner change the rules after we start?"),
-      t("No. The amount and the payout order are fixed once a circle starts. That's the point."),
+      t(
+        "No. The amount and the rules are fixed once a circle starts. The order only changes if the people affected agree, or the circle votes, and everyone is told.",
+      ),
     ],
     [
       t("What if a payout fails?"),
@@ -56,8 +58,20 @@ export function Help() {
       ),
     ],
     [
+      t("What does the fee pay for?"),
+      t(
+        "Paystack's charge for moving your money, and 0.5% for Ajo, never more than ₦500. You see the exact figure before you pay, and nothing is added later.",
+      ),
+    ],
+    [
+      t("Someone sent me a receipt. Is it real?"),
+      t("Scan its QR code. Ajo's own page says GENUINE or NOT GENUINE, with no account needed."),
+    ],
+    [
       t("Can anyone change the statement?"),
-      t("No. The ledger only ever grows. A correction is a new line, in plain view."),
+      t(
+        "No. The ledger only ever grows, and each line is locked to the one before it. Your own phone can check that, on the Sealed book tab.",
+      ),
     ],
   ];
   const [reference, setReference] = useState("");
@@ -131,6 +145,9 @@ const REVIEW_TITLES: Record<string, string> = {
   "payout.failed": "Payout failed, retrying",
   "payout.stopped_retrying": "Payout stopped retrying",
   "payout.held_no_account": "Payout held: no bank account",
+  "payout.held_no_identity": "Payout held: identity not checked",
+  "money_out.held_no_account": "Money held: no bank account",
+  "money_out.stopped_retrying": "Money out stopped retrying",
   "payout.unknown_reference": "Transfer we don't recognise",
   "payment.mismatch": "Wrong amount",
   "payment.duplicate_refund_due": "Charged twice, refund due",
@@ -145,6 +162,65 @@ function reviewNote(r: ReviewItemDto) {
     return `${r.target} · expected ${naira(d.expectedMinor)}, got ${naira(d.gotMinor)}`;
   }
   return r.target;
+}
+
+/** Open "I paid but it doesn't show" reports. Found still has to pass Paystack on the server. */
+function DisputesCard() {
+  const list = useQuery<{ disputes: AdminDisputeDto[] }>("/admin/disputes");
+  const [error, setError] = useState("");
+  const answer = (id: string, found: boolean) => {
+    setError("");
+    api
+      .post(`/admin/disputes/${id}/resolve`, { found })
+      .then(() => list.reload())
+      .catch((e) => setError(errorText(e)));
+  };
+  const proof = (id: string) => {
+    void api.picture(`/admin/disputes/${id}/proof`).then((url) => {
+      if (url) window.open(url, "_blank", "noopener");
+    });
+  };
+  return (
+    <Card className="mt-5">
+      <CardHead
+        title="Paid, but it doesn't show"
+        sub="Soonest deadline first. Found has to be confirmed by Paystack."
+      />
+      {error && <Notice tone="hot">{error}</Notice>}
+      <Loaded query={list}>
+        {({ disputes }) =>
+          !disputes.length ? (
+            <p className="py-4 text-[15px] text-muted">Nothing open.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {disputes.map((x) => (
+                <li key={x.id} className="flex flex-wrap items-center gap-3 py-3">
+                  <span className="min-w-[240px] flex-1 text-[14px]">
+                    <b>{x.name}</b>, {x.circle}, round {x.number}
+                    <span className="block text-ink-2">{x.message}</span>
+                    <span className="type block text-[12.5px] text-muted">
+                      {x.reference ?? "no reference"} · answer by {moment(x.answerBy)}
+                    </span>
+                  </span>
+                  {x.hasProof && (
+                    <Button kind="ghost" size="s" onClick={() => proof(x.id)}>
+                      See the picture
+                    </Button>
+                  )}
+                  <Button kind="ink" size="s" onClick={() => answer(x.id, true)}>
+                    Found
+                  </Button>
+                  <Button kind="line" size="s" onClick={() => answer(x.id, false)}>
+                    Not found
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Loaded>
+    </Card>
+  );
 }
 
 export function Admin() {
@@ -192,7 +268,11 @@ export function Admin() {
             {error && <Notice tone="hot">{error}</Notice>}
             <Card className="grid grid-cols-2 gap-5 border-b-2 py-5 md:grid-cols-4 md:py-7">
               <Stat label="Circles" value={String(o.circles)} note={`${o.members} members`} />
-              <Stat label="In all pools" value={naira(o.poolsMinor)} note={`Paystack fees: ${naira(o.feesMinor)}`} />
+              <Stat
+                label="In all pools"
+                value={naira(o.poolsMinor)}
+                note={`Paystack ${naira(o.feesMinor)}, Ajo ${naira(o.ajoFeesMinor)}`}
+              />
               <Stat
                 label="Overdue cycles"
                 value={String(o.overdue.length)}
@@ -290,6 +370,7 @@ export function Admin() {
                 )}
               </Card>
             </div>
+            <DisputesCard />
             <Card className="mt-5">
               <CardHead
                 title="Audit log"
@@ -302,13 +383,14 @@ export function Admin() {
                 }
               />
               <Scroll>
-                <table className="w-full min-w-[760px] text-[13.5px]">
+                <table className="w-full min-w-[960px] text-[13.5px]">
                   <thead>
                     <tr className="border-line border-b">
                       <th className={th}>Time</th>
                       <th className={th}>Actor</th>
                       <th className={th}>Action</th>
                       <th className={th}>Target</th>
+                      <th className={th}>Detail</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -318,6 +400,9 @@ export function Admin() {
                         <td className={td}>{a.actor ?? <Badge>system</Badge>}</td>
                         <td className={`${td} font-mono text-[12.5px]`}>{a.action}</td>
                         <td className={`${td} break-all text-ink-2`}>{a.target}</td>
+                        <td className={`${td} max-w-[320px] break-all font-mono text-[12px] text-muted`}>
+                          {a.detail ? JSON.stringify(a.detail) : ""}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

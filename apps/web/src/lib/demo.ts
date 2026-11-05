@@ -17,6 +17,7 @@ import type {
   UpcomingRowDto,
 } from "@ajo/shared";
 import { ApiError } from "./api";
+import { toolsAnswer } from "./demo-tools";
 
 // The demo: the real screens, answered from memory in this browser tab with the same shapes the API sends.
 // The dates move with today, so it never looks stale. Closing the tab starts it over. Nothing here reaches a server.
@@ -41,6 +42,12 @@ const me: MeDto["user"] = {
   notify: { reminders: true, receipts: true, payouts: true, joins: true },
   payoutAccount: { bankCode: "058", bankName: "GTBank", last4: "6789", accountName: "EFE OKON" },
   card: "VISA •••• 4081, expires 08/28",
+  hasPhoto: false,
+  phone: null,
+  textChannel: "off",
+  textsAvailable: true,
+  identity: "verified",
+  featuresOff: [],
 };
 
 type Person = { id: string; name: string };
@@ -78,6 +85,8 @@ const member = (p: Person, i: number, m: Partial<MemberDto>): MemberDto => ({
   paidOnTime: 2,
   paidTotal: 2,
   receivedAt: null,
+  role: "member",
+  hasPhoto: false,
   ...m,
 });
 const cycle = (
@@ -95,6 +104,9 @@ const cycle = (
   recipientId: p.id,
   recipientName: p.name,
   paidOutAt: paidOut === undefined ? null : at(paidOut, 6, 1),
+  netMinor: null,
+  holdbackMinor: 0,
+  deductedMinor: 0,
 });
 
 // the checkout hop is a real page load, so a payment under way has to survive it, for this tab only
@@ -152,12 +164,18 @@ function officeDetail(): CircleDetailDto {
       isOwner: false,
       ownerName: "Ada Obi",
       poolBalanceMinor: paid ? 0 : 4_000_000,
+      graceDays: 3,
+      holdbackPct: 20,
+      moneyMode: "online",
+      ownerId: "u-ada",
+      canManage: false,
       myAutopay: false,
     },
     members: paid ? members.map((m) => ({ ...m, status: "unpaid", paidAt: null })) : members,
     cycles,
     current: { ...current, paidCount, memberCount: 5, potMinor: 5_000_000, myStatus: paid ? "unpaid" : "unpaid" },
     books: BOOKS(),
+    protection: { heldFromMeMinor: 0, missed: [], comingToMe: [] },
   };
 }
 function officeAfterPaying(): CircleDetailDto {
@@ -195,12 +213,18 @@ function familyDetail(): CircleDetailDto {
       isOwner: false,
       ownerName: "Sade Okon",
       poolBalanceMinor: 7_500_000,
+      graceDays: 3,
+      holdbackPct: 20,
+      moneyMode: "online",
+      ownerId: "u-sade",
+      canManage: false,
       myAutopay: true,
     },
     members,
     cycles,
     current: { ...cycles[1]!, paidCount: 3, memberCount: 4, potMinor: 10_000_000, myStatus: "paid" },
     books: BOOKS(),
+    protection: { heldFromMeMinor: 0, missed: [], comingToMe: [] },
   };
 }
 let lekkiOrder = LEKKI;
@@ -220,6 +244,11 @@ function lekkiDetail(): CircleDetailDto {
       isOwner: true,
       ownerName: "Efe Okon",
       poolBalanceMinor: 0,
+      graceDays: 3,
+      holdbackPct: 20,
+      moneyMode: "online",
+      ownerId: "u-efe",
+      canManage: true,
       myAutopay: false,
     },
     members: lekkiOrder.map((p, i) => member(p, i, { paidOnTime: 0, paidTotal: 0 })),
@@ -234,6 +263,7 @@ function lekkiDetail(): CircleDetailDto {
         }
       : null,
     books: BOOKS(),
+    protection: { heldFromMeMinor: 0, missed: [], comingToMe: [] },
   };
 }
 const details: Record<string, () => CircleDetailDto> = {
@@ -257,6 +287,7 @@ function summary(d: CircleDetailDto): CircleSummaryDto {
     isOwner: c.isOwner,
     iPaid: cur?.myStatus === "paid",
     autopay: c.myAutopay,
+    moneyMode: c.moneyMode,
     cycle: cur
       ? {
           id: cur.id,
@@ -282,6 +313,7 @@ const finished: CircleSummaryDto = {
   isOwner: false,
   iPaid: true,
   autopay: false,
+  moneyMode: "online",
   cycle: null,
 };
 const circles = () => [summary(officeDetail()), summary(familyDetail()), summary(lekkiDetail()), finished];
@@ -304,6 +336,7 @@ function owed(): OwedDto[] {
 }
 const home = (): HomeDto => ({
   owed: owed(),
+  debts: [],
   savedThisYearMinor: 11_000_000 + (state.officePaid ? 1_000_000 : 0),
   savedCircles: 3,
   nextPot: { circleId: "family", circle: "Okon family thrift", amountMinor: 10_000_000, date: dayAt(1) },
@@ -546,6 +579,7 @@ const adminOverview = (): AdminOverviewDto => ({
   members: 1024,
   poolsMinor: 1_843_000_000,
   feesMinor: 27_645_000,
+  ajoFeesMinor: 9_215_000,
   overdue: [
     { id: "o1", name: "Yaba market women", number: 4, dueOn: dayAt(-6), daysLate: 6, members: 8, paid: 5 },
     { id: "o2", name: "Ikeja tech circle", number: 2, dueOn: dayAt(-3), daysLate: 3, members: 4, paid: 3 },
@@ -605,6 +639,11 @@ export async function demoRequest<T>(method: string, path: string, body?: unknow
 
 function answer(method: string, path: string, body: Record<string, any>): unknown {
   const part = path.split("/").filter(Boolean);
+  const newer = toolsAnswer(method, path, part, body, {
+    statement: (id) => statement(id),
+    people: (id) => details[id]?.().members ?? [],
+  });
+  if (newer !== undefined) return newer;
   if (method === "GET") {
     if (path === "/users/me") return { user: me, csrfToken: "demo" } satisfies MeDto;
     if (path === "/users/me/sessions") {
@@ -643,6 +682,9 @@ function answer(method: string, path: string, body: Record<string, any>): unknow
         ownerName: "Efe Okon",
         members: 7,
         alreadyMember: false,
+        graceDays: 3,
+        holdbackPct: 20,
+        moneyMode: "online",
       };
     }
     throw new ApiError(404, "NOT_FOUND", "Not found");

@@ -13,6 +13,7 @@ export interface NotifyPrefsDto {
   receipts: boolean;
   payouts: boolean;
   joins: boolean;
+  messages?: boolean;
 }
 export interface MeDto {
   user: {

@@ -216,7 +216,7 @@ export class TurnService {
   ) {
     const id = await this.repo.insertVote(q, v);
     if (!id) throw new AppError("VOTE_OPEN");
-    await audit(q, `vote.opened`, v.circleId, { kind: v.kind, subject: v.subjectId, reason: v.reason }, v.askedBy);
+    await audit(q, "vote.opened", v.circleId, { kind: v.kind, subject: v.subjectId, reason: v.reason }, v.askedBy);
     for (const m of await this.repo.contacts(q, v.circleId)) {
       if (m.id === v.askedBy) continue;
       await this.notifications.enqueue(

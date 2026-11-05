@@ -94,7 +94,7 @@ export class LedgerRepository {
   }
   async sealOfTransaction(q: Q, reference: string) {
     const r = await q.query(
-      `select b.seq,b.hash from book_seals b join ledger_transactions t on t.id=b.transaction_id where t.reference=$1`,
+      "select b.seq,b.hash from book_seals b join ledger_transactions t on t.id=b.transaction_id where t.reference=$1",
       [reference],
     );
     return r.rows[0] as { seq: number; hash: string } | undefined;

@@ -11,16 +11,27 @@ const walk = (d) =>
 
 const used = new Set();
 for (const file of walk("src")) {
-  if (file.endsWith("pidgin.ts")) continue;
+  if (/pidgin\.ts$|lang-(yo|ig|ha)\.ts$/.test(file)) continue;
   const text = readFileSync(file, "utf8");
   for (const m of text.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)) used.add(JSON.parse(`"${m[1]}"`));
   for (const m of text.matchAll(/\bt\(name\)/g)) void m;
 }
 // these reach t() through a variable: the settings tabs and the errors the API sends
 for (const tab of ["Profile", "Payout account", "Payment methods", "Security", "Notifications"]) used.add(tab);
+// the words in small tables, and each step of a dispute, as the API writes them
+for (const m of readFileSync("src/screens/tools.tsx", "utf8").matchAll(/^\s*(?:\w+|"\w+"): (?:\[)?"([A-Z][^"]+)"/gm))
+  used.add(m[1]);
+for (const m of readFileSync("../api/src/modules/disputes/service.ts", "utf8").matchAll(
+  /(?:addEvent\([^,]+,[^,]+,\s*|finish\([^,]+,[^,]+,[^,]+,\s*|note \|\| )"([^"]+)"/g,
+))
+  used.add(m[1]);
 
 const dictionary = readFileSync("src/lib/pidgin.ts", "utf8");
-const have = new Set([...dictionary.matchAll(/^\s*"((?:[^"\\]|\\.)*)":/gm)].map((m) => JSON.parse(`"${m[1]}"`)));
+const have = new Set(
+  [...dictionary.matchAll(/^\s*(?:"((?:[^"\\]|\\.)*)"|([A-Za-z]\w*)):/gm)].map((m) =>
+    m[1] !== undefined ? JSON.parse(`"${m[1]}"`) : m[2],
+  ),
+);
 
 if (process.argv.includes("--list")) {
   console.log(

@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode } from "react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ApiError } from "../lib/api";
+import { ApiError, api } from "../lib/api";
 import { useLang } from "../lib/lang";
 import type { Query } from "../lib/use-query";
 
@@ -187,7 +187,21 @@ export const Badge = ({ tone = "none", children }: { tone?: keyof typeof TONES; 
 );
 
 /** A member's chop: their initials, stamped. */
-export const Avatar = ({ name, size = 28 }: { name: string; size?: number }) => {
+export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: number; photoOf?: string | null }) => {
+  const [photo, setPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    if (!photoOf) return setPhoto(null);
+    let gone = false;
+    let made: string | null = null;
+    void api.picture(`/photos/${photoOf}`).then((url) => {
+      made = url;
+      if (!gone) setPhoto(url);
+    });
+    return () => {
+      gone = true;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [photoOf]);
   const initials = name
     .split(" ")
     .map((x) => x[0])
@@ -196,6 +210,18 @@ export const Avatar = ({ name, size = 28 }: { name: string; size?: number }) => 
     .toUpperCase();
   const code = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);
   const inks = ["#0d0d0d", "#c9320f", "#1f2a6b", "#0f6b4c", "#6b1f5a"];
+  if (photo) {
+    return (
+      <img
+        src={photo}
+        alt=""
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+        className="shrink-0 border border-ink object-cover"
+      />
+    );
+  }
   return (
     <span
       aria-hidden
@@ -309,6 +335,7 @@ const ICONS: Record<string, string> = {
   alert: "M12 4l9 16H3zM12 10v4M12 17.500v.1",
   bank: "M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18",
   ring: "M12 3a9 9 0 109 9",
+  mail: "M3 6h18v12H3zM3 7l9 7 9-7",
 };
 export const Icon = ({
   name,

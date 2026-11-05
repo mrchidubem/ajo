@@ -14,22 +14,18 @@ import { deviceName, moment } from "../lib/format";
 import { type Lang, LangToggle, useLang } from "../lib/lang";
 import { safeNext, useMe, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  CardHead,
-  errorText,
-  Field,
-  Icon,
-  Loaded,
-  Notice,
-  Page,
-  Seats,
-  Toggle,
-} from "../ui";
+import { Badge, Button, Card, CardHead, errorText, Field, Icon, Loaded, Notice, Page, Seats, Toggle } from "../ui";
 import { Brand } from "../ui/shell";
+import {
+  AccountExtras,
+  ChangeEmailCard,
+  IdentityCard,
+  NewMethodButtons,
+  PhoneCard,
+  PhotoCard,
+  PreferencesCard,
+  RecordCard,
+} from "./account-tools";
 import { check, useSubmit } from "./auth";
 
 /** Read by the pay sheet: what the member said they'd like at first run. */
@@ -148,7 +144,7 @@ export function Welcome() {
     t(
       "Turn on autopay and we'll offer to keep your card at your first payment. Your share then goes out on each due date. You can switch it off any time.",
     ),
-    t("Ajo can read in plain English or in Pidgin."),
+    t("Ajo can read in English, Pidgin, Yoruba, Igbo or Hausa."),
   ];
   const finish = () => {
     try {
@@ -255,7 +251,7 @@ function ProfileTab() {
     <>
       <Card className="py-5 md:py-7">
         <form className="grid gap-4" onSubmit={submit} noValidate>
-          <Avatar name={me.name} size={52} />
+          <PhotoCard />
           <Field
             label={t("Full name")}
             value={name}
@@ -263,7 +259,7 @@ function ProfileTab() {
             onChange={(e) => setName(e.target.value)}
             error={f.fields.name}
           />
-          <Field label={t("Email")} value={me.email} disabled readOnly />
+          <ChangeEmailCard />
           <div>
             <p className="tiny-caps mb-2">{t("Language")}</p>
             <LangToggle onChange={(language: Lang) => void api.put("/users/me", { language })} />
@@ -277,6 +273,9 @@ function ProfileTab() {
           </div>
         </form>
       </Card>
+      <PreferencesCard />
+      <RecordCard />
+      <AccountExtras />
       <Card className="py-4 md:py-6">
         <Button
           kind="line"
@@ -374,12 +373,14 @@ function PaymentMethodsTab() {
             >
               {t("Remove card")}
             </Button>
+            <NewMethodButtons />
           </>
         ) : (
           <p className="mt-2 text-[15px] text-ink-2">
             {t('No card saved. When you next pay, tick "Pay automatically from next cycle" and we\'ll keep it.')}
           </p>
         )}
+        {!me.card && <NewMethodButtons />}
         <p className="mt-3 text-[13px] text-muted">
           {t("Paystack keeps your card details. Ajo never sees the full number.")}
         </p>
@@ -416,6 +417,7 @@ function PaymentMethodsTab() {
 function SecurityTab() {
   return (
     <>
+      <IdentityCard />
       <TwoStepCard />
       <PasswordCard />
       <DevicesCard />
@@ -638,6 +640,15 @@ function DevicesCard() {
 }
 
 function NotificationsTab() {
+  return (
+    <>
+      <EmailChoices />
+      <PhoneCard />
+    </>
+  );
+}
+
+function EmailChoices() {
   const { t } = useLang();
   const me = useMe();
   const { refresh } = useSession();
@@ -649,6 +660,7 @@ function NotificationsTab() {
     ["receipts", t("Receipts"), t("When your payment is confirmed")],
     ["payouts", t("Payouts"), t("When your pot is sent")],
     ["joins", t("New members"), t("When someone joins a circle you own")],
+    ["messages", t("Messages"), t("When someone in a circle writes to you")],
   ];
   const flip = (key: keyof NotifyPrefsDto, on: boolean) => {
     const next = { ...prefs, [key]: on };
@@ -671,7 +683,7 @@ function NotificationsTab() {
               <span className="block font-medium text-[15px]">{title}</span>
               <span className="block text-[13.5px] text-muted">{sub}</span>
             </span>
-            <Toggle label={title} on={prefs[key]} onChange={(on) => flip(key, on)} />
+            <Toggle label={title} on={prefs[key] !== false} onChange={(on) => flip(key, on)} />
           </li>
         ))}
       </ul>

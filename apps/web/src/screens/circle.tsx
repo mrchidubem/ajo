@@ -1,9 +1,14 @@
 import {
+  DEFAULT_GRACE_DAYS,
+  DEFAULT_HOLDBACK_PCT,
+  HOLDBACK_CHOICES,
+  holdbackMinor,
   type CircleDetailDto,
   type CircleSummaryDto,
   type CreatedInviteDto,
   CreateCircle,
   type InviteDto,
+  paymentFeeMinor,
   type MemberRecordDto,
   type PaymentStatusDto,
   type StartPaymentDto,
@@ -59,6 +64,21 @@ import { Brand } from "../ui/shell";
 import { wantsAutopay } from "./account";
 import { check, useSubmit } from "./auth";
 import { circleState } from "./home";
+import {
+  BookTab,
+  CashTab,
+  DisputesTab,
+  FeeLines,
+  MessagesTab,
+  PayDebtSheet,
+  type PayMethod,
+  PayMethodPicker,
+  PotDay,
+  ProtectionPanel,
+  ReadAloud,
+  ShareRing,
+  TurnsTab,
+} from "./tools";
 
 type T = ReturnType<typeof useLang>["t"];
 const frequencyWord = (f: string, t: T) => (f === "weekly" ? t("weekly") : t("monthly"));
@@ -152,13 +172,25 @@ export function NewCircle() {
   const [size, setSize] = useState(5);
   const [frequency, setFrequency] = useState<"monthly" | "weekly">("monthly");
   const [startsOn, setStartsOn] = useState(todayInLagos());
+  const [holdbackPct, setHoldback] = useState(DEFAULT_HOLDBACK_PCT);
+  const [graceDays, setGrace] = useState(DEFAULT_GRACE_DAYS);
+  const [moneyMode, setMode] = useState<"online" | "cash">("online");
   const f = useSubmit();
   const kobo = koboFromText(amount);
   const count = Math.min(Math.max(size || 2, 2), 50);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const v = check(CreateCircle, { name, contributionMinor: kobo, frequency, maxMembers: size, startsOn });
+    const v = check(CreateCircle, {
+      name,
+      contributionMinor: kobo,
+      frequency,
+      maxMembers: size,
+      startsOn,
+      graceDays,
+      holdbackPct: moneyMode === "cash" ? 0 : holdbackPct,
+      moneyMode,
+    });
     if (!v.ok) return f.invalid(v.fields);
     void f.run(async () => {
       const r = await api.post<{ id: string }>("/circles", v.data);
@@ -222,6 +254,57 @@ export function NewCircle() {
               onChange={(e) => setStartsOn(e.target.value)}
               error={f.fields.startsOn}
             />
+            <fieldset>
+              <legend className="tiny-caps">{t("How the money moves")}</legend>
+              <div className="mt-1.5 grid grid-cols-2 gap-1 bg-sunk p-1">
+                {(["online", "cash"] as const).map((x) => (
+                  <button
+                    key={x}
+                    type="button"
+                    aria-pressed={moneyMode === x}
+                    onClick={() => setMode(x)}
+                    className={`min-h-10 text-[14px] ${moneyMode === x ? "bg-ink font-semibold text-white" : "text-ink-2"}`}
+                  >
+                    {x === "online" ? t("Through Ajo") : t("Cash, with a collector")}
+                  </button>
+                ))}
+              </div>
+              {moneyMode === "cash" && (
+                <p className="mt-1 text-[13px] text-muted">
+                  {t("Ajo never holds the cash. It keeps the record, and both sides confirm every handover.")}
+                </p>
+              )}
+            </fieldset>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label={t("Days of grace after the due date")}
+                type="number"
+                min={0}
+                max={14}
+                value={graceDays}
+                onChange={(e) => setGrace(Number(e.target.value))}
+                error={f.fields.graceDays}
+              />
+              {moneyMode === "online" && (
+                <div>
+                  <label htmlFor="holdback" className="tiny-caps text-ink">
+                    {t("Held back from early pots")}
+                  </label>
+                  <select
+                    id="holdback"
+                    value={holdbackPct}
+                    onChange={(e) => setHoldback(Number(e.target.value))}
+                    className="mt-1 block min-h-12 w-full border-0 border-ink border-b-2 bg-transparent px-0 text-[17px] outline-none focus:border-hot"
+                  >
+                    {HOLDBACK_CHOICES.map((p) => (
+                      <option key={p} value={p}>
+                        {p === 0 ? t("Nothing") : `${p}%`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
             {f.error && <Notice tone="hot">{f.error}</Notice>}
             <div className="flex flex-wrap gap-2">
               <Button kind="ink" size="l" type="submit" disabled={f.busy}>
@@ -245,6 +328,17 @@ export function NewCircle() {
               [t("Each member pays"), `${naira(kobo)} ${frequencyWord(frequency, t)}`],
               [t("Each member receives"), t("{amount}, once", { amount: naira(kobo * count) })],
               [t("Runs for"), frequency === "weekly" ? t("{n} weeks", { n: count }) : t("{n} months", { n: count })],
+              [t("If someone is late"), t("{n} days of grace, then the pot goes out", { n: graceDays })],
+              ...(moneyMode === "online" && holdbackPct > 0
+                ? [
+                    [
+                      t("The first person gets"),
+                      t("{amount} now, the rest as they finish paying", {
+                        amount: naira(kobo * count - holdbackMinor(kobo * count, holdbackPct, kobo * (count - 1))),
+                      }),
+                    ],
+                  ]
+                : []),
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 py-2.5">
                 <dt className="text-muted">{k}</dt>
@@ -278,10 +372,16 @@ export function CircleDetail() {
           ["members", t("Members")],
           ["schedule", t("Schedule")],
           ["statement", t("Statement")],
+          ["book", t("Sealed book")],
+          ["turns", t("Turns")],
+          ...(c.moneyMode === "cash" ? ([["cash", t("Cash")]] as const) : []),
+          ["messages", t("Messages")],
+          ["disputes", t("Problems")],
           ["settings", t("Settings")],
         ] as const;
         return (
-          <Page title={c.name} sub={sub}>
+          <Page title={c.name} sub={sub} right={<ShareRing d={d} />}>
+            <PotDay d={d} />
             <nav
               aria-label={c.name}
               className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-line border-b px-4 md:mx-0 md:px-0"
@@ -303,6 +403,11 @@ export function CircleDetail() {
             {tab === "members" && <MembersTab d={d} id={id} />}
             {tab === "schedule" && <ScheduleTab d={d} />}
             {tab === "statement" && <StatementTab id={id} />}
+            {tab === "book" && <BookTab id={id} />}
+            {tab === "turns" && <TurnsTab d={d} id={id} reload={detail.reload} />}
+            {tab === "cash" && <CashTab d={d} id={id} reload={detail.reload} />}
+            {tab === "messages" && <MessagesTab d={d} id={id} />}
+            {tab === "disputes" && <DisputesTab d={d} id={id} />}
             {tab === "settings" && <SettingsTab d={d} id={id} reload={detail.reload} />}
           </Page>
         );
@@ -315,8 +420,18 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
   const { t } = useLang();
   const me = useMe();
   const [sheet, setSheet] = useState(false);
+  const [debt, setDebt] = useState<{ cycleId: string; amount: number } | null>(null);
   const cur = d.current;
   const names = ringNames(d.members.map((m) => m.name));
+  const payDebt = (cycleId: string, amount: number) => setDebt({ cycleId, amount });
+  const debtSheet = debt && (
+    <PayDebtSheet
+      circleName={d.circle.name}
+      cycleId={debt.cycleId}
+      amountMinor={debt.amount}
+      onClose={() => setDebt(null)}
+    />
+  );
 
   if (!cur) {
     return (
@@ -340,7 +455,11 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
           >
             {t("See every kobo")}
           </Link>
+          <div className="mt-8">
+            <ProtectionPanel d={d} onPay={payDebt} />
+          </div>
         </div>
+        {debtSheet}
       </div>
     );
   }
@@ -374,16 +493,37 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
                 unpaid.length === 1 ? t("Your name is the only one *missing.*") : t("Your name is still *missing.*"),
               )}
             </h2>
-            <div className="mt-6">
-              <Button kind="hot" size="l" className="w-full sm:w-auto sm:px-12" onClick={() => setSheet(true)}>
-                {t("Pay {amount}", { amount: naira(d.circle.contributionMinor) })}
-              </Button>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+              {d.circle.moneyMode === "cash" ? (
+                <LinkButton to={`/circles/${id}/cash`} kind="hot" size="l" className="w-full sm:w-auto sm:px-12">
+                  {t("Record your cash")}
+                </LinkButton>
+              ) : (
+                <Button kind="hot" size="l" className="w-full sm:w-auto sm:px-12" onClick={() => setSheet(true)}>
+                  {t("Pay {amount}", { amount: naira(d.circle.contributionMinor) })}
+                </Button>
+              )}
+              <ReadAloud
+                text={t("You owe {amount} to {circle}. It is due on {date}.", {
+                  amount: naira(d.circle.contributionMinor),
+                  circle: d.circle.name,
+                  date: dayFull(cur.dueOn),
+                })}
+              />
             </div>
             <p className={`type mt-3 text-[14px] ${days < 0 ? "font-bold text-hot" : "text-muted"}`}>
               {days < 0
                 ? t("{n} days late. {name} is waiting.", { n: -days, name: firstName(cur.recipientName) })
                 : t("Due {date}", { date: dayFull(cur.dueOn) })}
             </p>
+            {d.circle.moneyMode === "online" && (
+              <Link
+                to={`/circles/${id}/disputes`}
+                className="mt-2 inline-block font-semibold text-[14px] underline underline-offset-4 hover:text-hot"
+              >
+                {t("I paid but it doesn't show")}
+              </Link>
+            )}
           </>
         ) : everyonePaid ? (
           <EveryonePaid d={d} iReceive={iReceive} hasAccount={!!me.payoutAccount} />
@@ -436,8 +576,12 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
             {t("See every kobo")}
           </Link>
         </div>
+        <div className="mt-8">
+          <ProtectionPanel d={d} onPay={payDebt} />
+        </div>
       </div>
       {sheet && <PaySheet d={d} onClose={() => setSheet(false)} />}
+      {debtSheet}
     </div>
   );
 }
@@ -495,12 +639,13 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
   // one key for this sheet: pressing twice sends the same request, and the server answers the same
   const key = useRef(crypto.randomUUID());
   const [autopay, setAutopay] = useState(wantsAutopay() || d.circle.myAutopay);
+  const [method, setMethod] = useState<PayMethod>("bank_transfer");
   const f = useSubmit();
   const go = () =>
     void f.run(async () => {
       const r = await api.post<StartPaymentDto>(
         `/cycles/${cur.id}/contributions`,
-        { autopay },
+        { autopay: method === "card" && autopay, method },
         { "idempotency-key": key.current },
       );
       window.location.assign(r.authorizationUrl);
@@ -529,8 +674,9 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
       <div className="flex-1 p-5">
         <p className="text-[13px] text-muted">{t("You pay")}</p>
         <p className="num font-medium text-[44px] leading-tight tracking-[-0.04em]">
-          {naira(d.circle.contributionMinor)}
+          {naira(d.circle.contributionMinor + paymentFeeMinor(d.circle.contributionMinor))}
         </p>
+        <FeeLines amountMinor={d.circle.contributionMinor} />
         <dl className="mt-5 divide-y divide-line border-line border-y text-[14px]">
           {[
             [t("Circle"), d.circle.name],
@@ -538,8 +684,8 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
             [
               t("Goes to"),
               iReceive
-                ? t("You, once everyone has paid")
-                : t("{name}, once everyone has paid", { name: cur.recipientName }),
+                ? t("You, once the round closes")
+                : t("{name}, once the round closes", { name: cur.recipientName }),
             ],
             [t("Due"), dayFull(cur.dueOn)],
           ].map(([k, v]) => (
@@ -549,15 +695,20 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
             </div>
           ))}
         </dl>
-        <label className="mt-4 flex min-h-11 items-center gap-3 border-line border-b pb-3 text-[14px]">
-          <input
-            type="checkbox"
-            checked={autopay}
-            onChange={(e) => setAutopay(e.target.checked)}
-            className="size-5 accent-[#c9320f]"
-          />
-          {t("Pay automatically from next cycle")}
-        </label>
+        <div className="mt-4">
+          <PayMethodPicker value={method} onChange={setMethod} />
+        </div>
+        {method === "card" && (
+          <label className="mt-4 flex min-h-11 items-center gap-3 border-line border-b pb-3 text-[14px]">
+            <input
+              type="checkbox"
+              checked={autopay}
+              onChange={(e) => setAutopay(e.target.checked)}
+              className="size-5 accent-[#c9320f]"
+            />
+            {t("Pay automatically from next cycle")}
+          </label>
+        )}
         <p className="mt-4 flex gap-2 text-[13px] text-ink-2 leading-relaxed">
           <Icon name="lock" size={16} className="mt-0.5" />
           {t(
@@ -717,7 +868,7 @@ function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
                     to={`/people/${id}/${m.userId}`}
                     className="flex items-center gap-2.5 underline-offset-4 hover:text-hot hover:underline"
                   >
-                    <Avatar name={m.name} />
+                    <Avatar name={m.name} photoOf={m.hasPhoto ? m.userId : null} />
                     {m.name}
                   </Link>
                 </td>
@@ -746,7 +897,7 @@ function ScheduleTab({ d }: { d: CircleDetailDto }) {
   const pot = d.circle.contributionMinor * d.members.length;
   return (
     <Card>
-      <CardHead title={t("Who receives when")} sub={t("The order was fixed when the circle started.")} />
+      <CardHead title={t("Who receives when")} sub={t("It only changes by agreement, and everyone is told.")} />
       <ol>
         {d.cycles.map((y) => {
           const past = y.status === "paid_out";
@@ -767,11 +918,18 @@ function ScheduleTab({ d }: { d: CircleDetailDto }) {
                   {past && y.paidOutAt
                     ? t("Received on {date}", { date: moment(y.paidOutAt) })
                     : now
-                      ? t("Receives when everyone has paid")
+                      ? t("Receives when the round closes")
                       : t("Due {date}", { date: dayShort(y.dueOn) })}
                 </span>
               </span>
-              <span className="num font-medium text-[15px]">{naira(pot)}</span>
+              <span className="num text-right font-medium text-[15px]">
+                {naira(past && y.netMinor !== null ? y.netMinor : pot)}
+                {past && y.holdbackMinor > 0 && (
+                  <span className="block font-normal text-[12.5px] text-muted">
+                    {t("{held} held back", { held: naira(y.holdbackMinor) })}
+                  </span>
+                )}
+              </span>
             </li>
           );
         })}
@@ -884,6 +1042,9 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
             [t("Members"), String(d.members.length)],
             [t("Owner"), c.ownerName],
             [t("Reminders"), t("3 days and 1 day before")],
+            [t("Days of grace"), String(c.graceDays)],
+            [t("Held back from early pots"), c.holdbackPct ? `${c.holdbackPct}%` : t("Nothing")],
+            [t("How the money moves"), c.moneyMode === "cash" ? t("Cash, with a collector") : t("Through Ajo")],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 py-3 text-[14px]">
               <dt className="text-muted">{k}</dt>
@@ -918,6 +1079,11 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
             { name: c.ownerName },
           )}
         </p>
+        {!c.isOwner && (
+          <LinkButton to={`/circles/${id}/messages`} kind="line" size="s" className="mt-3">
+            {t("Message the owner")}
+          </LinkButton>
+        )}
       </Card>
     </div>
   );
@@ -931,6 +1097,7 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
   const [order, setOrder] = useState(d.members);
   const [invite, setInvite] = useState<CreatedInviteDto | null>(null);
   const [copied, setCopied] = useState(false);
+  const [share, setShare] = useState(false);
   const f = useSubmit();
   useEffect(() => setOrder(d.members), [d.members]);
   const places = c.maxMembers - d.members.length;
@@ -1038,50 +1205,89 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
             </Card>
           )}
         </div>
-        <Card>
-          <CardHead
-            title={t("Payout order")}
-            sub={
-              c.isOwner
-                ? t("Set it now. It's fixed when the circle starts.")
-                : t("The owner sets this. It's fixed when the circle starts.")
-            }
-          />
-          <ol className="divide-y divide-line">
-            {order.map((m, i) => (
-              <li key={m.userId} className="flex min-h-14 items-center gap-3 py-2">
-                <span className="num w-5 text-[13px] text-muted">{i + 1}</span>
-                <Avatar name={m.name} />
-                <span className="min-w-0 flex-1 truncate text-[15px]">
-                  {m.name}
-                  {m.isMe && <span className="text-muted"> ({t("you")})</span>}
-                </span>
-                {c.isOwner && (
-                  <>
-                    <button
-                      type="button"
-                      aria-label={t("Move {name} up", { name: m.name })}
-                      disabled={i === 0 || f.busy}
-                      onClick={() => move(i, -1)}
-                      className="grid size-10 place-items-center hover:bg-sunk disabled:opacity-25"
-                    >
-                      <Icon name="up" size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t("Move {name} down", { name: m.name })}
-                      disabled={i === order.length - 1 || f.busy}
-                      onClick={() => move(i, 1)}
-                      className="grid size-10 place-items-center hover:bg-sunk disabled:opacity-25"
-                    >
-                      <Icon name="dn" size={16} />
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ol>
-        </Card>
+        <div className="grid gap-5">
+          <Card>
+            <CardHead
+              title={t("Payout order")}
+              sub={
+                c.isOwner
+                  ? t("Set it now. It's fixed when the circle starts.")
+                  : t("The owner sets this. It's fixed when the circle starts.")
+              }
+            />
+            <ol className="divide-y divide-line">
+              {order.map((m, i) => (
+                <li key={m.userId} className="flex min-h-14 items-center gap-3 py-2">
+                  <span className="num w-5 text-[13px] text-muted">{i + 1}</span>
+                  <Avatar name={m.name} />
+                  <span className="min-w-0 flex-1 truncate text-[15px]">
+                    {m.name}
+                    {m.isMe && <span className="text-muted"> ({t("you")})</span>}
+                  </span>
+                  {c.isOwner && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={t("Move {name} up", { name: m.name })}
+                        disabled={i === 0 || f.busy}
+                        onClick={() => move(i, -1)}
+                        className="grid size-10 place-items-center hover:bg-sunk disabled:opacity-25"
+                      >
+                        <Icon name="up" size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t("Move {name} down", { name: m.name })}
+                        disabled={i === order.length - 1 || f.busy}
+                        onClick={() => move(i, 1)}
+                        className="grid size-10 place-items-center hover:bg-sunk disabled:opacity-25"
+                      >
+                        <Icon name="dn" size={16} />
+                      </button>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {c.canManage && (
+              <div className="border-line border-t py-3">
+                <Button
+                  kind="line"
+                  size="s"
+                  disabled={f.busy}
+                  onClick={() =>
+                    void f.run(async () => {
+                      await api.post(`/circles/${c.id}/order/by-record`);
+                      await reload();
+                    })
+                  }
+                >
+                  {t("Order by payment record")}
+                </Button>
+                <p className="mt-1 text-[13px] text-muted">
+                  {t(
+                    "Good records collect first. Only people who agree are counted, and only the order shows, never a record.",
+                  )}
+                </p>
+              </div>
+            )}
+          </Card>
+          <Card className="py-4">
+            <label className="flex min-h-11 items-start gap-3 text-[14px]">
+              <input
+                type="checkbox"
+                checked={share}
+                onChange={(e) => {
+                  const on = e.target.checked;
+                  setShare(on);
+                  void f.run(() => api.put(`/circles/${c.id}/share-record`, { on }));
+                }}
+                className="mt-0.5 size-5 accent-[#c9320f]"
+              />
+              <span>{t("Let this circle's order use my payment record")}</span>
+            </label>
+          </Card>
+        </div>
       </div>
     </Page>
   );
@@ -1243,6 +1449,9 @@ function InviteBody({ i }: { i: InviteDto }) {
           [t("You pay"), `${naira(i.contributionMinor)} / ${per}`],
           [t("You receive"), t("{amount}, once", { amount: naira(i.contributionMinor * i.maxMembers) })],
           [t("First payment"), dayLong(i.startsOn)],
+          [t("Days of grace"), String(i.graceDays)],
+          [t("Held back from early pots"), i.holdbackPct ? `${i.holdbackPct}%` : t("Nothing")],
+          [t("How the money moves"), i.moneyMode === "cash" ? t("Cash, with a collector") : t("Through Ajo")],
         ].map(([k, v]) => (
           <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2.5">
             <dt className="text-muted">{k}</dt>

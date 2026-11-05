@@ -1,14 +1,32 @@
 import { type ReactNode, useSyncExternalStore } from "react";
 import { PIDGIN } from "./pidgin";
 
-// English or Pidgin, one tap. Saved in this browser, and on the account once signed in.
-export type Lang = "en" | "pg";
+// One tap between English, Pidgin, Yoruba, Igbo and Hausa. Saved in this browser, and on the account once signed in.
+// The three bigger dictionaries load only for the people who choose them.
+export type Lang = "en" | "pg" | "yo" | "ig" | "ha";
+const LANGS: Lang[] = ["en", "pg", "yo", "ig", "ha"];
+const HTML_LANG: Record<Lang, string> = { en: "en", pg: "pcm", yo: "yo", ig: "ig", ha: "ha" };
+const dictionaries: Partial<Record<Lang, Record<string, string>>> = { pg: PIDGIN };
+const LOAD: Partial<Record<Lang, () => Promise<Record<string, string>>>> = {
+  yo: () => import("./lang-yo").then((m) => m.YORUBA),
+  ig: () => import("./lang-ig").then((m) => m.IGBO),
+  ha: () => import("./lang-ha").then((m) => m.HAUSA),
+};
+const loadDictionary = (lang: Lang) => {
+  const load = LOAD[lang];
+  if (!load || dictionaries[lang]) return;
+  void load().then((d) => {
+    dictionaries[lang] = d;
+    for (const fn of listeners) fn();
+  });
+};
 const KEY = "ajo-lang";
 const listeners = new Set<() => void>();
 
 const read = (): Lang => {
   try {
-    return localStorage.getItem(KEY) === "pg" ? "pg" : "en";
+    const saved = localStorage.getItem(KEY) as Lang | null;
+    return saved && LANGS.includes(saved) ? saved : "en";
   } catch {
     return "en";
   }
@@ -28,18 +46,20 @@ export function setLanguage(lang: Lang) {
   } catch {
     // the choice just won't be remembered
   }
-  document.documentElement.lang = lang === "pg" ? "pcm" : "en";
+  document.documentElement.lang = HTML_LANG[lang];
+  loadDictionary(lang);
   for (const fn of listeners) fn();
 }
 
 type Vars = Record<string, string | number>;
+loadDictionary(read());
 const fill = (text: string, vars?: Vars) =>
   vars ? text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? "")) : text;
 
 /** t("{name} receives this cycle", { name }): the English text is the key, and the fallback. */
 export function useLang() {
   const lang = useSyncExternalStore(subscribe, read, () => "en" as Lang);
-  const t = (english: string, vars?: Vars) => fill(lang === "pg" ? (PIDGIN[english] ?? english) : english, vars);
+  const t = (english: string, vars?: Vars) => fill(dictionaries[lang]?.[english] ?? english, vars);
   return { lang, t };
 }
 
@@ -65,6 +85,7 @@ export function LangToggle({ light, onChange }: { light?: boolean; onChange?: (l
         setLanguage(l);
         onChange?.(l);
       }}
+      lang={HTML_LANG[l]}
       className={`min-h-9 px-2.5 font-semibold text-[13px] transition-colors [font-stretch:110%] ${
         lang === l
           ? light
@@ -82,10 +103,13 @@ export function LangToggle({ light, onChange }: { light?: boolean; onChange?: (l
     <div
       role="group"
       aria-label="Language"
-      className={`inline-flex border ${light ? "border-white/60" : "border-ink"}`}
+      className={`inline-flex flex-wrap border ${light ? "border-white/60" : "border-ink"}`}
     >
       {cell("en", "English")}
       {cell("pg", "Pidgin")}
+      {cell("yo", "Yorùbá")}
+      {cell("ig", "Igbo")}
+      {cell("ha", "Hausa")}
     </div>
   );
 }

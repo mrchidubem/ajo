@@ -74,11 +74,22 @@ export const api = {
   get: <T>(path: string) => call<T>("GET", path),
   post: <T>(path: string, body?: unknown, headers?: Record<string, string>) => call<T>("POST", path, body, headers),
   put: <T>(path: string, body?: unknown) => call<T>("PUT", path, body),
+  /** A picture, as a URL only this page can use. Null in the demo, and for anyone without one. */
+  async picture(path: string) {
+    if (isDemo) return null;
+    try {
+      const res = await send("GET", path);
+      return URL.createObjectURL(await res.blob());
+    } catch {
+      return null;
+    }
+  },
   /** A file from the API, saved in the browser. */
   async download(path: string, filename: string) {
     if (isDemo) {
       const { demoRequest } = await import("./demo");
-      return saveText(await demoRequest<string>("GET", path), filename);
+      // a demo receipt is plain text, and says so
+      return saveText(await demoRequest<string>("GET", path), filename.replace(/\.pdf$/, ".txt"));
     }
     const res = await send("GET", path);
     saveBlob(await res.blob(), filename);

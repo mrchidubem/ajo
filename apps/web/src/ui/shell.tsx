@@ -99,7 +99,10 @@ export function Shell({ children }: { children: ReactNode }) {
                 {t("Admin")}
               </NavLink>
             )}
-            <NavLink to="/settings" className="hidden max-w-[84px] truncate lg:max-w-[180px] font-medium hover:text-hot md:inline">
+            <NavLink
+              to="/settings"
+              className="hidden max-w-[84px] truncate lg:max-w-[180px] font-medium hover:text-hot md:inline"
+            >
               {me.name}
             </NavLink>
           </div>

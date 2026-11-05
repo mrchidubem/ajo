@@ -33,7 +33,7 @@ export class CashRepository {
   }
   async people(q: Q, circleId: string) {
     const r = await q.query(
-      `select u.id,u.name,u.email,u.notify,m.role from memberships m join users u on u.id=m.user_id where m.circle_id=$1`,
+      "select u.id,u.name,u.email,u.notify,m.role from memberships m join users u on u.id=m.user_id where m.circle_id=$1",
       [circleId],
     );
     return r.rows as { id: string; name: string; email: string; notify: Record<string, boolean>; role: string }[];
