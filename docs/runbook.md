@@ -4,6 +4,8 @@
 
 `/status` is public. `GET /metrics` with `Authorization: Bearer $METRICS_TOKEN` gives the numbers below. Without the token it is a 404.
 
+Every 5 minutes the worker checks the first five rows below, and emails `ADMIN_EMAILS` and reports to Sentry, at most once an hour per alert. If the worker itself is down nothing fires, so point an outside uptime check at `/health/ready` too.
+
 | Alert when | Metric | Means | First move |
 |---|---|---|---|
 | Above 0 for 15 minutes | `ajo_payouts_stuck` | A pot is in `paying` with no answer | The sweep asks Paystack before retrying. Check the provider's status |

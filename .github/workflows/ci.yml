@@ -54,6 +54,9 @@ jobs:
         run: node scripts/check-size.mjs
         working-directory: apps/web
       - run: npx playwright install --with-deps chrome
+      - name: Speed and accessibility floors
+        run: node scripts/check-lighthouse.mjs
+        working-directory: apps/web
       - run: npm run e2e
       - uses: actions/upload-artifact@v4
         if: failure()

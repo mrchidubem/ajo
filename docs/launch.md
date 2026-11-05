@@ -10,7 +10,7 @@ Ajo refuses to start with a live key, on purpose. This is what has to be true be
 | Licensed payments partner | Who legally holds the pool and the held-back money |
 | Native speakers: Yoruba, Igbo, Hausa, Pidgin | Read each dictionary in `apps/web/src/lib` top to bottom. They are first drafts and the app says so. Remove the `DRAFT` note in `lang.tsx` when done. Emails are English only so far |
 | Independent security tester | A penetration test, on a staging copy, before any real money |
-| Photographer | Own photos with signed consent. The landing page uses a licensed market photo (`design/CREDITS.md`) whose location is unknown, so it must never be described as Nigeria |
+| Photographer | Own photos with signed consent. The landing page uses a CC BY market photo (`design/CREDITS.md`) with its credit in the footer. That license covers the photographer, not the people pictured, so **replace it before promoting the site**. Its location is unknown, so it must never be described as Nigeria |
 
 ## Accounts
 
@@ -21,7 +21,7 @@ Ajo refuses to start with a live key, on purpose. This is what has to be true be
 | Neon or other Postgres | `DATABASE_URL` | The restore drill has only run on a local file copy, because the local Postgres ships no `pg_dump` |
 | Email (Resend) | `RESEND_API_KEY` | |
 | Termii, for SMS and WhatsApp | `TERMII_API_KEY` | Never sent a real text. WhatsApp may also need approved message templates |
-| Node host and domain | | Nothing is deployed. The name Ajo and its domain are still to be decided |
+| Node host and domain | | Only the demo is deployed, at ajo.josephokafor.workers.dev. The API isn't. The name Ajo and its domain are still to be decided |
 | Sentry | `SENTRY_DSN` | |
 
 ## Before the first real naira

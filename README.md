@@ -58,15 +58,18 @@ npx tsx scripts/restore-drill.ts         # restores a copy, and proves the money
 REDIS_URL=... npx tsx scripts/redis-proof.ts   # real Redis and BullMQ
 
 cd apps/web && npm run build && node scripts/check-size.mjs   # size budget for cheap phones
+node scripts/check-lighthouse.mjs                              # speed and accessibility floors, as a phone on a slow network
 ```
 
 ## Deploying
 
 | Part | Where | Notes |
 |---|---|---|
-| Web | Cloudflare Pages | `apps/web/dist`, with `public/_headers` for the CSP. Set `VITE_API_URL` and replace `%API_URL%` |
+| Web | Cloudflare Workers static assets (`apps/web/wrangler.jsonc`) | `npm run build`, then `wrangler deploy`. Set `VITE_API_URL`, which fills `%API_URL%` in the CSP |
 | API and workers | Any Node host, from the `Dockerfile` | Two processes from one image: `node apps/api/dist/server.js` and `node apps/api/dist/jobs.js` |
 | Database | PostgreSQL, such as Neon | Run `npm run migrate -w @ajo/api` first |
 | Queue and codes | Redis 6.2 or newer | |
+
+**The public demo** is the same site with no API behind it: `npm run build:demo -w @ajo/web`, then `wrangler deploy` from `apps/web`. Everything outside `/demo` says real accounts aren't open yet, and search engines are told to stay away. Live at https://ajo.josephokafor.workers.dev.
 
 The API and workers hold open connections to Postgres and Redis, so they run on a Node host, not Cloudflare Workers. Cloudflare sits in front as CDN and WAF. The variables are in `apps/api/.env.example`. Steps and alerts are in [docs/runbook.md](docs/runbook.md).
