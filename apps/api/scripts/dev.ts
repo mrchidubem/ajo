@@ -86,6 +86,8 @@ class InlineQueue implements JobQueue {
   async ping() {}
 }
 
+// with WORKERS=1 this file only provides Postgres, the checkout and the mailbox, and `wrangler dev` is the API
+const WORKERS = process.env.WORKERS === "1";
 const paystack = new Paystack(SECRET, cfg.PAYSTACK_BASE_URL);
 const k = buildContainer(cfg, {
   db,
@@ -107,8 +109,10 @@ const k = buildContainer(cfg, {
   report: (e) => console.error(e),
 });
 late.k = k;
-setInterval(() => void k.notifications.publishOutbox().catch(() => {}), 1500);
-serve({ fetch: createApp(k).fetch, port: API_PORT });
+if (!WORKERS) {
+  setInterval(() => void k.notifications.publishOutbox().catch(() => {}), 1500);
+  serve({ fetch: createApp(k).fetch, port: API_PORT });
+}
 
 // ---- Paystack's HTTP contract, as far as Ajo uses it ----
 type Tx = {
@@ -137,7 +141,7 @@ const signedWebhook = async (event: string, data: object) => {
 };
 const ps = new Hono();
 ps.use("*", async (c, next) => {
-  const open = c.req.path.startsWith("/checkout") || c.req.path.startsWith("/dev");
+  const open = c.req.path.startsWith("/checkout") || c.req.path.startsWith("/dev") || c.req.path === "/emails";
   if (!open && c.req.header("authorization") !== `Bearer ${SECRET}`)
     return c.json({ status: false, message: "Invalid key" }, 401);
   await next();
@@ -259,8 +263,13 @@ ps.post("/checkout/:ref", async (c) => {
     amount: t.amount,
     currency: "NGN",
   });
-  if (outcome !== "success") await k.contributions.confirmCharge(t.reference).catch(() => {});
   return c.redirect(t.callback);
+});
+/** Resend's address, as far as a Worker needs it: the mail lands in the same mailbox the tests read. */
+ps.post("/emails", async (c) => {
+  const m = await c.req.json();
+  emails.push({ ...m, idempotencyKey: c.req.header("idempotency-key") ?? "" });
+  return c.json({ id: randomUUID() });
 });
 /** For the browser tests: a text's code. */
 ps.get("/dev/texts", (c) => c.json(texts.filter((m) => m.to === c.req.query("to"))));

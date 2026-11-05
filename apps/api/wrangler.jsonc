@@ -1,0 +1,39 @@
+{
+  // The whole of Ajo on Cloudflare: the website and the API, one address, one deploy.
+  // Before the first deploy: `wrangler hyperdrive create ajo --connection-string=...`, paste its id below,
+  // `wrangler queues create ajo-jobs`, set the secrets (see docs/runbook.md), and run the migrations.
+  "name": "ajo",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // native or Node-only packages, swapped for ones that run here. Nothing else in the app changes.
+  "alias": {
+    "@node-rs/argon2": "./src/kernel/argon2-js.ts",
+    "pino": "./src/kernel/pino-worker.ts"
+  },
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/health/*", "/metrics", "/openapi.json", "/docs"]
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000000000000000000000000000",
+      "localConnectionString": "postgres://ajo:ajo@localhost:54329/ajo"
+    }
+  ],
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "ajo-jobs" }],
+    "consumers": [{ "queue": "ajo-jobs", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 5 }]
+  },
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    "CLIENT_IP_HEADER": "cf-connecting-ip",
+    "PAYOUT_PROVIDER": "simulated",
+    "EMAIL_PROVIDER": "resend",
+    "BREACH_CHECK": "on"
+  }
+}

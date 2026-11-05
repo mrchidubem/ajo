@@ -9,3 +9,5 @@ e2e/shots
 shots
 apps/api/.pgdata*
 apps/.bite-api
+.dev.vars
+.wrangler

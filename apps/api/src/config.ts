@@ -17,6 +17,7 @@ const schema = z
     PAYOUT_PROVIDER: z.enum(["paystack", "simulated"]).default("simulated"),
     EMAIL_PROVIDER: z.enum(["log", "resend"]).default("log"),
     RESEND_API_KEY: z.string().optional(),
+    RESEND_BASE_URL: z.string().url().default("https://api.resend.com"),
     EMAIL_FROM: z.string().default("Ajo <no-reply@example.com>"),
     // the header holding the real client IP behind the platform's proxy, e.g. fly-client-ip
     CLIENT_IP_HEADER: z.string().optional(),

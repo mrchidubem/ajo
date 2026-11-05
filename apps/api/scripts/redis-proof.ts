@@ -4,7 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
-import { BullJobQueue, RedisKeyValue } from "../src/kernel/adapters.js";
+import { BullJobQueue, RedisKeyValue } from "../src/kernel/adapters-node.js";
 
 const url = process.env.REDIS_URL;
 if (!url) {

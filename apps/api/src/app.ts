@@ -154,9 +154,13 @@ export function createApp(k: Container) {
   const guards = buildGuards(k.auth, k.cfg);
   for (const table of tables) table.mount(app, guards);
 
-  const doc = openApi(tables);
-  app.get("/openapi.json", (c) => c.json(doc));
-  app.get("/docs", (c) => c.html(docsPage(doc)));
+  let built: ReturnType<typeof openApi> | undefined;
+  const doc = () => {
+    built ??= openApi(tables);
+    return built;
+  };
+  app.get("/openapi.json", (c) => c.json(doc()));
+  app.get("/docs", (c) => c.html(docsPage(doc())));
 
   app.notFound((c) => answer(c, "NOT_FOUND"));
   app.onError((e, c) => {

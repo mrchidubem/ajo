@@ -11,7 +11,7 @@ export type Db = pg.Pool;
 /** Anything that can run a query: the pool, or a transaction's client. Repositories take this. */
 export type Q = Pick<pg.PoolClient, "query">;
 
-export const createPool = (url: string): Db => new pg.Pool({ connectionString: url, max: 10 });
+export const createPool = (url: string, max = 10): Db => new pg.Pool({ connectionString: url, max });
 
 export async function tx<T>(db: Db, fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
   const c = await db.connect();

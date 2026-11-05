@@ -42,3 +42,18 @@ export const SCHEDULES: { name: string; queue: QueueName; id: string; every?: nu
   { name: "daily-payouts", queue: "payouts", id: "scan", pattern: "0 9 * * *" },
   { name: "nightly-reconcile", queue: "maintenance", id: "reconcile", pattern: "0 2 * * *" },
 ];
+
+/**
+ * For the Workers door, which wakes once a minute: is this schedule due at this minute?
+ * Lagos has no daylight saving, so it is always UTC+1.
+ */
+export function dueNow(s: (typeof SCHEDULES)[number], at: Date) {
+  const minutes = Math.floor(at.getTime() / 60_000);
+  if (s.every) return minutes % Math.max(1, Math.round(s.every / 60_000)) === 0;
+  const [minute, hour] = (s.pattern ?? "").split(" ");
+  const lagos = new Date(at.getTime() + 3_600_000);
+  return (
+    (minute === "*" || Number(minute) === lagos.getUTCMinutes()) &&
+    (hour === "*" || Number(hour) === lagos.getUTCHours())
+  );
+}

@@ -45,7 +45,8 @@ for (const file of walk(src)) {
     say("read the environment through config.ts only");
   if (!rel.startsWith("kernel/adapters") && !rel.startsWith("edges") && /fetch\(\s*["`]?https?:/.test(code))
     say("call the outside world from an adapter only");
-  if (/console\.log/.test(code)) say("use the logger, not console.log");
+  // the Workers logger is the one place that writes to the console
+  if (rel !== "kernel/pino-worker.ts" && /console\.log/.test(code)) say("use the logger, not console.log");
 }
 
 // health's readiness check is allowed one `select 1`

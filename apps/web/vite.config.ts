@@ -40,8 +40,8 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
-    server: { port: 5173, strictPort: true, proxy: { "/api": "http://localhost:8787" } },
-    preview: { port: 5173, strictPort: true, proxy: { "/api": "http://localhost:8787" } },
+    server: { port: 5173, strictPort: true, proxy: { "/api": "http://127.0.0.1:8787" } },
+    preview: { port: 5173, strictPort: true, proxy: { "/api": "http://127.0.0.1:8787" } },
     build: { sourcemap: !demoOnly },
   };
 });

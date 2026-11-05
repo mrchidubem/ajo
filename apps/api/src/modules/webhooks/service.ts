@@ -58,6 +58,10 @@ export class WebhookService {
       const code = String(data.customer_code ?? "");
       if (code) await this.account.onIdentityResult(code, row.type === "customeridentification.success");
     }
+    // Paystack is asked, as always: the event alone never changes a payment
+    if (row.type === "charge.failed" && reference && !reference.startsWith("card_")) {
+      await this.contributions.confirmCharge(reference);
+    }
     if (row.type === "transfer.success" && reference) {
       await this.payouts.onTransferSuccess(reference, data.transfer_code ? String(data.transfer_code) : null);
     }
