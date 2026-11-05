@@ -20,7 +20,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000",
+      "id": "56fb2ae27b1240f9a87b7ad94191f81c",
       "localConnectionString": "postgres://ajo:ajo@localhost:54329/ajo"
     }
   ],

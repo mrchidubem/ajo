@@ -13,3 +13,5 @@ apps/.bite-api
 .wrangler
 dist-e2e
 test-results-*
+.env.live
+apps/api/.env.live
