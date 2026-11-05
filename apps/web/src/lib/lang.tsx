@@ -74,7 +74,11 @@ const fill = (text: string, vars?: Vars) =>
 
 /** t("{name} receives this cycle", { name }): the English text is the key, and the fallback. */
 export function useLang() {
-  const snapshot = useSyncExternalStore(subscribe, () => `${read()}|${loaded}`, () => "en|0");
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    () => `${read()}|${loaded}`,
+    () => "en|0",
+  );
   const lang = snapshot.split("|")[0] as Lang;
   const t = (english: string, vars?: Vars) => fill(dictionaries[lang]?.[english] ?? english, vars);
   return { lang, t };

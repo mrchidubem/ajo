@@ -48,7 +48,8 @@ export default defineConfig({
     // the real built site, for the one thing a dev server can't do: work offline
     // its own folder: the Worker watches dist, and rewriting it there restarts the Worker mid-request
     {
-      command: "npm run build -w @ajo/web -- --outDir dist-e2e && npm run preview -w @ajo/web -- --outDir dist-e2e --port 5174 --strictPort",
+      command:
+        "npm run build -w @ajo/web -- --outDir dist-e2e && npm run preview -w @ajo/web -- --outDir dist-e2e --port 5174 --strictPort",
       url: "http://localhost:5174",
       reuseExistingServer: false,
       timeout: 300_000,
