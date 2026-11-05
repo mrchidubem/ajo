@@ -6,7 +6,7 @@ import { type Db, tx } from "../../kernel/db.js";
 import { AppError, ProviderError } from "../../kernel/errors.js";
 import type { SessionUser } from "../../kernel/http.js";
 import { hashPassword, verifyPassword } from "../../kernel/passwords.js";
-import type { BreachedPasswords, PayoutProvider } from "../../kernel/ports.js";
+import type { BreachedPasswords, PayoutProvider, TextSender } from "../../kernel/ports.js";
 import type { SessionRepository } from "../auth/repository.js";
 import type { AuthService } from "../auth/service.js";
 import type { NotificationService } from "../notifications/service.js";
@@ -25,6 +25,8 @@ export class UserService {
     private readonly payouts: PayoutProvider,
     private readonly breached: BreachedPasswords,
     private readonly sealer: Sealer,
+    private readonly texts: TextSender,
+    private readonly featuresOff: string[],
   ) {}
 
   me(u: SessionUser, sessionToken: string): MeDto {
@@ -46,6 +48,12 @@ export class UserService {
             }
           : null,
         card: u.card_label,
+        hasPhoto: u.has_photo,
+        phone: u.phone,
+        textChannel: u.text_channel,
+        textsAvailable: this.texts.available,
+        identity: u.identity_status,
+        featuresOff: this.featuresOff,
       },
       csrfToken: this.auth.csrfFor(sessionToken),
     };
@@ -142,7 +150,9 @@ export class UserService {
   async savePayoutAccount(u: SessionUser, bankCode: string, accountNumber: string) {
     const { accountName } = await this.resolveAccount(bankCode, accountNumber);
     const recipientCode = await this.payouts.createRecipient({ name: accountName, accountNumber, bankCode });
+    // a new account has to be checked again before a pot can go to it
     await tx(this.db, async (q) => {
+      await this.users.resetIdentity(q, u.id);
       await this.users.setPayoutAccount(q, u.id, {
         bankCode,
         accountEnc: this.sealer.seal(accountNumber),

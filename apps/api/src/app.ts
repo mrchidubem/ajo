@@ -7,18 +7,25 @@ import { ZodError } from "zod";
 import type { Container } from "./container.js";
 import { AppError, type ErrorCode, ProviderError, problem, statusOf } from "./kernel/errors.js";
 import { type AppEnv, type Ctx, docsPage, openApi, zodFields } from "./kernel/http.js";
+import { accountRoutes } from "./modules/account/routes.js";
 import { adminRoutes } from "./modules/admin/routes.js";
 import { buildGuards, clientIp } from "./modules/auth/guards.js";
 import { authRoutes } from "./modules/auth/routes.js";
+import { cashRoutes } from "./modules/cash/routes.js";
 import { circleRoutes } from "./modules/circles/routes.js";
 import { contributionRoutes } from "./modules/contributions/routes.js";
+import { disputeRoutes } from "./modules/disputes/routes.js";
 import { healthRoutes } from "./modules/health/routes.js";
 import { meRoutes } from "./modules/me/routes.js";
 import { supportRoutes } from "./modules/support/routes.js";
+import { trustRoutes } from "./modules/trust/routes.js";
+import { turnRoutes } from "./modules/turns/routes.js";
 import { userRoutes } from "./modules/users/routes.js";
 import { webhookRoutes } from "./modules/webhooks/routes.js";
 
 const BODY_LIMIT = 64 * 1024;
+/** Only a dispute carries a picture of the payment. */
+const DISPUTE_BODY_LIMIT = 512 * 1024;
 const GENERAL_LIMIT_PER_MINUTE = 600;
 
 function answer(
@@ -79,14 +86,13 @@ export function createApp(k: Container) {
       maxAge: 600,
     }),
   );
-  app.use(
-    "*",
-    bodyLimit({
-      maxSize: BODY_LIMIT,
-      onError: () => {
-        throw new AppError("TOO_LARGE");
-      },
-    }),
+  const tooLarge = () => {
+    throw new AppError("TOO_LARGE");
+  };
+  const smallBody = bodyLimit({ maxSize: BODY_LIMIT, onError: tooLarge });
+  const disputeBody = bodyLimit({ maxSize: DISPUTE_BODY_LIMIT, onError: tooLarge });
+  app.use("*", (c, next) =>
+    (/^\/api\/v1\/cycles\/[^/]+\/disputes$/.test(c.req.path) ? disputeBody : smallBody)(c, next),
   );
   // a broad cap for every API route; webhooks are exempt because all of Paystack shares a few addresses.
   // Redis down must not take the app down here: the auth routes have their own limits, which fail closed.
@@ -112,6 +118,11 @@ export function createApp(k: Container) {
     meRoutes(k.me),
     supportRoutes(k.support, k.rate),
     adminRoutes(k.admin),
+    accountRoutes(k.account, k.rate),
+    trustRoutes(k.trust, k.rate, k.cfg),
+    turnRoutes(k.turns, k.rate),
+    disputeRoutes(k.disputes, k.rate),
+    cashRoutes(k.cash),
   ];
   const guards = buildGuards(k.auth, k.cfg);
   for (const table of tables) table.mount(app, guards);

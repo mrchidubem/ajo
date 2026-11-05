@@ -2,7 +2,7 @@ import type { SessionUser } from "../../kernel/http.js";
 import type { Q } from "../../kernel/db.js";
 
 export const SESSION_USER_COLUMNS =
-  "u.id,u.name,u.email,u.language,u.notify,u.bank_code,u.account_last4,u.account_name,u.recipient_code,u.card_label,u.totp_enabled_at";
+  "u.id,u.name,u.email,u.language,u.notify,u.bank_code,u.account_last4,u.account_name,u.recipient_code,u.card_label,u.totp_enabled_at,u.photo is not null as has_photo,u.phone,u.text_channel,u.identity_status";
 
 export class UserRepository {
   async credentialsByEmail(q: Q, email: string) {
@@ -54,6 +54,9 @@ export class UserRepository {
       "update users set bank_code=$2,account_enc=$3,account_last4=$4,account_name=$5,recipient_code=$6 where id=$1",
       [id, a.bankCode, a.accountEnc, a.last4, a.accountName, a.recipientCode],
     );
+  }
+  resetIdentity(q: Q, id: string) {
+    return q.query("update users set identity_status='none' where id=$1", [id]);
   }
   setCard(q: Q, id: string, authEnc: string, label: string) {
     return q.query("update users set card_auth_enc=$2,card_label=$3 where id=$1", [id, authEnc, label]);

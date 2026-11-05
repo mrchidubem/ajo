@@ -13,6 +13,9 @@ export type CircleRow = {
   starts_on: string;
   status: "forming" | "running" | "finished";
   created_at: string;
+  grace_days: number;
+  holdback_pct: number;
+  money_mode: "online" | "cash";
 };
 
 export class CircleRepository {
@@ -25,11 +28,25 @@ export class CircleRepository {
       frequency: string;
       maxMembers: number;
       startsOn: string;
+      graceDays: number;
+      holdbackPct: number;
+      moneyMode: "online" | "cash";
     },
   ) {
     const r = await q.query(
-      "insert into circles(owner_id,name,contribution_minor,frequency,max_members,starts_on) values ($1,$2,$3,$4,$5,$6) returning id",
-      [c.ownerId, c.name, c.contributionMinor, c.frequency, c.maxMembers, c.startsOn],
+      `insert into circles(owner_id,name,contribution_minor,frequency,max_members,starts_on,grace_days,holdback_pct,money_mode)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
+      [
+        c.ownerId,
+        c.name,
+        c.contributionMinor,
+        c.frequency,
+        c.maxMembers,
+        c.startsOn,
+        c.graceDays,
+        c.moneyMode === "cash" ? 0 : c.holdbackPct,
+        c.moneyMode,
+      ],
     );
     return r.rows[0].id as string;
   }
@@ -44,7 +61,7 @@ export class CircleRepository {
   /** The current cycle is the earliest one not yet paid out. */
   async listForUser(q: Q, userId: string) {
     const r = await q.query(
-      `select c.id,c.name,c.contribution_minor,c.frequency,c.max_members,c.status,c.starts_on,c.owner_id,m.autopay,
+      `select c.id,c.name,c.contribution_minor,c.frequency,c.max_members,c.status,c.starts_on,c.owner_id,c.money_mode,m.autopay,
               (select count(*) from memberships x where x.circle_id=c.id)::int as members,
               y.id as cycle_id,y.number,y.due_on,y.status as cycle_status,y.recipient_id,u.name as recipient_name,
               (select count(*) from contributions p where p.cycle_id=y.id and p.status='paid')::int as paid_count,
@@ -61,12 +78,12 @@ export class CircleRepository {
   /** Membership is inside the query: no row means 404, and never confirms the circle exists. */
   async findForMember(q: Q, circleId: string, userId: string, lock = false) {
     const r = await q.query(
-      `select c.*,m.autopay,o.name as owner_name from circles c
+      `select c.*,m.autopay,m.role,o.name as owner_name from circles c
        join memberships m on m.circle_id=c.id and m.user_id=$2 join users o on o.id=c.owner_id
        where c.id=$1 ${lock ? "for update of c" : ""}`,
       [circleId, userId],
     );
-    return r.rows[0] as (CircleRow & { autopay: boolean; owner_name: string }) | undefined;
+    return r.rows[0] as (CircleRow & { autopay: boolean; role: "member" | "co_owner"; owner_name: string }) | undefined;
   }
   async lockById(q: Q, circleId: string) {
     const r = await q.query("select * from circles where id=$1 for update", [circleId]);
@@ -99,7 +116,7 @@ export class CircleRepository {
 
   async members(q: Q, circleId: string, cycleId: string | null, today: string) {
     const r = await q.query(
-      `select u.id,u.name,m.payout_position,s.status,s.paid_at,
+      `select u.id,u.name,m.payout_position,m.role,u.photo is not null as has_photo,s.status,s.paid_at,
               (select count(*) from contributions p join cycles y on y.id=p.cycle_id
                 where y.circle_id=m.circle_id and p.user_id=u.id and p.status='paid' and ${ON_TIME})::int as on_time,
               (select count(*) from cycles y where y.circle_id=m.circle_id and (y.due_on<=$3::date or exists
@@ -115,7 +132,7 @@ export class CircleRepository {
   }
   async cycles(q: Q, circleId: string) {
     const r = await q.query(
-      `select y.id,y.number,y.due_on,y.status,y.recipient_id,y.paid_out_at,u.name as recipient_name
+      `select y.id,y.number,y.due_on,y.status,y.recipient_id,y.paid_out_at,y.net_minor,y.holdback_minor,y.deducted_minor,y.payout_attempt,u.name as recipient_name
        from cycles y join users u on u.id=y.recipient_id where y.circle_id=$1 order by y.number`,
       [circleId],
     );
@@ -153,6 +170,25 @@ export class CircleRepository {
       "update memberships set payout_position=payout_position-1 where circle_id=$1 and payout_position>$2",
       [circleId, r.rows[0].payout_position],
     );
+  }
+  /** Turns after the current one, in order. */
+  async futureTurns(q: Q, circleId: string, currentNumber: number) {
+    const r = await q.query(
+      "select id,number,recipient_id from cycles where circle_id=$1 and number>$2 order by number for update",
+      [circleId, currentNumber],
+    );
+    return r.rows as { id: string; number: number; recipient_id: string }[];
+  }
+  /** Same dates, new people. The position rule is checked at commit, so a shuffle in between is fine. */
+  async applyFutureOrder(q: Q, circleId: string, turns: { id: string; number: number }[], order: string[]) {
+    for (const [i, turn] of turns.entries()) {
+      await q.query("update cycles set recipient_id=$2 where id=$1", [turn.id, order[i]]);
+      await q.query("update memberships set payout_position=$3 where circle_id=$1 and user_id=$2", [
+        circleId,
+        order[i],
+        turn.number,
+      ]);
+    }
   }
   setAutopay(q: Q, circleId: string, userId: string, on: boolean) {
     return q.query("update memberships set autopay=$3 where circle_id=$1 and user_id=$2", [circleId, userId, on]);

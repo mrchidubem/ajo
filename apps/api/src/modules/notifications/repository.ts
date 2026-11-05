@@ -10,6 +10,14 @@ export class NotificationRepository {
     );
   }
 
+  /** A text goes the same way as an email: in the transaction, once, by its key. */
+  writeText(q: Q, type: string, dedupeKey: string, to: string, channel: string, text: string) {
+    return q.query(
+      "insert into outbox(type,dedupe_key,payload) values ($1,$2,$3) on conflict (dedupe_key) do nothing",
+      [type, dedupeKey, JSON.stringify({ to, channel, text })],
+    );
+  }
+
   async lockUnpublished(q: Q, limit = 100) {
     const r = await q.query(
       "select id from outbox where published_at is null order by created_at limit $1 for update skip locked",
@@ -23,7 +31,7 @@ export class NotificationRepository {
 
   async message(q: Q, id: string) {
     const r = await q.query("select id,payload from outbox where id=$1", [id]);
-    return r.rows[0] as { id: string; payload: Mail & { to: string } } | undefined;
+    return r.rows[0] as { id: string; payload: Mail & { to: string; channel?: "sms" | "whatsapp" } } | undefined;
   }
   /** One row per message. Returns false if it has already been sent. */
   async beginDelivery(q: Q, outboxId: string) {
@@ -40,7 +48,7 @@ export class NotificationRepository {
 
   async dueReminders(q: Q, today: string) {
     const r = await q.query(
-      `select y.id as cycle_id,y.circle_id,y.number,y.due_on,c.name,c.contribution_minor,u.id as user_id,u.email,u.notify,
+      `select y.id as cycle_id,y.circle_id,y.number,y.due_on,c.name,c.contribution_minor,u.id as user_id,u.email,u.notify,u.phone,u.text_channel,
               ($1::date+3)=y.due_on as three
        from cycles y join circles c on c.id=y.circle_id join memberships m on m.circle_id=c.id join users u on u.id=m.user_id
        where y.status='open' and y.due_on in ($1::date+3,$1::date+1)

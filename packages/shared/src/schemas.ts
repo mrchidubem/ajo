@@ -25,12 +25,16 @@ export const TwoStepChallenge = z.object({
 export const Forgot = z.object({ email });
 export const Reset = z.object({ token: z.string().min(20).max(200), password });
 
-export const UpdateProfile = z.object({ name: personName.optional(), language: z.enum(["en", "pg"]).optional() });
+export const UpdateProfile = z.object({
+  name: personName.optional(),
+  language: z.enum(["en", "pg", "yo", "ig", "ha"]).optional(),
+});
 export const NotifyPrefs = z.object({
   reminders: z.boolean(),
   receipts: z.boolean(),
   payouts: z.boolean(),
   joins: z.boolean(),
+  messages: z.boolean().optional(),
 });
 export const ChangePassword = z.object({
   current: z.string().min(1, "Enter your current password").max(256),
@@ -66,10 +70,20 @@ export const CreateCircle = z.object({
     .min(2, "A circle needs at least 2 members")
     .max(50, "A circle can have up to 50 members"),
   startsOn: dayString,
+  graceDays: z.number().int().min(0).max(14).default(3),
+  holdbackPct: z
+    .number()
+    .int()
+    .refine((n) => [0, 10, 20, 30].includes(n), "Choose 0, 10, 20 or 30")
+    .default(20),
+  moneyMode: z.enum(["online", "cash"]).default("online"),
 });
 export const PayoutOrder = z.object({ userIds: z.array(z.string().uuid()).min(2).max(50) });
 export const Toggle = z.object({ on: z.boolean() });
-export const StartPayment = z.object({ autopay: z.boolean().optional() });
+export const StartPayment = z.object({
+  autopay: z.boolean().optional(),
+  method: z.enum(["any", "card", "bank_transfer", "ussd"]).optional(),
+});
 
 export const SupportReport = z.object({
   reference: z.string().trim().max(120).optional(),
@@ -89,3 +103,54 @@ export const BANKS = [
   ["057", "Zenith Bank"],
 ] as const;
 export const bankName = (code: string | null | undefined) => BANKS.find(([c]) => c === code)?.[1] ?? code ?? "";
+
+// ---------- Protection, turns, trust and member tools ----------
+
+export const NewPaymentMethod = z.object({ kind: z.enum(["card", "direct_debit"]) });
+export const ChangeEmailStart = z.object({ email, password: z.string().min(1, "Enter your password").max(256) });
+export const ChangeEmailConfirm = z.object({
+  ticketId: z.string().min(1).max(100),
+  oldCode: SixDigits.shape.code,
+  newCode: SixDigits.shape.code,
+});
+export const UploadPhoto = z.object({ base64: z.string().min(16).max(64_000) });
+export const SendMessage = z.object({
+  body: z.string().trim().min(1, "Write your message").max(1000, "Keep it under 1,000 characters"),
+  toUserId: z.string().uuid().optional(),
+});
+export const AskSwap = z.object({ toUserId: z.string().uuid(), reason: z.string().trim().max(300).optional() });
+export const Decide = z.object({ yes: z.boolean() });
+export const AskEmergency = z.object({ reason: z.string().trim().min(5, "Tell the circle why").max(300) });
+export const AskReplaceOwner = z.object({
+  newOwnerId: z.string().uuid(),
+  reason: z.string().trim().min(5, "Tell the circle why").max(300),
+});
+export const CoOwner = z.object({ userId: z.string().uuid(), on: z.boolean() });
+export const Handover = z.object({ userId: z.string().uuid() });
+export const FileDispute = z.object({
+  reference: z.string().trim().max(120).optional(),
+  message: z.string().trim().min(5, "Tell us what happened").max(2000),
+  proofBase64: z.string().max(400_000).optional(),
+});
+export const ResolveDispute = z.object({ found: z.boolean(), note: z.string().trim().max(500).optional() });
+export const RecordCash = z.object({ userId: z.string().uuid() });
+export const SaveGoal = z.object({
+  name: z.string().trim().min(1, "What is it for?").max(80),
+  targetMinor: z.number().int().positive("Enter an amount above 0").max(500_000_000_000),
+  byDate: dayString,
+});
+export const SavePhone = z.object({
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+234[789][01]\d{8}$/, "Use the +234 format, like +2348012345678"),
+  channel: z.enum(["sms", "whatsapp"]),
+});
+export const ConfirmPhone = z.object({ ticketId: z.string().min(1).max(100), code: SixDigits.shape.code });
+export const CheckIdentity = z.object({
+  bvn: z
+    .string()
+    .trim()
+    .regex(/^\d{11}$/, "Enter your 11-digit BVN"),
+});
+export const DeleteAccount = z.object({ password: z.string().min(1, "Enter your password").max(256) });

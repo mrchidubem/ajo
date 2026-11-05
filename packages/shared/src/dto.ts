@@ -1,7 +1,8 @@
 // What the API answers. The web app and the demo mode both compile against these.
 // Money is integer kobo. Dates are ISO strings; a due date is a plain YYYY-MM-DD.
 
-export type Language = "en" | "pg";
+export type Language = "en" | "pg" | "yo" | "ig" | "ha";
+export type MoneyMode = "online" | "cash";
 export type CircleStatus = "forming" | "running" | "finished";
 export type CycleStatus = "open" | "paying" | "paid_out";
 export type Frequency = "weekly" | "monthly";
@@ -24,6 +25,12 @@ export interface MeDto {
     notify: NotifyPrefsDto;
     payoutAccount: { bankCode: string; bankName: string; last4: string; accountName: string | null } | null;
     card: string | null;
+    hasPhoto: boolean;
+    phone: string | null;
+    textChannel: "off" | "sms" | "whatsapp";
+    textsAvailable: boolean;
+    identity: "none" | "pending" | "verified" | "failed";
+    featuresOff: string[];
   };
   csrfToken: string;
 }
@@ -55,6 +62,7 @@ export interface CircleSummaryDto {
   isOwner: boolean;
   iPaid: boolean;
   autopay: boolean;
+  moneyMode: MoneyMode;
   cycle: CycleSummaryDto | null;
 }
 export interface MemberDto {
@@ -68,6 +76,8 @@ export interface MemberDto {
   paidOnTime: number;
   paidTotal: number;
   receivedAt: string | null;
+  role: "member" | "co_owner";
+  hasPhoto: boolean;
 }
 export interface CycleDto {
   id: string;
@@ -77,10 +87,44 @@ export interface CycleDto {
   recipientId: string;
   recipientName: string;
   paidOutAt: string | null;
+  /** Set when the pot was claimed: what actually left, what waits behind, and what paid the receiver's debts. */
+  netMinor: number | null;
+  holdbackMinor: number;
+  deductedMinor: number;
 }
 export interface BooksDto {
   balanced: boolean;
   checkedAt: string;
+}
+export interface MissedDto {
+  id: string;
+  cycleId: string;
+  number: number;
+  userId: string;
+  name: string;
+  creditorName: string;
+  amountMinor: number;
+  coveredMinor: number;
+  owedMinor: number;
+  status: "open" | "settled";
+  how: string | null;
+  isMe: boolean;
+}
+export interface ComingToMeDto {
+  id: string;
+  amountMinor: number;
+  reason: "holdback_release" | "makeup";
+  status: "queued" | "sending" | "sent";
+  at: string;
+}
+export interface DebtDto {
+  circleId: string;
+  circle: string;
+  cycleId: string;
+  number: number;
+  amountMinor: number;
+  dueOn: string;
+  creditorName: string;
 }
 export interface CircleDetailDto {
   circle: {
@@ -93,10 +137,16 @@ export interface CircleDetailDto {
     startsOn: string;
     createdAt: string;
     isOwner: boolean;
+    ownerId: string;
+    canManage: boolean;
     ownerName: string;
     poolBalanceMinor: number;
     myAutopay: boolean;
+    graceDays: number;
+    holdbackPct: number;
+    moneyMode: MoneyMode;
   };
+  protection: { heldFromMeMinor: number; missed: MissedDto[]; comingToMe: ComingToMeDto[] };
   members: MemberDto[];
   cycles: CycleDto[];
   current: (CycleDto & { paidCount: number; memberCount: number; potMinor: number; myStatus: MemberPayStatus }) | null;
@@ -113,6 +163,9 @@ export interface InviteDto {
   ownerName: string;
   members: number;
   alreadyMember: boolean;
+  graceDays: number;
+  holdbackPct: number;
+  moneyMode: MoneyMode;
 }
 export interface StatementLineDto {
   at: string;
@@ -153,6 +206,7 @@ export interface OwedDto {
 }
 export interface HomeDto {
   owed: OwedDto[];
+  debts: DebtDto[];
   savedThisYearMinor: number;
   savedCircles: number;
   nextPot: { circleId: string; circle: string; amountMinor: number; date: string } | null;
@@ -219,11 +273,23 @@ export interface AuditRowDto {
   target: string;
   detail: Record<string, unknown> | null;
 }
+export interface AdminDisputeDto {
+  id: string;
+  circle: string;
+  number: number;
+  name: string;
+  reference: string | null;
+  message: string;
+  answerBy: string;
+  at: string;
+  hasProof: boolean;
+}
 export interface AdminOverviewDto {
   circles: number;
   members: number;
   poolsMinor: number;
   feesMinor: number;
+  ajoFeesMinor: number;
   overdue: {
     id: string;
     name: string;
@@ -264,4 +330,143 @@ export interface CreatedInviteDto {
   token: string;
   url: string;
   expiresAt: string;
+}
+
+export interface SwapDto {
+  id: string;
+  fromId: string;
+  fromName: string;
+  toId: string;
+  toName: string;
+  reason: string | null;
+  status: "asked" | "agreed" | "declined" | "cancelled" | "expired";
+  at: string;
+  forMe: boolean;
+  fromMe: boolean;
+}
+export interface VoteDto {
+  id: string;
+  kind: "emergency_turn" | "replace_owner";
+  subjectName: string;
+  askedByName: string;
+  reason: string;
+  status: "open" | "passed" | "failed" | "expired";
+  yes: number;
+  no: number;
+  eligible: number;
+  expiresAt: string;
+}
+export interface CircleTurnsDto {
+  swaps: SwapDto[];
+  votes: VoteDto[];
+  openVote: { id: string; myBallot: boolean | null; canVote: boolean } | null;
+  handover: { toId: string; toName: string; forMe: boolean } | null;
+  coOwnerIds: string[];
+  myRole: "owner" | "co_owner" | "member";
+  shareRecord: boolean;
+}
+
+export interface BookLineDto {
+  seq: number;
+  prevHash: string;
+  hash: string;
+  canon: string;
+}
+export interface BookDto {
+  genesis: string;
+  tip: string | null;
+  lines: BookLineDto[];
+}
+export interface SealRefDto {
+  seq: number;
+  hash: string;
+}
+export interface ReceiptDto {
+  kind: "paid" | "received";
+  amountMinor: number;
+  feeMinor: number;
+  heldBackMinor: number;
+  deductedMinor: number;
+  circle: string;
+  circleId: string;
+  number: number;
+  at: string;
+  reference: string;
+  name: string;
+  onTime: boolean;
+  verifyUrl: string;
+  seal: SealRefDto | null;
+}
+/** What a stranger holding the code sees: enough to tell it's genuine, and only initials. */
+export interface PublicReceiptDto {
+  kind: "paid" | "received";
+  amountMinor: number;
+  circle: string;
+  number: number;
+  at: string;
+  name: string;
+  seal: SealRefDto | null;
+}
+export interface RecordDto {
+  name: string;
+  since: string;
+  onTime: number;
+  late: number;
+  missed: number;
+  total: number;
+  owesNow: boolean;
+  circlesFinished: number;
+  potsReceived: number;
+  expiresAt: string | null;
+}
+export interface RecordShareDto {
+  id: string;
+  expiresAt: string;
+  createdAt: string;
+  views: number;
+}
+export interface DisputeDto {
+  id: string;
+  cycleId: string;
+  number: number;
+  name: string;
+  isMine: boolean;
+  reference: string | null;
+  message: string;
+  status: "open" | "found" | "not_found";
+  answerBy: string;
+  at: string;
+  hasProof: boolean;
+  events: { what: string; at: string }[];
+}
+export interface CashRecordDto {
+  id: string;
+  kind: "contribution" | "pot" | "makeup";
+  number: number;
+  userName: string;
+  recordedByName: string;
+  amountMinor: number;
+  status: "waiting" | "confirmed" | "denied";
+  at: string;
+  canAnswer: boolean;
+}
+export interface GoalDto {
+  id: string;
+  name: string;
+  targetMinor: number;
+  byDate: string;
+  expectedMinor: number;
+  pots: { circleId: string; circle: string; date: string; amountMinor: number }[];
+  monthsLeft: number;
+  weeksLeft: number;
+}
+export interface MessageDto {
+  id: string;
+  fromId: string;
+  fromName: string;
+  toId: string;
+  toName: string;
+  body: string;
+  at: string;
+  mine: boolean;
 }

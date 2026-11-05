@@ -20,9 +20,10 @@ export class AdminService {
   ) {}
 
   async overview(): Promise<AdminOverviewDto> {
-    const [totals, fees, overdue, review, tail, lastRun] = await Promise.all([
+    const [totals, fees, ajoFees, overdue, review, tail, lastRun] = await Promise.all([
       this.repo.totals(this.db),
       this.ledgerRepo.feesMinor(this.db),
+      this.ledgerRepo.ajoFeesMinor(this.db),
       this.repo.overdue(this.db, todayInLagos()),
       this.repo.reviewItems(this.db),
       this.repo.auditTail(this.db),
@@ -33,6 +34,7 @@ export class AdminService {
       members: totals.members,
       poolsMinor: totals.pools,
       feesMinor: fees,
+      ajoFeesMinor: ajoFees,
       overdue: overdue.map((o) => ({
         id: o.id,
         name: o.name,

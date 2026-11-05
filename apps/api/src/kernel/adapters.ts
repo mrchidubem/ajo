@@ -6,12 +6,14 @@ import type {
   BreachedPasswords,
   EmailMessage,
   EmailSender,
+  IdentityProvider,
   JobPayload,
   JobQueue,
   KeyValue,
   PaymentProvider,
   PayoutProvider,
   QueueName,
+  TextSender,
   VerifiedCharge,
 } from "./ports.js";
 
@@ -101,6 +103,7 @@ export class Paystack implements PaymentProvider, PayoutProvider {
       reference: p.reference,
       callback_url: p.callbackUrl,
       metadata: p.metadata,
+      ...(p.channels?.length ? { channels: p.channels } : {}),
     });
     return { authorizationUrl: d.authorization_url as string };
   }
@@ -155,6 +158,42 @@ export class Paystack implements PaymentProvider, PayoutProvider {
       if (rows.length < 200) break;
     }
     return refs;
+  }
+
+  async initializeMandate(p: { email: string; callbackUrl: string }) {
+    const d = await this.call("POST", "/customer/authorization/initialize", {
+      email: p.email,
+      channel: "direct_debit",
+      callback_url: p.callbackUrl,
+    });
+    return { reference: d.reference as string, redirectUrl: d.redirect_url as string };
+  }
+
+  async verifyMandate(reference: string) {
+    const d = await this.call("GET", `/customer/authorization/verify/${encodeURIComponent(reference)}`);
+    return {
+      active: d.active === true,
+      code: (d.authorization_code as string | undefined) ?? null,
+      label: `Direct debit, ${d.bank ?? "bank"} •••• ${d.last4 ?? "????"}`,
+    };
+  }
+
+  /** Paystack checks the BVN against the bank account, and answers by webhook. */
+  async verifyIdentity(p: Parameters<IdentityProvider["verify"]>[0]) {
+    const customerCode =
+      p.customerCode ??
+      ((await this.call("POST", "/customer", { email: p.email, first_name: p.firstName, last_name: p.lastName }))
+        .customer_code as string);
+    await this.call("POST", `/customer/${customerCode}/identification`, {
+      country: "NG",
+      type: "bank_account",
+      account_number: p.accountNumber,
+      bvn: p.bvn,
+      bank_code: p.bankCode,
+      first_name: p.firstName,
+      last_name: p.lastName,
+    });
+    return { status: "pending" as const, customerCode };
   }
 
   async resolveAccount(p: { accountNumber: string; bankCode: string }) {
@@ -271,5 +310,67 @@ export class PwnedPasswords implements BreachedPasswords {
 export class NoBreachCheck implements BreachedPasswords {
   async isBreached() {
     return false;
+  }
+}
+
+/** No SMS or WhatsApp account connected. The settings screen says so; nobody is told a text was sent. */
+export class NoTexts implements TextSender {
+  readonly available = false;
+  async send() {
+    throw new ProviderError("no text provider connected");
+  }
+}
+
+/** Termii carries both SMS and WhatsApp in Nigeria, through one endpoint. */
+export class TermiiTexts implements TextSender {
+  readonly available = true;
+  constructor(
+    private readonly key: string,
+    private readonly from: string,
+    private readonly base = "https://api.ng.termii.com",
+  ) {}
+  async send(m: { to: string; channel: "sms" | "whatsapp"; text: string; idempotencyKey: string }) {
+    let res: Response;
+    try {
+      res = await fetch(`${this.base}/api/sms/send`, {
+        method: "POST",
+        signal: AbortSignal.timeout(10_000),
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          api_key: this.key,
+          to: m.to.replace(/^\+/, ""),
+          from: this.from,
+          sms: m.text,
+          type: "plain",
+          channel: m.channel === "whatsapp" ? "whatsapp" : "dnd",
+        }),
+      });
+    } catch (e) {
+      throw new ProviderError(`text provider unreachable: ${(e as Error).message}`);
+    }
+    if (!res.ok) throw new ProviderError(`text provider answered ${res.status}`);
+  }
+}
+
+/** For a laptop: hands each text to a callback. */
+export class LogTexts implements TextSender {
+  readonly available = true;
+  constructor(private readonly write: (m: { to: string; channel: string; text: string }) => void) {}
+  async send(m: { to: string; channel: "sms" | "whatsapp"; text: string; idempotencyKey: string }) {
+    this.write(m);
+  }
+}
+
+export class PaystackIdentity implements IdentityProvider {
+  constructor(private readonly paystack: Paystack) {}
+  verify(p: Parameters<IdentityProvider["verify"]>[0]) {
+    return this.paystack.verifyIdentity(p);
+  }
+}
+
+/** Simulated payouts have no real recipient to check. Says yes, and moves nothing. */
+export class SimulatedIdentity implements IdentityProvider {
+  async verify() {
+    return { status: "verified" as const, customerCode: null };
   }
 }

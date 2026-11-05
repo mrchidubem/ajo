@@ -1,4 +1,4 @@
-import type { ActivityDto, HomeDto, OwedDto, PaymentsDto, UpcomingRowDto } from "@ajo/shared";
+import type { ActivityDto, DebtDto, HomeDto, OwedDto, PaymentsDto, UpcomingRowDto } from "@ajo/shared";
 import { todayInLagos } from "../../kernel/dates.js";
 import type { Db } from "../../kernel/db.js";
 import { naira } from "../../kernel/money.js";
@@ -31,8 +31,21 @@ export class MeService {
     }));
   }
 
+  private async debts(userId: string): Promise<DebtDto[]> {
+    return (await this.repo.debts(this.db, userId)).map((d) => ({
+      circleId: d.circle_id,
+      circle: d.name,
+      cycleId: d.cycle_id,
+      number: d.number,
+      amountMinor: d.owed_minor,
+      dueOn: d.due_on,
+      creditorName: d.creditor_name,
+    }));
+  }
+
   async home(userId: string): Promise<HomeDto> {
-    const [owed, year, next, received, circles] = await Promise.all([
+    const [debts, owed, year, next, received, circles] = await Promise.all([
+      this.debts(userId),
       this.owed(userId),
       this.repo.paidThisYear(this.db, userId, yearStart()),
       this.repo.nextPot(this.db, userId),
@@ -41,6 +54,7 @@ export class MeService {
     ]);
     return {
       owed,
+      debts,
       savedThisYearMinor: year.total,
       savedCircles: year.circles,
       nextPot: next

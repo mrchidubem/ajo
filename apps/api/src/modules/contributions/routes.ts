@@ -20,12 +20,16 @@ export function contributionRoutes(contributions: ContributionService, rate: Rat
         "PAYMENT_IN_PROGRESS",
         "PROVIDER_UNAVAILABLE",
         "RATE_LIMITED",
+        "CASH_CIRCLE",
       ],
       handle: async (c, b) => {
         const key = c.req.header("idempotency-key");
         if (!key || !/^[\w-]{8,100}$/.test(key)) throw new AppError("IDEMPOTENCY_KEY");
         await rate.check(`pay:${c.get("user").id}`, 30, 3600);
-        return c.json(await contributions.start(c.get("user"), uuidParam(c, "id"), key, b.autopay === true), 201);
+        return c.json(
+          await contributions.start(c.get("user"), uuidParam(c, "id"), key, b.autopay === true, b.method),
+          201,
+        );
       },
     })
     .add({

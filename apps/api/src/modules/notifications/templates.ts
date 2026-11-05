@@ -119,6 +119,13 @@ export const mail = {
       body: `Your ${naira(o.amount)} from ${o.circle} is ready. Add your bank account in Ajo so it can be sent.`,
       cta: { label: "Add my account", url: o.url },
     }),
+  payoutHeldIdentity: (o: { circle: string; url: string }) =>
+    page({
+      subject: `Check your identity to receive your pot from ${o.circle}`,
+      heading: "Your pot is ready.",
+      body: `Before Ajo sends your pot from ${o.circle}, we need to check it's really you. It takes a minute, and your BVN isn't stored.`,
+      cta: { label: "Check my identity", url: o.url },
+    }),
   payoutFailed: (o: { circle: string; cycle: number; url: string }) =>
     page({
       subject: `A payout in ${o.circle} failed and will be retried`,
@@ -132,6 +139,119 @@ export const mail = {
       heading: "Autopay didn't go through.",
       body: `We could not charge your saved card for ${o.circle}. You were not charged. Please pay by hand so your circle isn't kept waiting.`,
       cta: { label: `Pay ${naira(o.amount)}`, url: o.url },
+    }),
+  missed: (o: {
+    circle: string;
+    cycle: number;
+    covered: number;
+    owed: number;
+    moved: boolean;
+    own: boolean;
+    url: string;
+  }) =>
+    page({
+      subject: `You missed cycle ${o.cycle} of ${o.circle}`,
+      heading: "This payment was missed.",
+      body: o.own
+        ? `The grace days for cycle ${o.cycle} of ${o.circle} ended. It was your own pot, so your share simply isn't in it.`
+        : [
+            `The grace days for cycle ${o.cycle} of ${o.circle} ended.`,
+            o.covered > 0 ? `${naira(o.covered)} was taken from what was held back from your pot.` : "",
+            o.owed > 0 ? `You still owe ${naira(o.owed)}. Until you pay, you can't join or start another circle.` : "",
+            o.moved ? "Your turn has moved to the end of the order." : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
+      ...(o.owed > 0 ? { cta: { label: `Pay ${naira(o.owed)}`, url: o.url } } : {}),
+    }),
+  potShort: (o: { circle: string; cycle: number; owed: number; url: string }) =>
+    page({
+      subject: `Your pot from ${o.circle} is ${naira(o.owed)} short, for now`,
+      heading: "Someone didn't pay in time.",
+      body: `A member missed cycle ${o.cycle} of ${o.circle}, so your pot is ${naira(o.owed)} smaller today. It is recorded as money they owe you. You get it when they pay, or from their own pot when their turn comes.`,
+      cta: { label: "See the record", url: o.url },
+    }),
+  moneyOut: (o: { amount: number; circle: string; makeup: boolean; url: string }) =>
+    page({
+      subject: `${naira(o.amount)} sent to you from ${o.circle}`,
+      heading: o.makeup ? "The money you were short." : "Your held-back money is home.",
+      body: o.makeup
+        ? `${naira(o.amount)} that a member owed you in ${o.circle} has been sent to your bank account.`
+        : `${naira(o.amount)} held back from your pot in ${o.circle} has been sent to your bank account. You have paid enough that it no longer needs to wait.`,
+      cta: { label: "Open the circle", url: o.url },
+    }),
+  turnChange: (o: { what: string; circle: string; url: string }) =>
+    page({
+      subject: `The order changed in ${o.circle}`,
+      heading: "The order has changed.",
+      body: o.what,
+      cta: { label: "See the order", url: o.url },
+      foot: "Every change to the order is recorded, and every member is told.",
+    }),
+  swapAsked: (o: { circle: string; reason: string; url: string }) =>
+    page({
+      subject: `Someone in ${o.circle} asked to swap turns with you`,
+      heading: "Will you swap turns?",
+      body: `A member of ${o.circle} would like to swap turns with you.${o.reason ? ` They said: ${o.reason}` : ""} Nothing changes unless you agree. You have 3 days.`,
+      cta: { label: "Answer", url: o.url },
+    }),
+  voteOpened: (o: { circle: string; kind: string; reason: string; url: string }) =>
+    page({
+      subject: `${o.circle} needs your vote`,
+      heading: o.kind === "emergency_turn" ? "A member asks to go next." : "A vote on who runs this circle.",
+      body: `They said: ${o.reason}. You have 3 days to vote.`,
+      cta: { label: "Vote", url: o.url },
+    }),
+  handoverOffered: (o: { circle: string; url: string }) =>
+    page({
+      subject: `You've been offered ${o.circle}`,
+      heading: "Would you run this circle?",
+      body: `The owner of ${o.circle} wants to hand it over to you. It only changes if you accept.`,
+      cta: { label: "Answer", url: o.url },
+    }),
+  cashToConfirm: (o: { circle: string; url: string }) =>
+    page({
+      subject: `Did this cash change hands? ${o.circle}`,
+      heading: "Please confirm this cash.",
+      body: `Someone recorded cash in ${o.circle}. It only goes in the book when you say it happened.`,
+      cta: { label: "Answer", url: o.url },
+      foot: "Ajo never holds this cash. It only keeps the record.",
+    }),
+  disputeAnswered: (o: { found: boolean; what: string; url: string }) =>
+    page({
+      subject: o.found ? "We found your payment" : "We couldn't find your payment",
+      heading: o.found ? "We found it." : "We couldn't find it.",
+      body: o.what,
+      cta: { label: "See every step", url: o.url },
+    }),
+  message: (o: { who: string; circle: string; body: string; url: string }) =>
+    page({
+      subject: `${o.who} wrote to you about ${o.circle}`,
+      heading: `A message from ${o.who}.`,
+      body: o.body,
+      cta: { label: "Reply", url: o.url },
+      foot: "You can turn these emails off in Settings.",
+    }),
+  emailCodeOld: (code: string, next: string) =>
+    page({
+      subject: `Your Ajo code is ${code}`,
+      heading: code,
+      body: `Someone with your password wants to change your Ajo email to ${next}. If it was you, this is the code for your current address. If not, change your password now.`,
+      foot: "Ajo will never ask you for this code.",
+    }),
+  emailCodeNew: (code: string) =>
+    page({
+      subject: `Your Ajo code is ${code}`,
+      heading: code,
+      body: "This code proves this address is yours, for changing your Ajo email. If you didn't ask for it, ignore this.",
+      foot: "Ajo will never ask you for this code.",
+    }),
+  emailChanged: () =>
+    page({
+      subject: "Your Ajo email was changed",
+      heading: "Your email has changed.",
+      body: "This address is no longer on your Ajo account. Your other devices were signed out. If this wasn't you, contact us straight away.",
+      foot: "This message is about your account's security.",
     }),
   joined: (o: { who: string; circle: string; url: string }) =>
     page({

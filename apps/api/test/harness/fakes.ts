@@ -4,12 +4,14 @@ import type {
   BreachedPasswords,
   EmailMessage,
   EmailSender,
+  IdentityProvider,
   JobPayload,
   JobQueue,
   KeyValue,
   PaymentProvider,
   PayoutProvider,
   QueueName,
+  TextSender,
   VerifiedCharge,
 } from "../../src/kernel/ports.js";
 
@@ -114,6 +116,7 @@ export class FakePaystack implements PaymentProvider, PayoutProvider {
   verifyDown = false;
   feeMinor = 0;
   reusableCards = false;
+  lastChannels: string[] | undefined;
   /** What the next card charge answers: a status, or "unanswered" for a timeout after the money moved. */
   chargeAnswer: "success" | "failed" | "unanswered" = "success";
 
@@ -122,6 +125,7 @@ export class FakePaystack implements PaymentProvider, PayoutProvider {
   }
   async initialize(p: Parameters<PaymentProvider["initialize"]>[0]) {
     this.initializeCalls++;
+    this.lastChannels = p.channels;
     this.guard(this.paymentsDown);
     this.charges.set(p.reference, {
       amountMinor: p.amountMinor,
@@ -157,6 +161,21 @@ export class FakePaystack implements PaymentProvider, PayoutProvider {
     });
     if (this.chargeAnswer === "unanswered") throw new ProviderError("Paystack unreachable: timed out");
     return { status: this.chargeAnswer };
+  }
+  mandates = new Map<string, { active: boolean }>();
+  async initializeMandate() {
+    this.guard(this.paymentsDown);
+    const reference = `mandate_${randomUUID().slice(0, 8)}`;
+    this.mandates.set(reference, { active: false });
+    return { reference, redirectUrl: `https://bank.test/${reference}` };
+  }
+  async verifyMandate(reference: string) {
+    this.guard(this.verifyDown);
+    return {
+      active: this.mandates.get(reference)?.active === true,
+      code: "AUTH_secret_mandate_code",
+      label: "Direct debit, GTBank •••• 6789",
+    };
   }
   async refund(reference: string) {
     this.guard(this.paymentsDown);
@@ -208,5 +227,25 @@ export class FakePaystack implements PaymentProvider, PayoutProvider {
   /** Money that really left: each reference once, failed ones not counted. */
   movedMinor() {
     return [...this.transfers.values()].filter((t) => t.status === "success").reduce((a, t) => a + t.amountMinor, 0);
+  }
+}
+
+export class MemTexts implements TextSender {
+  available = true;
+  sent: { to: string; channel: string; text: string }[] = [];
+  async send(m: { to: string; channel: "sms" | "whatsapp"; text: string; idempotencyKey: string }) {
+    this.sent.push(m);
+  }
+  lastCode(to: string) {
+    return /\b(\d{6})\b/.exec(this.sent.filter((m) => m.to === to).at(-1)?.text ?? "")?.[1] ?? "";
+  }
+}
+
+export class FakeIdentity implements IdentityProvider {
+  answer: "pending" | "verified" | "failed" = "verified";
+  seen: Parameters<IdentityProvider["verify"]>[0][] = [];
+  async verify(p: Parameters<IdentityProvider["verify"]>[0]) {
+    this.seen.push(p);
+    return { status: this.answer, customerCode: "CUS_test" };
   }
 }

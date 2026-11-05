@@ -12,7 +12,14 @@ import { createApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { buildContainer, type Container } from "../src/container.js";
 import { jobHandlers } from "../src/job-handlers.js";
-import { LogEmail, NoBreachCheck, Paystack, SimulatedPayouts } from "../src/kernel/adapters.js";
+import {
+  LogEmail,
+  LogTexts,
+  NoBreachCheck,
+  Paystack,
+  SimulatedIdentity,
+  SimulatedPayouts,
+} from "../src/kernel/adapters.js";
 import { createPool, migrate } from "../src/kernel/db.js";
 import { createLogger } from "../src/kernel/logger.js";
 import type { EmailMessage, JobPayload, JobQueue, QueueName } from "../src/kernel/ports.js";
@@ -54,9 +61,11 @@ const cfg = loadConfig({
   APP_URL,
   ADMIN_EMAILS: process.env.ADMIN_EMAILS ?? "admin@ajo.test",
   BREACH_CHECK: "off",
+  IDENTITY_REQUIRED: process.env.IDENTITY_REQUIRED ?? "off",
 });
 
 const emails: EmailMessage[] = [];
+const texts: { to: string; channel: string; text: string }[] = [];
 const late: { k?: Container } = {};
 
 /** Jobs run in this process, a moment later, so a request still answers before its job runs. */
@@ -89,6 +98,11 @@ const k = buildContainer(cfg, {
   payments: paystack,
   payouts: new SimulatedPayouts(),
   breached: new NoBreachCheck(),
+  texts: new LogTexts((m) => {
+    texts.push(m);
+    console.log(`\n✆  ${m.channel} ${m.to}: ${m.text}`);
+  }),
+  identity: new SimulatedIdentity(),
   log: createLogger(process.env.LOG_LEVEL ?? "warn"),
   report: (e) => console.error(e),
 });
@@ -183,6 +197,36 @@ ps.post("/transaction/charge_authorization", async (c) => {
   return c.json({ status: true, data: { status: "success", reference: b.reference } });
 });
 ps.post("/refund", (c) => c.json({ status: true, data: {} }));
+// the bank mandate, approved straight away here
+const mandates = new Map<string, { callback: string; active: boolean }>();
+ps.post("/customer/authorization/initialize", async (c) => {
+  const b = await c.req.json();
+  const reference = `mandate_${randomUUID().slice(0, 12)}`;
+  mandates.set(reference, { callback: b.callback_url, active: false });
+  return c.json({
+    status: true,
+    data: {
+      reference,
+      access_code: randomUUID(),
+      redirect_url: `http://localhost:${PAYSTACK_PORT}/checkout/mandate/${reference}`,
+    },
+  });
+});
+ps.get("/customer/authorization/verify/:ref", (c) => {
+  const m = mandates.get(c.req.param("ref"));
+  return c.json({
+    status: true,
+    data: { active: m?.active === true, authorization_code: "AUTH_local_mandate", bank: "GTBank", last4: "6789" },
+  });
+});
+ps.get("/checkout/mandate/:ref", (c) => {
+  const m = mandates.get(c.req.param("ref"));
+  if (!m) return c.text("Unknown mandate", 404);
+  m.active = true;
+  const back = new URL(m.callback);
+  back.searchParams.set("method", c.req.param("ref"));
+  return c.redirect(back.toString());
+});
 ps.get("/transaction", (c) =>
   c.json({
     status: true,
@@ -218,6 +262,8 @@ ps.post("/checkout/:ref", async (c) => {
   if (outcome !== "success") await k.contributions.confirmCharge(t.reference).catch(() => {});
   return c.redirect(t.callback);
 });
+/** For the browser tests: a text's code. */
+ps.get("/dev/texts", (c) => c.json(texts.filter((m) => m.to === c.req.query("to"))));
 /** For the browser tests, and for reading your code without an inbox. */
 ps.get("/dev/emails", (c) => c.json(emails.filter((m) => m.to === c.req.query("to"))));
 serve({ fetch: ps.fetch, port: PAYSTACK_PORT });

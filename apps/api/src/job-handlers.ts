@@ -9,6 +9,7 @@ export function jobHandlers(k: Container): Record<QueueName, (id: string) => Pro
     payouts: (id) => {
       if (id === "scan") return k.payouts.sweep();
       if (id === "autopay") return k.contributions.runAutopay();
+      if (id.startsWith("send-")) return k.payouts.sweepOut();
       return k.payouts.payOut(id);
     },
     reminders: () => k.notifications.sendReminders(),
@@ -17,6 +18,9 @@ export function jobHandlers(k: Container): Record<QueueName, (id: string) => Pro
       if (id === "sweep-pending") return k.contributions.sweepPending();
       if (id === "requeue-events") return k.webhooks.requeueUnprocessed();
       if (id === "reconcile") return k.ledger.reconcile();
+      if (id === "close-overdue") return k.protection.closeOverdue();
+      if (id === "turns-expire") return k.turns.expireOld();
+      if (id === "disputes-deadline") return k.disputes.closePastDeadline();
       throw new Error(`unknown maintenance job: ${id}`);
     },
   };
@@ -29,6 +33,9 @@ export const SCHEDULES: { name: string; queue: QueueName; id: string; every?: nu
   { name: "requeue-events", queue: "maintenance", id: "requeue-events", every: 5 * 60_000 },
   { name: "payout-sweep", queue: "payouts", id: "scan", every: 5 * 60_000 },
   { name: "daily-autopay", queue: "payouts", id: "autopay", pattern: "0 7 * * *" },
+  { name: "daily-close-overdue", queue: "maintenance", id: "close-overdue", pattern: "30 8 * * *" },
+  { name: "hourly-turns-expire", queue: "maintenance", id: "turns-expire", pattern: "5 * * * *" },
+  { name: "hourly-disputes", queue: "maintenance", id: "disputes-deadline", pattern: "15 * * * *" },
   { name: "daily-reminders", queue: "reminders", id: "daily", pattern: "0 8 * * *" },
   { name: "daily-payouts", queue: "payouts", id: "scan", pattern: "0 9 * * *" },
   { name: "nightly-reconcile", queue: "maintenance", id: "reconcile", pattern: "0 2 * * *" },

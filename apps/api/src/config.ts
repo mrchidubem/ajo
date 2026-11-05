@@ -23,6 +23,15 @@ const schema = z
     ADMIN_EMAILS: z.string().default(""),
     BREACH_CHECK: z.enum(["on", "off"]).default("on"),
     SENTRY_DSN: z.string().optional(),
+    TEXT_PROVIDER: z.enum(["none", "termii"]).default("none"),
+    TERMII_API_KEY: z.string().optional(),
+    TERMII_FROM: z.string().default("Ajo"),
+    // a pot can't be sent to anyone whose identity hasn't been checked
+    IDENTITY_REQUIRED: z.enum(["on", "off"]).default("on"),
+    // comma-separated features to switch off without a deploy, such as "whatsapp,collector"
+    FEATURES_OFF: z.string().default(""),
+    // who may read /metrics
+    METRICS_TOKEN: z.string().optional(),
   })
   .superRefine((c, ctx) => {
     if (c.NODE_ENV === "production" && c.EMAIL_PROVIDER === "log") {

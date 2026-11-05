@@ -93,7 +93,10 @@ for (const [name, file, from, to] of BREAKS.filter(([n]) => n.includes(only))) {
   try {
     const r = spawnSync("npx vitest run --reporter=dot", { shell: true, encoding: "utf8", timeout: 240_000 });
     // colours off, so the summary line can be read
-    const out = (r.stdout + r.stderr).split(String.fromCharCode(27)).join("").replace(/\[[0-9;]*m/g, "");
+    const out = (r.stdout + r.stderr)
+      .split(String.fromCharCode(27))
+      .join("")
+      .replace(/\[[0-9;]*m/g, "");
     const failed = /Tests\s+(\d+) failed/.exec(out)?.[1] ?? "0";
     if (failed === "0") survived++;
     console.log(`${failed === "0" ? "SURVIVED" : "caught  "} ${name} (${failed} tests failed)`);

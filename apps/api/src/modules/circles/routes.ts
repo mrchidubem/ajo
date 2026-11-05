@@ -16,7 +16,7 @@ export function circleRoutes(circles: CircleService, auth: AuthService, rate: Ra
       summary: "Create a circle. You are its owner and first member",
       guard: "session",
       body: CreateCircle,
-      errors: ["START_DATE_PAST"],
+      errors: ["START_DATE_PAST", "OPEN_DEBT"],
       handle: async (c, b) => c.json({ id: await circles.create(c.get("user"), b) }, 201),
     })
     .add({
@@ -137,7 +137,7 @@ export function circleRoutes(circles: CircleService, auth: AuthService, rate: Ra
       path: "/api/v1/invites/:token/accept",
       summary: "Join the circle",
       guard: "session",
-      errors: ["BAD_INVITE", "ALREADY_MEMBER", "CIRCLE_FULL", "ALREADY_STARTED"],
+      errors: ["BAD_INVITE", "ALREADY_MEMBER", "CIRCLE_FULL", "ALREADY_STARTED", "OPEN_DEBT"],
       handle: async (c) => c.json({ circleId: await circles.acceptInvite(c.req.param("token") ?? "", c.get("user")) }),
     });
 }

@@ -12,18 +12,24 @@ export type PayoutCycle = {
   recipient_name: string;
   recipient_email: string;
   recipient_code: string | null;
+  recipient_identity: string;
   recipient_notify: Record<string, boolean>;
   owner_email: string;
   pot_minor: number;
+  net_minor: number | null;
+  money_mode: "online" | "cash";
 };
 
-const CYCLE = `select y.id,y.circle_id,y.number,y.status,y.payout_attempt,y.transfer_code,y.recipient_id,c.name as circle_name,
-    u.name as recipient_name,u.email as recipient_email,u.recipient_code,u.notify as recipient_notify,o.email as owner_email,
-    (select coalesce(sum(p.amount_minor),0)::bigint from contributions p where p.cycle_id=y.id and p.status='paid') as pot_minor
+const CYCLE = `select y.id,y.circle_id,y.number,y.status,y.payout_attempt,y.transfer_code,y.recipient_id,y.net_minor,c.money_mode,c.name as circle_name,
+    u.name as recipient_name,u.email as recipient_email,u.recipient_code,u.identity_status as recipient_identity,u.notify as recipient_notify,o.email as owner_email,
+    (select coalesce(sum(p.amount_minor),0)::bigint from contributions p where p.cycle_id=y.id and p.status='paid')
+      +(select coalesce(sum(x.covered_minor),0)::bigint from missed_payments x where x.cycle_id=y.id) as pot_minor
   from cycles y join circles c on c.id=y.circle_id join users u on u.id=y.recipient_id join users o on o.id=c.owner_id`;
 
-const EVERYONE_PAID = `not exists (select 1 from memberships m where m.circle_id=y.circle_id and not exists
-    (select 1 from contributions p where p.cycle_id=y.id and p.user_id=m.user_id and p.status='paid'))`;
+// everyone has paid, or has been recorded as missing it after the grace days
+const EVERYONE_PAID = `not exists (select 1 from memberships m where m.circle_id=y.circle_id
+    and not exists (select 1 from contributions p where p.cycle_id=y.id and p.user_id=m.user_id and p.status='paid')
+    and not exists (select 1 from missed_payments x where x.cycle_id=y.id and x.user_id=m.user_id))`;
 
 export class PayoutRepository {
   async find(q: Q, id: string) {
@@ -41,6 +47,14 @@ export class PayoutRepository {
       [id],
     );
     return (r.rowCount ?? 0) > 0;
+  }
+  freezePot(q: Q, id: string, p: { netMinor: number; holdbackMinor: number; deductedMinor: number }) {
+    return q.query("update cycles set net_minor=$2,holdback_minor=$3,deducted_minor=$4 where id=$1", [
+      id,
+      p.netMinor,
+      p.holdbackMinor,
+      p.deductedMinor,
+    ]);
   }
   setTransferCode(q: Q, id: string, code: string) {
     return q.query("update cycles set transfer_code=$2 where id=$1", [id, code]);
@@ -66,7 +80,8 @@ export class PayoutRepository {
   /** Ready to pay, and not tried in the last hour. Each circle pays its earliest cycle first. */
   async readyToPay(q: Q, maxAttempts: number) {
     const r = await q.query(
-      `select y.id,y.payout_attempt from cycles y where y.status='open' and ${EVERYONE_PAID}
+      `select y.id,y.payout_attempt from cycles y join circles cc on cc.id=y.circle_id and cc.money_mode='online'
+       where y.status='open' and ${EVERYONE_PAID}
          and (y.claimed_at is null or y.claimed_at<now()-interval '1 hour')
          and y.number=(select min(z.number) from cycles z where z.circle_id=y.circle_id and z.status<>'paid_out')
          and y.payout_attempt<=$1

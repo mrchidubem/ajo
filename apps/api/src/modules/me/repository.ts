@@ -14,7 +14,19 @@ export class MeRepository {
        join users u on u.id=y.recipient_id
        where m.user_id=$1
          and not exists (select 1 from contributions p where p.cycle_id=y.id and p.user_id=$1 and p.status='paid')
+         and not exists (select 1 from missed_payments x where x.cycle_id=y.id and x.user_id=$1)
        order by y.due_on`,
+      [userId],
+    );
+    return r.rows;
+  }
+
+  /** Payments missed after the grace days and still owed, in any circle. */
+  async debts(q: Q, userId: string) {
+    const r = await q.query(
+      `select c.id as circle_id,c.name,x.cycle_id,x.owed_minor,y.due_on,y.number,u.name as creditor_name
+       from missed_payments x join circles c on c.id=x.circle_id join cycles y on y.id=x.cycle_id join users u on u.id=x.creditor_id
+       where x.user_id=$1 and x.status='open' order by x.created_at`,
       [userId],
     );
     return r.rows;
@@ -42,7 +54,7 @@ export class MeRepository {
 
   async received(q: Q, userId: string) {
     const r = await q.query(
-      `select coalesce(sum((select sum(p.amount_minor) from contributions p where p.cycle_id=y.id and p.status='paid')),0)::bigint as total,
+      `select coalesce(sum(y.net_minor),0)::bigint as total,
               count(*)::int as n
        from cycles y where y.recipient_id=$1 and y.status='paid_out'`,
       [userId],
@@ -71,8 +83,7 @@ export class MeRepository {
          from contributions p join cycles y on y.id=p.cycle_id join circles c on c.id=y.circle_id
          where p.user_id=$1 and p.status='paid'
          union all
-         select y.paid_out_at,'received',c.name,c.id,y.number,
-                (select coalesce(sum(p.amount_minor),0)::bigint from contributions p where p.cycle_id=y.id and p.status='paid'),
+         select y.paid_out_at,'received',c.name,c.id,y.number,coalesce(y.net_minor,0)::bigint,
                 coalesce(y.transfer_code,y.id::text),true
          from cycles y join circles c on c.id=y.circle_id
          where y.recipient_id=$1 and y.status='paid_out'
@@ -91,8 +102,7 @@ export class MeRepository {
          from contributions p join cycles y on y.id=p.cycle_id join circles c on c.id=y.circle_id join users u on u.id=p.user_id
          where p.status='paid' and c.id in (select circle_id from mine)
          union all
-         select y.paid_out_at,'received',u.name,c.id,c.name,y.number,
-                (select coalesce(sum(p.amount_minor),0)::bigint from contributions p where p.cycle_id=y.id and p.status='paid')
+         select y.paid_out_at,'received',u.name,c.id,c.name,y.number,coalesce(y.net_minor,0)::bigint
          from cycles y join circles c on c.id=y.circle_id join users u on u.id=y.recipient_id
          where y.status='paid_out' and c.id in (select circle_id from mine)
          union all

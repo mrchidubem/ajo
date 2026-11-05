@@ -1,7 +1,8 @@
 import type { Config } from "../../config.js";
 import { type Db, type Q, tx } from "../../kernel/db.js";
 import { todayInLagos } from "../../kernel/dates.js";
-import type { EmailSender, JobQueue } from "../../kernel/ports.js";
+import type { EmailSender, JobQueue, TextSender } from "../../kernel/ports.js";
+import { naira } from "../../kernel/money.js";
 import type { NotificationRepository } from "./repository.js";
 import { type Mail, mail } from "./templates.js";
 
@@ -12,6 +13,7 @@ export class NotificationService {
     private readonly db: Db,
     private readonly repo: NotificationRepository,
     private readonly sender: EmailSender,
+    private readonly texts: TextSender,
     private readonly queue: JobQueue,
     private readonly cfg: Config,
   ) {}
@@ -42,7 +44,9 @@ export class NotificationService {
     const message = await this.repo.message(this.db, outboxId);
     if (!message) return false;
     if (!(await this.repo.beginDelivery(this.db, outboxId))) return false;
-    await this.sender.send({ ...message.payload, idempotencyKey: outboxId });
+    const p = message.payload;
+    if (p.channel) await this.texts.send({ to: p.to, channel: p.channel, text: p.text, idempotencyKey: outboxId });
+    else await this.sender.send({ ...p, idempotencyKey: outboxId });
     await this.repo.markSent(this.db, outboxId);
     return true;
   }
@@ -68,6 +72,16 @@ export class NotificationService {
         }),
       );
       queued++;
+      if (this.texts.available && x.phone && x.text_channel !== "off") {
+        await this.repo.writeText(
+          this.db,
+          "reminder-text",
+          `reminder-text:${x.cycle_id}:${x.user_id}:${days}`,
+          x.phone,
+          x.text_channel,
+          `Ajo: ${naira(x.contribution_minor)} for ${x.name} is due in ${days} day${days === 1 ? "" : "s"}. ${this.cfg.APP_URL}/circles/${x.circle_id}`,
+        );
+      }
     }
     return queued;
   }

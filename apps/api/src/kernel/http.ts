@@ -7,7 +7,7 @@ export type SessionUser = {
   id: string;
   name: string;
   email: string;
-  language: "en" | "pg";
+  language: "en" | "pg" | "yo" | "ig" | "ha";
   notify: Record<string, boolean>;
   bank_code: string | null;
   account_last4: string | null;
@@ -15,6 +15,10 @@ export type SessionUser = {
   recipient_code: string | null;
   card_label: string | null;
   totp_enabled_at: string | null;
+  has_photo: boolean;
+  phone: string | null;
+  text_channel: "off" | "sms" | "whatsapp";
+  identity_status: "none" | "pending" | "verified" | "failed";
 };
 export type AppEnv = { Variables: { requestId: string; user: SessionUser; sessionToken: string; sessionHash: Buffer } };
 export type Ctx = Context<AppEnv>;

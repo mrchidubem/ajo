@@ -1,3 +1,4 @@
+import { paymentFeeMinor } from "@ajo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../../src/config.js";
 import { sha256 } from "../../src/kernel/crypto.js";
@@ -605,7 +606,7 @@ describe("answers", () => {
       { "idempotency-key": "cheap-key-0001" },
     );
     expect(r.status).toBe(201);
-    expect(w.paystack.charges.get(r.json.reference)!.amountMinor).toBe(1_000_000);
+    expect(w.paystack.charges.get(r.json.reference)!.amountMinor).toBe(1_000_000 + paymentFeeMinor(1_000_000));
   });
 });
 

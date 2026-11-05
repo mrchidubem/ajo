@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { PaymentStatusDto, StartPaymentDto } from "@ajo/shared";
+import { type PaymentStatusDto, type StartPaymentDto, paymentFeeMinor } from "@ajo/shared";
 import type { Config } from "../../config.js";
 import { audit, auditOnce } from "../../kernel/audit.js";
 import type { Sealer } from "../../kernel/crypto.js";
@@ -12,10 +12,19 @@ import type { JobQueue, PaymentProvider } from "../../kernel/ports.js";
 import type { LedgerRepository } from "../ledger/repository.js";
 import { type NotificationService, wants } from "../notifications/service.js";
 import { mail } from "../notifications/templates.js";
+import type { ProtectionService } from "../protection/service.js";
 import type { UserRepository } from "../users/repository.js";
 import type { ContributionRepository, ContributionRow } from "./repository.js";
 
 const newReference = () => `ajo_${randomUUID().replaceAll("-", "")}`;
+
+/** Which ways to pay Paystack's checkout offers. "any" leaves the choice to the member there. */
+const CHANNELS: Record<string, string[]> = {
+  any: [],
+  card: ["card"],
+  bank_transfer: ["bank_transfer"],
+  ussd: ["ussd"],
+};
 
 export class ContributionService {
   constructor(
@@ -24,6 +33,7 @@ export class ContributionService {
     private readonly ledger: LedgerRepository,
     private readonly users: UserRepository,
     private readonly notifications: NotificationService,
+    private readonly protection: ProtectionService,
     private readonly payments: PaymentProvider,
     private readonly queue: JobQueue,
     private readonly sealer: Sealer,
@@ -32,14 +42,26 @@ export class ContributionService {
   ) {}
 
   /** The same key gives the same answer, on any tab, however many times it is sent. */
-  async start(u: SessionUser, cycleId: string, key: string, saveCard: boolean): Promise<StartPaymentDto> {
+  async start(
+    u: SessionUser,
+    cycleId: string,
+    key: string,
+    saveCard: boolean,
+    method = "any",
+  ): Promise<StartPaymentDto> {
     const prior = await this.repo.byKey(this.db, u.id, key);
     if (prior && prior.cycle_id !== cycleId)
       throw new AppError("IDEMPOTENCY_KEY", "This key was already used for another cycle");
 
     const cycle = await this.repo.payableCycle(this.db, cycleId, u.id);
     if (!cycle) throw new AppError("NOT_FOUND");
-    if (cycle.status !== "open" || !cycle.is_current) throw new AppError("CYCLE_CLOSED");
+    if (cycle.money_mode === "cash") throw new AppError("CASH_CIRCLE");
+    // a debt from a cycle that has moved on can still be paid, and only what is owed
+    const miss = await this.protection.openMiss(this.db, cycleId, u.id);
+    const debt = miss?.status === "open" ? miss : undefined;
+    if (!debt && (cycle.status !== "open" || !cycle.is_current)) throw new AppError("CYCLE_CLOSED");
+    const amountMinor = debt ? debt.owed_minor : cycle.contribution_minor; // from the circle, never the client
+    const feeMinor = paymentFeeMinor(amountMinor);
 
     const active = await this.repo.activeFor(this.db, cycleId, u.id);
     if (active) return this.answerFor(active);
@@ -47,11 +69,14 @@ export class ContributionService {
     // committed before Paystack is called: a crash can never leave a charge we have no record of
     const reference = newReference();
     const row = prior
-      ? await this.repo.reopenFailed(this.db, prior.id, reference, saveCard).catch(() => undefined)
+      ? await this.repo
+          .reopenFailed(this.db, prior.id, reference, saveCard, amountMinor, feeMinor)
+          .catch(() => undefined)
       : await this.repo.insertPending(this.db, {
           cycleId,
           userId: u.id,
-          amountMinor: cycle.contribution_minor, // from the circle, never the client
+          amountMinor,
+          feeMinor,
           reference,
           key,
           saveCard,
@@ -66,7 +91,8 @@ export class ContributionService {
     try {
       const { authorizationUrl } = await this.payments.initialize({
         email: u.email,
-        amountMinor: row.amount_minor,
+        amountMinor: row.amount_minor + row.fee_minor,
+        channels: CHANNELS[method] ?? [],
         reference,
         callbackUrl: `${this.cfg.APP_URL}/circles/${cycle.circle_id}/paid?reference=${reference}`,
         metadata: { contributionId: row.id, cycleId, circleId: cycle.circle_id },
@@ -125,17 +151,25 @@ export class ContributionService {
       const detail = {
         reference,
         contributionId: row.id,
-        expectedMinor: row.amount_minor,
+        expectedMinor: row.amount_minor + row.fee_minor,
         gotMinor: charge.amountMinor,
         currency: charge.currency,
       };
-      if (charge.amountMinor !== row.amount_minor || charge.currency !== "NGN") {
+      if (charge.amountMinor !== row.amount_minor + row.fee_minor || charge.currency !== "NGN") {
         await this.repo.markFailed(q, row.id);
         await auditOnce(q, "payment.mismatch", reference, detail);
         return "mismatch" as const;
       }
       // the member was charged twice: only one can count, and the other is owed back
       if (await this.repo.otherPaid(q, row.cycle_id, row.user_id, row.id)) {
+        await this.repo.markFailed(q, row.id);
+        await auditOnce(q, "payment.duplicate_refund_due", reference, detail);
+        return "duplicate" as const;
+      }
+
+      // a debt already recovered from their pot or held-back money: this second payment isn't owed
+      const miss = await this.protection.openMiss(q, row.cycle_id, row.user_id, true);
+      if (miss && this.protection.alreadyRecovered(miss)) {
         await this.repo.markFailed(q, row.id);
         await auditOnce(q, "payment.duplicate_refund_due", reference, detail);
         return "duplicate" as const;
@@ -148,11 +182,20 @@ export class ContributionService {
         reference: `contribution:${row.id}`,
         memo: `${ctx.payer_name} paid, cycle ${ctx.number}`,
         legs: [
-          { kind: "provider_clearing", amountMinor: row.amount_minor - charge.feesMinor },
+          { kind: "provider_clearing", amountMinor: charge.amountMinor - charge.feesMinor },
           { kind: "provider_fees", amountMinor: charge.feesMinor },
+          { kind: "ajo_fees", amountMinor: -row.fee_minor },
           { kind: "circle_pool", circleId: ctx.circle_id, amountMinor: -row.amount_minor },
         ],
       });
+      if (miss) {
+        await this.protection.latePayment(q, miss, row.amount_minor, ctx.net_minor !== null, {
+          payer: ctx.payer_name,
+          number: ctx.number,
+          mode: ctx.money_mode,
+        });
+      }
+      await this.protection.releaseExcess(q, ctx.circle_id, row.user_id);
       await audit(
         q,
         "contribution.paid",
@@ -188,6 +231,7 @@ export class ContributionService {
       return "paid" as const;
     });
 
+    if (outcome === "paid") await this.protection.kickSends();
     if (outcome === "paid" && (await this.repo.everyonePaid(this.db, known.cycle_id))) {
       // if this fails the daily scan still finds it, so a queue hiccup can't lose a payout
       await this.queue
@@ -206,6 +250,7 @@ export class ContributionService {
         cycleId: m.cycle_id,
         userId: m.user_id,
         amountMinor: m.contribution_minor,
+        feeMinor: paymentFeeMinor(m.contribution_minor),
         reference,
         key: `autopay-${m.cycle_id}`,
         saveCard: false,
@@ -215,7 +260,7 @@ export class ContributionService {
       try {
         const r = await this.payments.chargeAuthorization({
           email: m.email,
-          amountMinor: m.contribution_minor,
+          amountMinor: row.amount_minor + row.fee_minor,
           reference,
           authorizationCode: this.sealer.unseal(m.card_auth_enc),
           metadata: { contributionId: row.id, cycleId: m.cycle_id, circleId: m.circle_id, autopay: "true" },

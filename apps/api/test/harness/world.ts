@@ -5,7 +5,7 @@ import { buildContainer } from "../../src/container.js";
 import { jobHandlers } from "../../src/job-handlers.js";
 import { createPool } from "../../src/kernel/db.js";
 import { createLogger } from "../../src/kernel/logger.js";
-import { FakeBreached, FakePaystack, MemEmail, MemKeyValue, MemQueue } from "./fakes.js";
+import { FakeBreached, FakeIdentity, FakePaystack, MemEmail, MemKeyValue, MemQueue, MemTexts } from "./fakes.js";
 
 export const PASSWORD = "correct-horse-battery-staple";
 export const PAYSTACK_SECRET = "sk_test_ajo_webhook_secret";
@@ -45,6 +45,7 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
     PAYSTACK_SECRET_KEY: PAYSTACK_SECRET,
     APP_URL,
     ADMIN_EMAILS: ADMIN_EMAIL,
+    IDENTITY_REQUIRED: "off",
     ...overrides,
   });
   const kv = new MemKeyValue();
@@ -52,6 +53,8 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
   const email = new MemEmail();
   const paystack = new FakePaystack();
   const breached = new FakeBreached();
+  const texts = new MemTexts();
+  const identity = new FakeIdentity();
   const reported: unknown[] = [];
   const k = buildContainer(cfg, {
     db,
@@ -61,6 +64,8 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
     payments: paystack,
     payouts: paystack,
     breached,
+    texts,
+    identity,
     log: createLogger("silent"),
     report: (e) => reported.push(e),
   });
@@ -130,7 +135,7 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
     }
   }
 
-  async function runningCircle(n: number, contributionMinor = 1_000_000) {
+  async function runningCircle(n: number, contributionMinor = 1_000_000, rules: object = { holdbackPct: 0 }) {
     const members: Client[] = [];
     for (let i = 0; i < n; i++) members.push(await new Client().signUp(`Member ${i + 1}`));
     const owner = members[0]!;
@@ -140,6 +145,7 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
       frequency: "monthly",
       maxMembers: n,
       startsOn: daysFromNow(0),
+      ...rules,
     });
     const circleId = c.json.id as string;
     const invite = await owner.req("POST", `/api/v1/circles/${circleId}/invites`);
@@ -232,6 +238,8 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
     email,
     paystack,
     breached,
+    texts,
+    identity,
     reported,
     handlers,
     Client,

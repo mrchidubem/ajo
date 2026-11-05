@@ -19,6 +19,8 @@ import type { LedgerService } from "../ledger/service.js";
 import type { NotificationService } from "../notifications/service.js";
 import { wants } from "../notifications/service.js";
 import { mail } from "../notifications/templates.js";
+import type { ProtectionRepository } from "../protection/repository.js";
+import type { ProtectionService } from "../protection/service.js";
 import type { CircleRepository, CircleRow } from "./repository.js";
 
 const INVITE_DAYS = 7;
@@ -37,6 +39,7 @@ export function toCircleSummary(c: any, userId: string): CircleSummaryDto {
     isOwner: c.owner_id === userId,
     iPaid: c.i_paid,
     autopay: c.autopay,
+    moneyMode: c.money_mode,
     cycle: c.cycle_id
       ? {
           id: c.cycle_id,
@@ -58,13 +61,25 @@ export class CircleService {
     private readonly ledgerRepo: LedgerRepository,
     private readonly ledger: LedgerService,
     private readonly notifications: NotificationService,
+    private readonly protection: ProtectionService,
+    private readonly protectionRepo: ProtectionRepository,
     private readonly cfg: Config,
   ) {}
 
   async create(
     u: SessionUser,
-    b: { name: string; contributionMinor: number; frequency: string; maxMembers: number; startsOn: string },
+    b: {
+      name: string;
+      contributionMinor: number;
+      frequency: string;
+      maxMembers: number;
+      startsOn: string;
+      graceDays: number;
+      holdbackPct: number;
+      moneyMode: "online" | "cash";
+    },
   ) {
+    if (await this.protection.hasOpenDebt(u.id)) throw new AppError("OPEN_DEBT");
     if (b.startsOn < todayInLagos())
       throw new AppError("START_DATE_PAST", undefined, [
         { path: "startsOn", message: "The start date cannot be in the past" },
@@ -109,8 +124,15 @@ export class CircleService {
         paidOnTime: m.on_time,
         paidTotal: m.total,
         receivedAt: m.received_at ? new Date(m.received_at).toISOString() : null,
+        role: m.role,
+        hasPhoto: m.has_photo,
       };
     });
+    const [missed, heldFromMe, outForMe] = await Promise.all([
+      this.protectionRepo.missedInCircle(this.db, circleId),
+      this.protectionRepo.holdback(this.db, circleId, userId),
+      this.protectionRepo.outForMember(this.db, circleId, userId),
+    ]);
     const toCycle = (y: (typeof cycles)[number]) => ({
       id: y.id,
       number: y.number,
@@ -119,6 +141,9 @@ export class CircleService {
       recipientId: y.recipient_id,
       recipientName: y.recipient_name,
       paidOutAt: y.paid_out_at ? new Date(y.paid_out_at).toISOString() : null,
+      netMinor: y.net_minor,
+      holdbackMinor: y.holdback_minor,
+      deductedMinor: y.deducted_minor,
     });
     return {
       circle: {
@@ -131,9 +156,38 @@ export class CircleService {
         startsOn: c.starts_on,
         createdAt: new Date(c.created_at).toISOString(),
         isOwner: c.owner_id === userId,
+        ownerId: c.owner_id,
+        canManage: c.owner_id === userId || c.role === "co_owner",
         ownerName: c.owner_name,
         poolBalanceMinor: await this.ledgerRepo.poolBalance(this.db, circleId),
         myAutopay: c.autopay,
+        graceDays: c.grace_days,
+        holdbackPct: c.holdback_pct,
+        moneyMode: c.money_mode,
+      },
+      protection: {
+        heldFromMeMinor: heldFromMe,
+        missed: missed.map((x) => ({
+          id: x.id,
+          cycleId: x.cycle_id,
+          number: x.number,
+          userId: x.user_id,
+          name: x.name,
+          creditorName: x.creditor_name,
+          amountMinor: x.amount_minor,
+          coveredMinor: x.covered_minor,
+          owedMinor: x.status === "open" ? x.owed_minor : 0,
+          status: x.status,
+          how: x.settled_how,
+          isMe: x.user_id === userId,
+        })),
+        comingToMe: outForMe.map((o) => ({
+          id: o.id,
+          amountMinor: o.amount_minor,
+          reason: o.reason,
+          status: o.status,
+          at: new Date(o.sent_at ?? o.created_at).toISOString(),
+        })),
       },
       members,
       cycles: cycles.map(toCycle),
@@ -168,8 +222,9 @@ export class CircleService {
     });
   }
 
-  private requireOwner(c: CircleRow, userId: string) {
-    if (c.owner_id !== userId) throw new AppError("NOT_OWNER");
+  /** The owner or a co-owner. Only the owner can hand the circle over or name a co-owner. */
+  private requireOwner(c: CircleRow & { role?: string }, userId: string) {
+    if (c.owner_id !== userId && c.role !== "co_owner") throw new AppError("NOT_OWNER");
   }
 
   /** Fixes the order for good and creates one cycle per member. A late start moves to today. */
@@ -233,6 +288,9 @@ export class CircleService {
       startsOn: c.starts_on,
       ownerName: c.owner_name,
       members: c.members,
+      graceDays: c.grace_days,
+      holdbackPct: c.holdback_pct,
+      moneyMode: c.money_mode,
       alreadyMember: userId ? await this.repo.isMember(this.db, circleId, userId) : false,
     };
   }
@@ -240,6 +298,7 @@ export class CircleService {
   /** The lock makes "is there a place left?" and taking it one step, so two people can't both get the last one. */
   async acceptInvite(token: string, u: SessionUser) {
     const circleId = this.circleIdFromInvite(token);
+    if (await this.protection.hasOpenDebt(u.id)) throw new AppError("OPEN_DEBT");
     await tx(this.db, async (q) => {
       const c = await this.repo.lockById(q, circleId);
       if (!c) throw new AppError("BAD_INVITE");

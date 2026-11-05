@@ -1,8 +1,17 @@
 import type { BooksDto, StatementLineDto } from "@ajo/shared";
+import { createHash } from "node:crypto";
+import { genesisHash, sealText } from "@ajo/shared";
 import type { Q } from "../../kernel/db.js";
 
 export type Leg = {
-  kind: "provider_clearing" | "payout_clearing" | "circle_pool" | "provider_fees";
+  kind:
+    | "provider_clearing"
+    | "payout_clearing"
+    | "circle_pool"
+    | "provider_fees"
+    | "ajo_fees"
+    | "circle_holdback"
+    | "cash_in_hand";
   circleId?: string;
   amountMinor: number;
 };
@@ -35,7 +44,60 @@ export class LedgerRepository {
         leg.amountMinor,
       ]);
     }
+    const circleId = t.legs.find((l) => l.circleId)?.circleId;
+    if (circleId) await this.seal(q, circleId, r.rows[0].id, t);
     return true;
+  }
+
+  /**
+   * Locks this line to the one before it. One writer per circle at a time, so the chain has no forks.
+   * The amounts are what the circle's pool and held-back money each gained, in the sign people read.
+   */
+  private async seal(
+    q: Q,
+    circleId: string,
+    transactionId: string,
+    t: { kind: string; reference: string; memo: string; legs: Leg[] },
+  ) {
+    await q.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [circleId]);
+    const last = await q.query("select seq,hash from book_seals where circle_id=$1 order by seq desc limit 1", [
+      circleId,
+    ]);
+    const seq = ((last.rows[0]?.seq as number | undefined) ?? 0) + 1;
+    const prev = (last.rows[0]?.hash as string | undefined) ?? genesisHash(circleId);
+    const sum = (kind: Leg["kind"]) => -t.legs.filter((l) => l.kind === kind).reduce((a, l) => a + l.amountMinor, 0);
+    const canon = JSON.stringify({
+      seq,
+      at: new Date().toISOString(),
+      kind: t.kind,
+      reference: t.reference,
+      memo: t.memo,
+      pool: sum("circle_pool"),
+      held: sum("circle_holdback"),
+    });
+    const hash = createHash("sha256").update(sealText(prev, canon)).digest("hex");
+    await q.query(
+      "insert into book_seals(circle_id,seq,transaction_id,prev_hash,hash,canon) values ($1,$2,$3,$4,$5,$6)",
+      [circleId, seq, transactionId, prev, hash, canon],
+    );
+  }
+
+  async bookLines(q: Q, circleId: string) {
+    const r = await q.query("select seq,prev_hash,hash,canon from book_seals where circle_id=$1 order by seq", [
+      circleId,
+    ]);
+    return r.rows as { seq: number; prev_hash: string; hash: string; canon: string }[];
+  }
+  async allSeals(q: Q) {
+    const r = await q.query("select circle_id,seq,prev_hash,hash,canon from book_seals order by circle_id,seq");
+    return r.rows as { circle_id: string; seq: number; prev_hash: string; hash: string; canon: string }[];
+  }
+  async sealOfTransaction(q: Q, reference: string) {
+    const r = await q.query(
+      `select b.seq,b.hash from book_seals b join ledger_transactions t on t.id=b.transaction_id where t.reference=$1`,
+      [reference],
+    );
+    return r.rows[0] as { seq: number; hash: string } | undefined;
   }
 
   async hasTransaction(q: Q, reference: string) {
@@ -84,16 +146,29 @@ export class LedgerRepository {
         left join contributions c on 'contribution:'||c.id=t.reference and c.status='paid'
         where t.kind='contribution' and c.id is null
       union all
+      select 'holdback_mismatch',a.circle_id::text from ledger_accounts a
+        left join ledger_entries e on e.account_id=a.id
+        where a.kind='circle_holdback' group by a.circle_id
+        having coalesce(-sum(e.amount_minor),0)<>(select coalesce(sum(h.held_minor-h.covered_minor-h.released_minor),0)
+          from holdbacks h where h.circle_id=a.circle_id)
+      union all
+      select 'negative_holdback',a.circle_id::text from ledger_accounts a join ledger_entries e on e.account_id=a.id
+        where a.kind='circle_holdback' group by a.circle_id having sum(e.amount_minor)>0
+      union all
+      select 'ledger_line_not_sealed',t.reference from ledger_transactions t
+        join ledger_entries e on e.transaction_id=t.id join ledger_accounts a on a.id=e.account_id and a.circle_id is not null
+        left join book_seals b on b.transaction_id=t.id where b.transaction_id is null group by t.reference
+      union all
       select 'negative_pool',a.circle_id::text from ledger_accounts a join ledger_entries e on e.account_id=a.id
         where a.kind='circle_pool' group by a.circle_id having sum(e.amount_minor)>0`);
     return r.rows;
   }
 
   async paidReferencesBetween(q: Q, fromIso: string, toIso: string) {
-    const r = await q.query("select reference from contributions where status='paid' and paid_at>=$1 and paid_at<$2", [
-      fromIso,
-      toIso,
-    ]);
+    const r = await q.query(
+      "select reference from contributions where status='paid' and channel='provider' and paid_at>=$1 and paid_at<$2",
+      [fromIso, toIso],
+    );
     return r.rows.map((x) => x.reference as string);
   }
   async isPaidReference(q: Q, reference: string) {
@@ -114,6 +189,13 @@ export class LedgerRepository {
   async feesMinor(q: Q) {
     const r = await q.query(
       `select coalesce(sum(e.amount_minor),0)::bigint as f from ledger_entries e join ledger_accounts a on a.id=e.account_id where a.kind='provider_fees'`,
+    );
+    return r.rows[0].f as number;
+  }
+  /** What members paid Ajo, less nothing: the fee line shown at payment. */
+  async ajoFeesMinor(q: Q) {
+    const r = await q.query(
+      `select coalesce(-sum(e.amount_minor),0)::bigint as f from ledger_entries e join ledger_accounts a on a.id=e.account_id where a.kind='ajo_fees'`,
     );
     return r.rows[0].f as number;
   }

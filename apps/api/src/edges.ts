@@ -6,11 +6,15 @@ import {
   BullJobQueue,
   LogEmail,
   NoBreachCheck,
+  NoTexts,
   Paystack,
+  PaystackIdentity,
   PwnedPasswords,
   RedisKeyValue,
   ResendEmail,
+  SimulatedIdentity,
   SimulatedPayouts,
+  TermiiTexts,
 } from "./kernel/adapters.js";
 import { createPool } from "./kernel/db.js";
 import { createLogger } from "./kernel/logger.js";
@@ -37,6 +41,11 @@ export function productionEdges(cfg: Config) {
     payments: paystack,
     payouts: cfg.PAYOUT_PROVIDER === "paystack" ? paystack : new SimulatedPayouts(),
     breached: cfg.BREACH_CHECK === "on" ? new PwnedPasswords() : new NoBreachCheck(),
+    texts:
+      cfg.TEXT_PROVIDER === "termii" && cfg.TERMII_API_KEY
+        ? new TermiiTexts(cfg.TERMII_API_KEY, cfg.TERMII_FROM)
+        : new NoTexts(),
+    identity: cfg.PAYOUT_PROVIDER === "paystack" ? new PaystackIdentity(paystack) : new SimulatedIdentity(),
     log,
     report: (error, requestId) => {
       Sentry.captureException(error, { tags: requestId ? { requestId } : {} });

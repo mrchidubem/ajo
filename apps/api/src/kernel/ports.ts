@@ -56,6 +56,8 @@ export interface PaymentProvider {
     reference: string;
     callbackUrl: string;
     metadata: Record<string, string>;
+    /** Which ways to pay the checkout offers. Empty means all of them. */
+    channels?: string[];
   }): Promise<{ authorizationUrl: string }>;
   verify(reference: string): Promise<VerifiedCharge>;
   chargeAuthorization(p: {
@@ -66,6 +68,9 @@ export interface PaymentProvider {
     metadata: Record<string, string>;
   }): Promise<{ status: string }>;
   refund(reference: string): Promise<void>;
+  /** A bank mandate: the member approves it at their bank, and Paystack then lets us charge it like a card. */
+  initializeMandate(p: { email: string; callbackUrl: string }): Promise<{ reference: string; redirectUrl: string }>;
+  verifyMandate(reference: string): Promise<{ active: boolean; code: string | null; label: string }>;
   /** References Paystack reports as successful in a period, for reconciliation. */
   listSuccessful(fromIso: string, toIso: string): Promise<string[]>;
 }
@@ -86,4 +91,23 @@ export interface PayoutProvider {
 
 export interface BreachedPasswords {
   isBreached(password: string): Promise<boolean>;
+}
+
+/** SMS and WhatsApp. available is false until a provider account is connected: nothing pretends otherwise. */
+export interface TextSender {
+  readonly available: boolean;
+  send(message: { to: string; channel: "sms" | "whatsapp"; text: string; idempotencyKey: string }): Promise<void>;
+}
+
+export interface IdentityProvider {
+  /** Pending means the answer comes later, by webhook. */
+  verify(p: {
+    email: string;
+    firstName: string;
+    lastName: string;
+    bvn: string;
+    bankCode: string;
+    accountNumber: string;
+    customerCode: string | null;
+  }): Promise<{ status: "pending" | "verified" | "failed"; customerCode: string | null }>;
 }

@@ -1,4 +1,5 @@
-import type { BooksDto, StatementDto } from "@ajo/shared";
+import { createHash } from "node:crypto";
+import { type BooksDto, type StatementDto, genesisHash, sealText } from "@ajo/shared";
 import type { Db } from "../../kernel/db.js";
 import type { Logger } from "../../kernel/logger.js";
 import type { PaymentProvider } from "../../kernel/ports.js";
@@ -41,9 +42,31 @@ export class LedgerService {
     return ["date,description,reference,amount_ngn,balance_ngn", ...rows].join("\r\n");
   }
 
+  /** Walks every chain from its first line. A changed line, or a removed one, breaks it. */
+  async brokenSeals(): Promise<Problem[]> {
+    const problems: Problem[] = [];
+    let circle = "";
+    let prev = "";
+    let expected = 0;
+    for (const s of await this.repo.allSeals(this.db)) {
+      if (s.circle_id !== circle) {
+        circle = s.circle_id;
+        prev = genesisHash(circle);
+        expected = 1;
+      }
+      const hash = createHash("sha256").update(sealText(prev, s.canon)).digest("hex");
+      if (s.seq !== expected || s.prev_hash !== prev || s.hash !== hash) {
+        problems.push({ problem: "book_seal_broken", target: `${circle}#${s.seq}` });
+      }
+      prev = s.hash;
+      expected = s.seq + 1;
+    }
+    return problems;
+  }
+
   /** Nightly: our books against themselves, then our paid references against Paystack's for the last day. */
   async reconcile(now = new Date()) {
-    const problems: Problem[] = await this.repo.localProblems(this.db);
+    const problems: Problem[] = [...(await this.repo.localProblems(this.db)), ...(await this.brokenSeals())];
     const to = now.toISOString();
     const from = new Date(now.getTime() - 86_400_000).toISOString();
     try {
