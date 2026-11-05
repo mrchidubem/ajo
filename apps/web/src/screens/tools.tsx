@@ -1251,7 +1251,8 @@ export function ReceiptCheck() {
   const q = useQuery<PublicReceiptDto>(`/receipts/${encodeURIComponent(token)}`);
   const notFound = q.error instanceof ApiError && q.error.status === 404;
   return (
-    <main className="grid min-h-svh place-items-center bg-ink px-4 py-8">
+    // clipped sideways: the stamp lands at 2.4x its size and would widen the page while it settles
+    <main className="grid min-h-svh place-items-center overflow-x-clip bg-ink px-4 py-8">
       <div className="rise w-full max-w-[460px]">
         <div className="torn bg-white p-6 md:p-8">
           <Brand />

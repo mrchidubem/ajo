@@ -109,7 +109,8 @@ export default {
       for (const message of batch.messages) {
         try {
           const payload = JobPayload.parse(message.body.payload);
-          await handlers[message.body.queue](payload.id);
+          const result = await handlers[message.body.queue](payload.id);
+          k.log.info({ queue: message.body.queue, id: payload.id, result }, "job done");
           message.ack();
         } catch (e) {
           k.log.error({ queue: message.body.queue, err: (e as Error).message }, "job failed");

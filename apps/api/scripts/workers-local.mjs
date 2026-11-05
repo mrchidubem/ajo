@@ -27,7 +27,7 @@ const vars = {
   ADMIN_EMAILS: process.env.ADMIN_EMAILS ?? "admin@ajo.test",
   BREACH_CHECK: "off",
   IDENTITY_REQUIRED: "off",
-  LOG_LEVEL: "warn",
+  LOG_LEVEL: process.env.LOG_LEVEL ?? "warn",
 };
 // wrangler reads this for local runs only, and it is git-ignored
 writeFileSync(

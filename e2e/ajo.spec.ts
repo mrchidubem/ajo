@@ -180,13 +180,14 @@ test.describe
     test("the last member pays: the pot goes out, once, and the cycle moves on", async () => {
       await pay(friendPage, circleUrl, "₦5,000");
       await expect(friendPage.getByText("Payment confirmed.")).toBeVisible();
+      // the one moment the app stops everything: your pot has landed, shown once.
+      // Wait for it first: while it is open the page behind it is hidden, statement rows included,
+      // and on a fast payout it is already open when the statement loads.
+      const potDay = friendPage.getByRole("dialog", { name: "Your pot has landed" });
       await expect(async () => {
         await friendPage.goto(`${circleUrl}/statement`);
-        await expect(friendPage.getByRole("cell", { name: "Pot to Bola Ade, cycle 1" })).toBeVisible({ timeout: 1000 });
-      }).toPass({ timeout: 20_000 });
-      // the one moment the app stops everything: your pot has landed, shown once
-      const potDay = friendPage.getByRole("dialog", { name: "Your pot has landed" });
-      await expect(potDay).toBeVisible();
+        await expect(potDay).toBeVisible({ timeout: 3000 });
+      }).toPass({ timeout: 30_000 });
       await expect(potDay.getByText("SENT")).toBeVisible();
       await potDay.getByRole("button", { name: "Continue" }).click();
       await expect(potDay).toBeHidden();

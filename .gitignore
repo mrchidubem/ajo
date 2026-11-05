@@ -11,3 +11,5 @@ apps/api/.pgdata*
 apps/.bite-api
 .dev.vars
 .wrangler
+dist-e2e
+test-results-*

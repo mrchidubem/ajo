@@ -36,6 +36,7 @@ export default defineConfig({
       ? [
           {
             command: "npm run dev:workers -w @ajo/api",
+            stdout: "pipe" as const,
             url: "http://localhost:8787/health/live",
             reuseExistingServer: false,
             timeout: 300_000,
@@ -45,8 +46,9 @@ export default defineConfig({
       : []),
     { command: "npm run dev -w @ajo/web", url: "http://localhost:5173", reuseExistingServer: false, timeout: 300_000 },
     // the real built site, for the one thing a dev server can't do: work offline
+    // its own folder: the Worker watches dist, and rewriting it there restarts the Worker mid-request
     {
-      command: "npm run build -w @ajo/web && npm run preview -w @ajo/web -- --port 5174 --strictPort",
+      command: "npm run build -w @ajo/web -- --outDir dist-e2e && npm run preview -w @ajo/web -- --outDir dist-e2e --port 5174 --strictPort",
       url: "http://localhost:5174",
       reuseExistingServer: false,
       timeout: 300_000,

@@ -2,7 +2,7 @@ import type { MeDto } from "@ajo/shared";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { ApiError, api, demoOnly, isDemo, setCsrfToken, whenSignedOut } from "./api";
-import { type Lang, setLanguage } from "./lang";
+import { applyAccountLanguage, type Lang } from "./lang";
 
 type Session = {
   me: MeDto["user"] | null;
@@ -43,13 +43,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [unreachable, setUnreachable] = useState(false);
 
   const refresh = useCallback(async () => {
+    // a language tapped while this was in flight wins over the account's older answer
+    const askedAt = performance.now();
     try {
       const answer = await api.get<MeDto>("/users/me");
       setCsrfToken(answer.csrfToken);
       setMe(answer.user);
       setUnreachable(false);
       remember(true);
-      setLanguage(answer.user.language as Lang);
+      applyAccountLanguage(answer.user.language as Lang, askedAt);
       return answer.user;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {

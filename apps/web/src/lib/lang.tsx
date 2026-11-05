@@ -16,8 +16,12 @@ const loadDictionary = async (lang: Lang) => {
   const load = LOAD[lang];
   if (!load || dictionaries[lang]) return;
   dictionaries[lang] = await load();
+  loaded++;
   for (const fn of listeners) fn();
 };
+// Counts dictionaries that have arrived. Part of the snapshot, so a screen redraws when its words arrive:
+// with the language alone, "pg" before and "pg" after look the same and React skips the redraw.
+let loaded = 0;
 const KEY = "ajo-lang";
 const listeners = new Set<() => void>();
 
@@ -49,6 +53,19 @@ export function setLanguage(lang: Lang) {
   for (const fn of listeners) fn();
 }
 
+// When this browser last picked a language by hand. An account answer asked for before that is older than the choice.
+let chosenAt = -1;
+const choose = (lang: Lang) => {
+  chosenAt = performance.now();
+  setLanguage(lang);
+};
+
+/** The account's saved language, unless the person picked another after the account was asked (askedAt = performance.now()). */
+export function applyAccountLanguage(lang: Lang, askedAt: number) {
+  if (chosenAt >= askedAt) return;
+  setLanguage(lang);
+}
+
 type Vars = Record<string, string | number>;
 /** The saved language is in place before the first paint, so nobody sees a flash of English. */
 export const languageReady = () => loadDictionary(read()).catch(() => {});
@@ -57,7 +74,8 @@ const fill = (text: string, vars?: Vars) =>
 
 /** t("{name} receives this cycle", { name }): the English text is the key, and the fallback. */
 export function useLang() {
-  const lang = useSyncExternalStore(subscribe, read, () => "en" as Lang);
+  const snapshot = useSyncExternalStore(subscribe, () => `${read()}|${loaded}`, () => "en|0");
+  const lang = snapshot.split("|")[0] as Lang;
   const t = (english: string, vars?: Vars) => fill(dictionaries[lang]?.[english] ?? english, vars);
   return { lang, t };
 }
@@ -87,7 +105,7 @@ export function LangToggle({ light, onChange }: { light?: boolean; onChange?: (l
       type="button"
       aria-pressed={lang === l}
       onClick={() => {
-        setLanguage(l);
+        choose(l);
         onChange?.(l);
       }}
       lang={HTML_LANG[l]}
