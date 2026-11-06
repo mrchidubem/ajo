@@ -949,4 +949,15 @@ export const HAUSA: Record<string, string> = {
   Product: "Samfuri",
   "Your account": "Asusunka",
   Support: "Tallafi",
+  Preferences: "Abubuwan da kake so",
+  "Not added yet": "Ba a ƙara ba tukuna",
+  "None saved": "Babu wanda aka ajiye",
+  "Two-step sign-in is on": "Shiga mataki biyu a kunne yake",
+  "Two-step sign-in is off": "Shiga mataki biyu a kashe yake",
+  Show: "Nuna",
+  Hide: "Ɓoye",
+  "Opened this from WhatsApp or another app? Open it in Chrome first.":
+    "Ka buɗe wannan daga WhatsApp ko wata manhaja? Ka fara buɗe ta a Chrome.",
+  "Open your browser's menu.": "Buɗe menu na burauzarka.",
+  "Tap Install app, or Add to Home screen.": "Taɓa Install app, ko Add to Home screen.",
 };

@@ -117,23 +117,28 @@ export function NameRing({
 type BtnKind = "hot" | "ink" | "line" | "ghost";
 type BtnSize = "s" | "m" | "l";
 const btnClass = (kind: BtnKind = "ink", size: BtnSize = "m") =>
-  `inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap transition-colors disabled:opacity-50 [font-stretch:112%] ${
-    { s: "min-h-9 px-3 text-[13px]", m: "min-h-11 px-4 text-[14px]", l: "min-h-14 px-6 text-[16px]" }[size]
+  `inline-flex items-center justify-center gap-2 rounded-[10px] font-semibold whitespace-nowrap select-none transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${
+    { s: "min-h-9 px-3 text-[13.5px]", m: "min-h-11 px-4 text-[14.5px]", l: "min-h-[52px] px-6 text-[16px]" }[size]
   } ${
     {
       hot: "bg-hot text-white hover:bg-hot-2",
-      ink: "btn-ink bg-ink text-white hover:bg-hot",
-      line: "btn-line border-2 border-ink bg-white text-ink hover:bg-ink hover:text-white",
-      ghost: "text-ink underline-offset-4 hover:underline",
+      ink: "btn-ink bg-ink text-white hover:bg-[#2b2b30]",
+      line: "btn-line border border-ink/20 bg-white text-ink hover:border-ink/40 hover:bg-sunk",
+      ghost: "text-ink hover:bg-sunk",
     }[kind]
   }`;
 export const Button = ({
   kind,
   size,
   className = "",
+  children,
   ...p
 }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; size?: BtnSize }) => (
-  <button type="button" {...p} className={`${btnClass(kind, size)} ${className}`} />
+  <button type="button" {...p} className={`${btnClass(kind, size)} ${className}`}>
+    {/* a form's button is only ever switched off while it is sending */}
+    {p.type === "submit" && p.disabled && <Spinner />}
+    {children}
+  </button>
 );
 export const LinkButton = ({
   to,
@@ -271,33 +276,59 @@ export const Stat = ({ label, value, note, hot }: { label: string; value: string
 );
 
 /** The one look of every text box and list in the app. */
-export const fieldClass =
-  "mt-1.5 block min-h-[52px] w-full border border-ink/30 bg-white px-3.5 text-[17px] outline-none transition-shadow focus:border-ink focus:shadow-[0_0_0_3px_rgb(13_13_13/0.12)] disabled:bg-sunk disabled:text-muted";
+const fieldBase =
+  "block min-h-12 w-full rounded-[10px] border border-ink/15 bg-white px-3.5 text-[16px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 hover:border-ink/30 focus:border-ink focus:shadow-[0_0_0_3px_rgb(13_13_13/0.07)] disabled:bg-sunk disabled:text-muted";
+export const fieldClass = `mt-1.5 ${fieldBase}`;
 
 export function Field({
   label,
   hint,
   error,
   id,
+  prefix,
+  type,
   ...p
-}: { label: string; hint?: string; error?: string } & InputHTMLAttributes<HTMLInputElement>) {
+}: { label: string; hint?: string; error?: string; prefix?: string } & InputHTMLAttributes<HTMLInputElement>) {
+  const { t } = useLang();
   const auto = useId();
+  const [shown, setShown] = useState(false);
   const fid = id ?? auto;
   const note = `${fid}-note`;
+  const secret = type === "password";
   return (
     <div>
-      <label htmlFor={fid} className="font-semibold text-[14px] text-ink">
+      <label htmlFor={fid} className="font-medium text-[13.5px] text-ink">
         {label}
       </label>
-      <input
-        id={fid}
-        {...p}
-        aria-invalid={!!error || undefined}
-        aria-describedby={error || hint ? note : undefined}
-        className={`${fieldClass} ${error ? "border-hot focus:border-hot" : ""}`}
-      />
+      <div className="relative mt-1.5">
+        {prefix && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[16px] text-muted"
+          >
+            {prefix}
+          </span>
+        )}
+        <input
+          id={fid}
+          type={secret && shown ? "text" : type}
+          {...p}
+          aria-invalid={!!error || undefined}
+          aria-describedby={error || hint ? note : undefined}
+          className={`${fieldBase} ${prefix ? "pl-8" : ""} ${secret ? "pr-[72px]" : ""} ${error ? "border-hot focus:border-hot focus:shadow-[0_0_0_3px_rgb(201_50_15/0.12)]" : ""}`}
+        />
+        {secret && (
+          <button
+            type="button"
+            onClick={() => setShown(!shown)}
+            className="absolute top-1/2 right-1.5 min-h-9 -translate-y-1/2 rounded-lg px-2.5 font-medium text-[13.5px] text-muted transition-colors hover:bg-sunk hover:text-ink"
+          >
+            {shown ? t("Hide") : t("Show")}
+          </button>
+        )}
+      </div>
       {(error || hint) && (
-        <p id={note} className={`mt-1.5 text-[13.5px] ${error ? "text-hot" : "text-muted"}`}>
+        <p id={note} className={`mt-1.5 text-[13px] leading-snug ${error ? "text-hot" : "text-muted"}`}>
           {error ?? hint}
         </p>
       )}
@@ -319,11 +350,15 @@ export function Toggle({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative h-8 w-14 shrink-0 border-2 transition-colors disabled:opacity-50 ${on ? "border-hot bg-hot" : "border-ink bg-white"}`}
+      className="group grid min-h-11 shrink-0 cursor-pointer place-items-center disabled:opacity-50"
     >
       <span
-        className={`absolute top-[3px] size-[22px] transition-all ${on ? "left-[27px] bg-white" : "left-[3px] bg-ink"}`}
-      />
+        className={`switch relative block h-[30px] w-[50px] rounded-full transition-colors duration-200 ${on ? "switch-on bg-ink" : "bg-ink/25"}`}
+      >
+        <span
+          className={`absolute top-[2px] left-[2px] block size-[26px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.2,0.5,1)] ${on ? "translate-x-5" : ""}`}
+        />
+      </span>
     </button>
   );
 }
@@ -361,6 +396,11 @@ const ICONS: Record<string, string> = {
   down: "M12 4v12M6 11l6 6 6-6M5 21h14",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   arrow: "M4 12h16M14 6l6 6-6 6",
+  right: "M9 6l6 6-6 6",
+  home: "M4 11.5 12 4l8 7.5M6 10v10h12V10",
+  card: "M3 6h18v12H3zM3 10h18M7 15h4",
+  sliders: "M4 7h9M17 7h3M4 17h3M11 17h9M13 5v4h4V5zM7 15v4h4v-4z",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 20c1-4 4-6 7-6s6 2 7 6",
   left: "M20 12H4M10 6l-6 6 6 6",
   calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   up: "M12 19V5M6 11l6-6 6 6",
@@ -436,7 +476,7 @@ export function Failed({ error, retry }: { error: ApiError; retry?: () => void }
   const offline = error.code === "OFFLINE";
   return (
     <div role="alert" className="mx-auto max-w-[640px] border-ink border-t-2 py-6">
-      <span className="grid size-10 place-items-center bg-hot-tint text-hot">
+      <span className="grid size-10 place-items-center rounded-[10px] bg-hot-tint text-hot">
         <Icon name={offline ? "x" : "alert"} />
       </span>
       <h2 className="mt-3 text-[18px]">{offline ? t("You're offline") : t("That didn't work")}</h2>

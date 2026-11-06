@@ -276,7 +276,8 @@ test.describe
       await expect(friendPage.getByText("GTBank •••• 6789")).toBeVisible();
 
       await friendPage.goto("/settings");
-      await friendPage.getByRole("button", { name: "Pidgin" }).click();
+      await friendPage.getByLabel("Language").click();
+      await friendPage.getByRole("option", { name: "Pidgin" }).click();
       await expect(friendPage.getByRole("link", { name: "Your ajo" }).first()).toBeVisible();
       await friendPage.reload();
       await expect(friendPage.getByRole("link", { name: "Your ajo" }).first()).toBeVisible();
@@ -367,10 +368,10 @@ test.describe
       await page.waitForURL("**/signin?next=*");
       await page.getByRole("button", { name: "Use my password instead" }).click();
       await page.getByLabel("Email").fill(friendEmail);
-      await page.getByLabel("Password").fill("not the right password");
+      await page.getByLabel("Password", { exact: true }).fill("not the right password");
       await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.getByText("Invalid email or password")).toBeVisible();
-      await page.getByLabel("Password").fill(PASSWORD);
+      await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
       await page.getByRole("button", { name: "Continue" }).click();
       await page.waitForURL("**/circles");
       await page.goto("/settings");
@@ -452,6 +453,8 @@ test.describe("every screen, at every width", () => {
     "/demo/status",
     "/demo/settings?tab=Payment+methods",
     "/demo/settings?tab=Notifications",
+    "/demo/settings?tab=Preferences",
+    "/demo/settings?tab=Your+data",
     "/demo/circles/forming",
     "/demo/people/office/u-chi",
     "/demo/calendar",
@@ -550,7 +553,7 @@ test.describe("what makes Ajo different, in a real browser", () => {
     await page.goto("/demo/goals");
     await expect(page.getByRole("heading", { name: "School fees" })).toBeVisible();
     await expect(page.getByText(/You're ₦50,000 short/)).toBeVisible();
-    await page.goto("/demo/settings");
+    await page.goto("/demo/settings?tab=Preferences");
     await page.getByRole("switch", { name: "Low-data mode" }).click();
     await expect(page.locator("html")).toHaveClass(/low-data/);
     await page.reload();
@@ -566,7 +569,8 @@ test.describe("what makes Ajo different, in a real browser", () => {
       ["Pidgin", "pcm"],
       ["English", "en"],
     ] as const) {
-      await page.getByRole("button", { name: label, exact: true }).click();
+      await page.getByLabel("Language").click();
+      await page.getByRole("option", { name: label, exact: true }).click();
       await expect(page.locator("html")).toHaveAttribute("lang", code);
     }
   });

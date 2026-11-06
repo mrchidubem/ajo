@@ -85,14 +85,14 @@ export function PayMethodPicker({ value, onChange }: { value: PayMethod; onChang
   return (
     <fieldset>
       <legend className="font-semibold text-[14px]">{t("How you'll pay")}</legend>
-      <div className="mt-1.5 grid grid-cols-3 gap-1 bg-sunk p-1">
+      <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-[11px] bg-sunk p-1">
         {METHODS.map(([id, label]) => (
           <button
             key={id}
             type="button"
             aria-pressed={value === id}
             onClick={() => onChange(id)}
-            className={`min-h-11 px-1 text-[13.5px] ${value === id ? "bg-ink font-semibold text-white" : "text-ink-2"}`}
+            className={`min-h-11 px-1 text-[13.5px] ${value === id ? "seg-on font-semibold" : "text-ink-2"}`}
           >
             {t(label)}
           </button>
@@ -1157,7 +1157,7 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => void pick(e.target.files?.[0])}
-              className="mt-1.5 block w-full text-[14px] text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:border-2 file:border-ink file:bg-white file:px-4 file:font-semibold file:text-[14px] file:text-ink"
+              className="mt-1.5 block w-full text-[14px] text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-[10px] file:border file:border-solid file:border-ink/20 file:bg-white file:px-4 file:font-semibold file:text-[14px] file:text-ink"
             />
             {proofError && <p className="mt-1 text-[13px] text-hot">{proofError}</p>}
             {proof && <p className="mt-1 text-[13px] text-good">{t("Picture ready.")}</p>}

@@ -8,10 +8,10 @@ import {
 } from "@ajo/shared";
 import QRCode from "qrcode";
 import { type FormEvent, useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { deviceName, moment } from "../lib/format";
-import { type Lang, LangToggle, useLang } from "../lib/lang";
+import { type Lang, useLang } from "../lib/lang";
 import { useMe, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
 import { Badge, Button, Card, CardHead, errorText, Field, Icon, Loaded, Notice, Page, Toggle } from "../ui";
@@ -25,8 +25,8 @@ import {
   PreferencesCard,
   RecordCard,
 } from "./account-tools";
-import { PhoneAlertsCard } from "../ui/phone";
-import { Picker } from "../ui/pickers";
+import { InstallRow, PhoneAlertsCard } from "../ui/phone";
+import { LanguagePicker, Picker } from "../ui/pickers";
 import { check, SecretField, useSubmit } from "./auth";
 
 export function BankSelect({
@@ -110,37 +110,115 @@ function PayoutForm({ onSaved, saveLabel }: { onSaved: () => void; saveLabel: st
 
 // ---------- First run: three questions, then you're in ----------
 // ---------- Settings ----------
-const TABS = ["Profile", "Payout account", "Payment methods", "Security", "Notifications"] as const;
+const SECTIONS = [
+  ["Profile", "user"],
+  ["Payout account", "bank"],
+  ["Payment methods", "card"],
+  ["Security", "lock"],
+  ["Notifications", "bell"],
+  ["Preferences", "sliders"],
+  ["Your data", "down"],
+] as const;
+type Section = (typeof SECTIONS)[number][0];
+
+/** What each row says at a glance, so you often don't need to open it. */
+function useSummaries(): Partial<Record<Section, string>> {
+  const { t } = useLang();
+  const me = useMe();
+  return {
+    Profile: me.name,
+    "Payout account": me.payoutAccount
+      ? `${me.payoutAccount.bankName} •••• ${me.payoutAccount.last4}`
+      : t("Not added yet"),
+    "Payment methods": me.card ?? t("None saved"),
+    Security: me.twoStep ? t("Two-step sign-in is on") : t("Two-step sign-in is off"),
+  };
+}
 
 export function Settings() {
   const { t } = useLang();
-  const [params, setParams] = useSearchParams();
-  const tab = TABS.find((x) => x === params.get("tab")) ?? "Profile";
+  const nav = useNavigate();
+  const { signOut } = useSession();
+  const [params] = useSearchParams();
+  const summaries = useSummaries();
+  const asked = SECTIONS.find(([name]) => name === params.get("tab"))?.[0];
+  const tab: Section = asked ?? "Profile";
   return (
     <Page title={t("Settings")}>
-      <div
-        role="tablist"
-        className="no-bar -mx-4 mb-5 flex overflow-x-auto border-ink/15 border-b px-4 [mask-image:linear-gradient(to_right,#000_calc(100%-36px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
-      >
-        {TABS.map((name) => (
-          <button
-            key={name}
-            role="tab"
-            type="button"
-            aria-selected={tab === name}
-            onClick={() => setParams({ tab: name }, { replace: true })}
-            className={`-mb-px min-h-12 whitespace-nowrap border-b-[3px] px-3 font-semibold text-[14px] transition-colors first:pl-0 md:px-4 md:first:pl-0 ${tab === name ? "border-hot" : "border-transparent text-muted hover:text-ink"}`}
+      <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
+        {/* on a phone this is the whole first screen; on a computer it stays beside what you're reading */}
+        <nav aria-label={t("Settings")} className={asked ? "hidden lg:block" : ""}>
+          <ul className="paper divide-y divide-line">
+            {SECTIONS.map(([name, icon]) => {
+              const open = tab === name;
+              return (
+                <li key={name}>
+                  <Link
+                    to={`?tab=${encodeURIComponent(name)}`}
+                    replace={!!asked}
+                    aria-current={open ? "page" : undefined}
+                    className={`flex min-h-[60px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-sunk active:bg-sunk ${open ? "lg:bg-sunk" : ""}`}
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-sunk text-ink-2">
+                      <Icon name={icon} size={18} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-[15px]">{t(name)}</span>
+                      {summaries[name] && (
+                        <span className="block truncate text-[13px] text-muted lg:hidden">{summaries[name]}</span>
+                      )}
+                    </span>
+                    <Icon name="right" size={16} className="text-muted lg:hidden" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-4 lg:hidden">
+            <InstallRow />
+          </div>
+          <Button
+            kind="line"
+            className="mt-4 w-full"
+            onClick={() => {
+              void signOut().then(() => nav("/", { replace: true }));
+            }}
           >
-            {t(name)}
-          </button>
-        ))}
-      </div>
-      <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-6">
-        {tab === "Profile" && <ProfileTab />}
-        {tab === "Payout account" && <PayoutTab />}
-        {tab === "Payment methods" && <PaymentMethodsTab />}
-        {tab === "Security" && <SecurityTab />}
-        {tab === "Notifications" && <NotificationsTab />}
+            {t("Sign out")}
+          </Button>
+        </nav>
+        <div className={asked ? "min-w-0" : "hidden min-w-0 lg:block"}>
+          {asked && (
+            <Link
+              to="/settings"
+              replace
+              className="mb-3 inline-flex min-h-10 items-center gap-1.5 font-semibold text-[14px] lg:hidden"
+            >
+              <Icon name="left" size={16} />
+              {t("Settings")}
+            </Link>
+          )}
+          <h2 className="mb-4 text-[24px] lg:text-[28px]">{t(tab)}</h2>
+          <div className="grid max-w-[720px] gap-5">
+            {tab === "Profile" && <ProfileTab />}
+            {tab === "Payout account" && <PayoutTab />}
+            {tab === "Payment methods" && <PaymentMethodsTab />}
+            {tab === "Security" && <SecurityTab />}
+            {tab === "Notifications" && <NotificationsTab />}
+            {tab === "Preferences" && (
+              <>
+                <PreferencesCard />
+                <InstallRow />
+              </>
+            )}
+            {tab === "Your data" && (
+              <>
+                <RecordCard />
+                <AccountExtras />
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </Page>
   );
@@ -149,8 +227,7 @@ export function Settings() {
 function ProfileTab() {
   const { t } = useLang();
   const me = useMe();
-  const nav = useNavigate();
-  const { refresh, signOut } = useSession();
+  const { refresh } = useSession();
   const [name, setName] = useState(me.name);
   const [saved, setSaved] = useState(false);
   const f = useSubmit();
@@ -176,10 +253,7 @@ function ProfileTab() {
             error={f.fields.name}
           />
           <ChangeEmailCard />
-          <div>
-            <p className="mb-2 font-semibold text-[14px]">{t("Language")}</p>
-            <LangToggle onChange={(language: Lang) => void api.put("/users/me", { language })} />
-          </div>
+          <LanguagePicker onChange={(language: Lang) => void api.put("/users/me", { language })} />
           {saved && <Notice>{t("Saved.")}</Notice>}
           {f.error && <Notice tone="hot">{f.error}</Notice>}
           <div>
@@ -188,19 +262,6 @@ function ProfileTab() {
             </Button>
           </div>
         </form>
-      </Card>
-      <PreferencesCard />
-      <RecordCard />
-      <AccountExtras />
-      <Card className="py-4 md:py-6">
-        <Button
-          kind="line"
-          onClick={() => {
-            void signOut().then(() => nav("/", { replace: true }));
-          }}
-        >
-          {t("Sign out")}
-        </Button>
       </Card>
     </>
   );
@@ -217,7 +278,7 @@ function PayoutTab() {
       <h2 className="text-[17px]">{t("Where your pot goes")}</h2>
       {account && (
         <div className="mt-3 flex items-center gap-3 border-line border-y py-3.5">
-          <span className="grid size-10 place-items-center bg-sunk">
+          <span className="grid size-10 place-items-center rounded-[10px] bg-sunk">
             <Icon name="bank" />
           </span>
           <span className="min-w-0 flex-1">
@@ -553,8 +614,8 @@ function DevicesCard() {
 function NotificationsTab() {
   return (
     <>
-      <EmailChoices />
       <PhoneAlertsCard />
+      <EmailChoices />
       <PhoneCard />
     </>
   );

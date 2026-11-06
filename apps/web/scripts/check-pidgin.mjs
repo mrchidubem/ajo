@@ -17,7 +17,16 @@ for (const file of walk("src")) {
   for (const m of text.matchAll(/\bt\(name\)/g)) void m;
 }
 // these reach t() through a variable: the settings tabs and the errors the API sends
-for (const tab of ["Profile", "Payout account", "Payment methods", "Security", "Notifications"]) used.add(tab);
+for (const tab of [
+  "Profile",
+  "Payout account",
+  "Payment methods",
+  "Security",
+  "Notifications",
+  "Preferences",
+  "Your data",
+])
+  used.add(tab);
 // the words in small tables, and each step of a dispute, as the API writes them
 for (const m of readFileSync("src/screens/tools.tsx", "utf8").matchAll(/^\s*(?:\w+|"\w+"): (?:\[)?"([A-Z][^"]+)"/gm))
   used.add(m[1]);

@@ -186,8 +186,34 @@ test.describe("comfort", () => {
     await expect(dialog).toHaveCount(0);
   });
 
-  test("dark stays dark after a reload, and the top bar stays readable", async ({ page }) => {
+  test("on a phone, Settings is a list, and installing is always on offer", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/demo/settings");
+    await expect(page.getByRole("link", { name: /^Security/ })).toBeVisible();
+    await page.getByRole("button", { name: "Add it" }).click();
+    await expect(page.getByRole("dialog", { name: "Put Ajo on your phone" })).toBeVisible();
+    await page.getByRole("button", { name: "Got it" }).click();
+    await page.getByRole("link", { name: /^Security/ }).click();
+    await expect(page.getByRole("heading", { name: "Security", exact: true })).toBeVisible();
+    await page.locator("main").getByRole("link", { name: "Settings", exact: true }).click();
+    await expect(page.getByRole("link", { name: /^Security/ })).toBeVisible();
+  });
+
+  test("a password can be shown", async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto("/signin");
+    await page.getByRole("button", { name: "Use my password instead" }).click();
+    const box = page.getByLabel("Password", { exact: true });
+    await box.fill("a secret");
+    await expect(box).toHaveAttribute("type", "password");
+    await page.getByRole("button", { name: "Show" }).click();
+    await expect(box).toHaveAttribute("type", "text");
+    await context.close();
+  });
+
+  test("dark stays dark after a reload, and the top bar stays readable", async ({ page }) => {
+    await page.goto("/demo/settings?tab=Preferences");
     await page.getByRole("button", { name: "Dark" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.reload();

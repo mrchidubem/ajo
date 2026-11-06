@@ -73,7 +73,7 @@ const Row = ({ r, fresh, onGo }: { r: ActivityRowDto; fresh: boolean; onGo: () =
         onClick={onGo}
         className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-sunk"
       >
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-sunk text-ink-2">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[10px] bg-sunk text-ink-2">
           <Icon name={activityIcon(r.kind)} size={15} />
         </span>
         <span className="min-w-0 flex-1">

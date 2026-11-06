@@ -112,6 +112,7 @@ const CodeField = ({
   value,
   onChange,
   error,
+  maxLength,
   ...rest
 }: {
   label: string;
@@ -121,22 +122,53 @@ const CodeField = ({
   maxLength?: number;
   autoComplete?: string;
   inputMode?: "numeric" | "text";
-}) => (
-  <div>
-    <label htmlFor="code" className="font-semibold text-[14px]">
-      {label}
-    </label>
-    <input
-      id="code"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      aria-invalid={!!error || undefined}
-      {...rest}
-      className={`${fieldClass} type min-h-16 min-w-0 text-center text-[32px] tracking-[0.25em] ${error ? "border-hot focus:border-hot" : ""}`}
-    />
-    {error && <p className="mt-1.5 text-[13.5px] text-hot">{error}</p>}
-  </div>
-);
+}) => {
+  const [focused, setFocused] = useState(false);
+  // a recovery code is longer, and has letters: that one stays a plain box
+  const boxes = maxLength === 6;
+  const at = Math.min(value.length, 5);
+  return (
+    <div>
+      <label htmlFor="code" className="font-medium text-[13.5px]">
+        {label}
+      </label>
+      <div className={boxes ? "relative mt-1.5 grid grid-cols-6 gap-2" : ""}>
+        {boxes &&
+          Array.from({ length: 6 }, (_, i) => (
+            <span
+              key={i}
+              aria-hidden
+              className={`type grid aspect-[5/6] max-h-16 place-items-center rounded-[10px] border bg-white font-bold text-[24px] transition-[border-color,box-shadow] ${
+                error
+                  ? "border-hot"
+                  : focused && i === at
+                    ? "border-ink shadow-[0_0_0_3px_rgb(13_13_13/0.07)]"
+                    : "border-ink/15"
+              }`}
+            >
+              {value[i] ?? ""}
+            </span>
+          ))}
+        <input
+          id="code"
+          value={value}
+          maxLength={maxLength}
+          onChange={(e) => onChange(e.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          aria-invalid={!!error || undefined}
+          {...rest}
+          className={
+            boxes
+              ? "absolute inset-0 size-full cursor-text text-transparent caret-transparent opacity-0 outline-none"
+              : `${fieldClass} type min-h-14 min-w-0 text-center text-[24px] tracking-[0.2em] ${error ? "border-hot focus:border-hot" : ""}`
+          }
+        />
+      </div>
+      {error && <p className="mt-1.5 text-[13px] text-hot">{error}</p>}
+    </div>
+  );
+};
 
 /** Continue with Google. Shown only where Google has been switched on. */
 function GoogleButton({ next }: { next: string }) {
@@ -147,7 +179,7 @@ function GoogleButton({ next }: { next: string }) {
     <>
       <a
         href={`${API_BASE}/auth/google?next=${encodeURIComponent(next)}`}
-        className="flex min-h-14 items-center justify-center gap-3 border-2 border-ink bg-white font-semibold text-[16px] text-ink transition-colors [font-stretch:112%] hover:bg-sunk"
+        className="flex min-h-[52px] items-center justify-center gap-3 rounded-[10px] border border-ink/20 bg-white font-semibold text-[16px] text-ink transition-colors hover:border-ink/40 hover:bg-sunk"
       >
         <svg viewBox="0 0 24 24" aria-hidden className="size-5">
           <path
@@ -599,7 +631,7 @@ export function ResetPassword() {
       >
         <Link
           to="/signin"
-          className="inline-flex min-h-14 items-center bg-ink px-6 font-semibold text-[16px] text-white [font-stretch:112%] hover:bg-hot"
+          className="inline-flex min-h-[52px] items-center rounded-[10px] bg-ink px-6 font-semibold text-[16px] text-white hover:bg-[#2b2b30]"
         >
           {t("Sign in")}
         </Link>

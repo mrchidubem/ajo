@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { dayFull, dayLong, todayInLagos } from "../lib/format";
-import { chooseLanguage, HTML_LANG, LANGUAGE_NAMES, type Lang, useLang } from "../lib/lang";
+import { chooseLanguage, DRAFT, HTML_LANG, LANGUAGE_NAMES, type Lang, useLang } from "../lib/lang";
 import { Dialog, fieldClass, Icon } from ".";
 
 // Ajo's own lists and calendar. On a phone they rise from the bottom, where a thumb can reach them.
@@ -223,6 +223,29 @@ export function Picker({
   );
 }
 
+/** In Settings: the same list, with the note that three of the languages are still drafts. */
+export function LanguagePicker({ onChange }: { onChange?: (lang: Lang) => void }) {
+  const { t, lang } = useLang();
+  return (
+    <div>
+      <Picker
+        label={t("Language")}
+        value={lang}
+        onChange={(v) => {
+          chooseLanguage(v as Lang);
+          onChange?.(v as Lang);
+        }}
+        options={LANGUAGE_NAMES.map(([l, name]) => ({ value: l, label: name, lang: HTML_LANG[l] }))}
+      />
+      {DRAFT[lang] && (
+        <p lang={HTML_LANG[lang]} className="mt-1.5 text-[13px] text-muted">
+          {DRAFT[lang]}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** The small one for a top bar: the language you're reading in, one tap from any other. */
 export function LangSelect({ light }: { light?: boolean }) {
   const { lang } = useLang();
@@ -353,7 +376,7 @@ function Calendar({
               aria-pressed={picked}
               onClick={() => onPick(day)}
               className={`num mx-auto grid size-11 place-items-center text-[15px] disabled:text-muted disabled:opacity-40 ${
-                picked ? "seg-on bg-ink font-bold text-white" : "hover:bg-sunk"
+                picked ? "rounded-[10px] bg-ink font-bold text-white" : "rounded-[10px] hover:bg-sunk"
               } ${day === today && !picked ? "underline decoration-2 decoration-hot underline-offset-4" : ""}`}
             >
               {i + 1}

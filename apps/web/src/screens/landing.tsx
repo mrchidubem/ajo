@@ -14,6 +14,7 @@ import { naira } from "../lib/format";
 import { demoOnly } from "../lib/api";
 import { LangToggle, useLang } from "../lib/lang";
 import { NameRing, Stamp, stampLean } from "../ui";
+import { useInstallAction } from "../ui/phone";
 import { LangSelect } from "../ui/pickers";
 import { Seal, SealedRing } from "../ui/seal";
 import { Brand } from "../ui/brand";
@@ -134,7 +135,7 @@ function TopBar({ shown }: { shown: boolean }) {
           </Door>
           <Door
             to="/start"
-            className="inline-flex min-h-11 items-center bg-hot px-5 font-semibold text-[15px] text-white transition-colors [font-stretch:112%] hover:bg-ink"
+            className="inline-flex min-h-11 items-center rounded-[10px] bg-hot px-5 font-semibold text-[15px] text-white transition-colors [font-stretch:112%] hover:bg-ink"
           >
             {t("Start a circle")}
           </Door>
@@ -637,6 +638,7 @@ function OldWay() {
 
 export function Landing() {
   const { t } = useLang();
+  const install = useInstallAction();
   // parts below the fold wait to rise in only once this script is running: without it, everything simply shows
   const [watching, setWatching] = useState(false);
   useEffect(() => setWatching(true), []);
@@ -768,13 +770,13 @@ export function Landing() {
           <div className="line-up mt-6 flex flex-wrap gap-3 md:mt-7" style={delay(260)}>
             <Door
               to="/start"
-              className="inline-flex min-h-14 items-center bg-[#c9320f] px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink"
+              className="inline-flex min-h-14 items-center rounded-[10px] bg-[#c9320f] px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink"
             >
               {t("Start a circle")}
             </Door>
             <a
               href="/demo"
-              className="inline-flex min-h-14 items-center border-2 border-white px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink"
+              className="inline-flex min-h-14 items-center rounded-[10px] border-2 border-white px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink"
             >
               {t("Try the live demo")}
             </a>
@@ -980,7 +982,7 @@ export function Landing() {
               <Reveal wait={150}>
                 <Door
                   to="/start"
-                  className="mt-8 inline-flex min-h-14 items-center bg-white px-7 font-semibold text-[17px] text-ink transition-colors [font-stretch:112%] hover:bg-ink hover:text-white"
+                  className="mt-8 inline-flex min-h-14 items-center rounded-[10px] bg-white px-7 font-semibold text-[17px] text-ink transition-colors [font-stretch:112%] hover:bg-ink hover:text-white"
                 >
                   {t("Start a circle")}
                 </Door>
@@ -1030,6 +1032,18 @@ export function Landing() {
                         </a>
                       </li>
                     ))}
+                    {title === t("Your account") && !install.done && (
+                      <li>
+                        <button
+                          type="button"
+                          onClick={install.start}
+                          className="text-left text-white/85 transition-colors hover:text-white"
+                        >
+                          {t("Put Ajo on your phone")}
+                        </button>
+                        {install.sheet}
+                      </li>
+                    )}
                   </ul>
                 </nav>
               ))}
@@ -1063,7 +1077,7 @@ export function NotFound() {
         <h1 className="display mt-6 text-[48px] md:text-[80px]">{t("This page isn't in the book.")}</h1>
         <Link
           to="/"
-          className="mt-7 inline-flex min-h-14 items-center bg-hot px-7 font-semibold text-[16px] text-white [font-stretch:112%] hover:bg-white hover:text-[#0d0d0d]"
+          className="mt-7 inline-flex min-h-14 items-center rounded-[10px] bg-hot px-7 font-semibold text-[16px] text-white [font-stretch:112%] hover:bg-white hover:text-[#0d0d0d]"
         >
           {t("Back to Ajo")}
         </Link>

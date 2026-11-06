@@ -46,7 +46,7 @@ export function PhotoCard() {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Avatar key={version} name={me.name} size={52} photoOf={me.hasPhoto ? me.id : null} />
-      <label className="inline-flex min-h-9 cursor-pointer items-center justify-center border-2 border-ink bg-white px-3 font-semibold text-[13px] hover:bg-ink hover:text-white [font-stretch:112%]">
+      <label className="btn-line inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[10px] border border-ink/20 bg-white px-3 font-semibold text-[13.5px] transition-colors hover:border-ink/40 hover:bg-sunk">
         {busy ? <Spinner /> : t("Change photo")}
         <input
           type="file"
@@ -335,14 +335,14 @@ export function PhoneCard() {
             onChange={(e) => setPhone(e.target.value)}
             error={f.fields.phone}
           />
-          <div className="grid grid-cols-2 gap-1 bg-sunk p-1">
+          <div className="grid grid-cols-2 gap-1 rounded-[11px] bg-sunk p-1">
             {(["whatsapp", "sms"] as const).map((x) => (
               <button
                 key={x}
                 type="button"
                 aria-pressed={channel === x}
                 onClick={() => setChannel(x)}
-                className={`min-h-10 text-[14px] ${channel === x ? "bg-ink font-semibold text-white" : "text-ink-2"}`}
+                className={`min-h-10 text-[14px] ${channel === x ? "seg-on font-semibold" : "text-ink-2"}`}
               >
                 {x === "whatsapp" ? "WhatsApp" : "SMS"}
               </button>
@@ -513,7 +513,11 @@ export function PreferencesCard() {
       <ul className="divide-y divide-line">
         <li className="py-3.5">
           <span className="block font-medium text-[15px]">{t("Appearance")}</span>
-          <div role="group" aria-label={t("Appearance")} className="mt-2 grid grid-cols-3 gap-1 bg-sunk p-1">
+          <div
+            role="group"
+            aria-label={t("Appearance")}
+            className="mt-2 grid grid-cols-3 gap-1 rounded-[11px] bg-sunk p-1"
+          >
             {themes.map(([x, word]) => (
               <button
                 key={x}
@@ -523,7 +527,7 @@ export function PreferencesCard() {
                   setChosen(x);
                   setTheme(x);
                 }}
-                className={`min-h-10 px-1 text-[14px] ${theme === x ? "seg-on bg-ink font-semibold text-white" : "text-ink-2"}`}
+                className={`min-h-10 px-0.5 text-[13px] leading-tight ${theme === x ? "seg-on font-semibold" : "text-ink-2"}`}
               >
                 {word}
               </button>

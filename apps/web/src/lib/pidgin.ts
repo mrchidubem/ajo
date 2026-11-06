@@ -1044,4 +1044,15 @@ export const PIDGIN: Record<string, string> = {
   "This circle hasn't finished yet": "This ajo never finish",
   "Write something first": "Write something first",
   "That isn't a phone's push address": "That one no be phone push address",
+  Preferences: "How you want am",
+  "Not added yet": "You never add am",
+  "None saved": "Nothing dey saved",
+  "Two-step sign-in is on": "Two-step sign-in dey on",
+  "Two-step sign-in is off": "Two-step sign-in dey off",
+  Show: "Show",
+  Hide: "Hide",
+  "Opened this from WhatsApp or another app? Open it in Chrome first.":
+    "You open this one from WhatsApp or another app? First open am for Chrome.",
+  "Open your browser's menu.": "Open your browser menu.",
+  "Tap Install app, or Add to Home screen.": "Tap Install app, or Add to Home screen.",
 };

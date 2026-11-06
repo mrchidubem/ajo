@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { inPreview } from "../lib/api";
 import { useInstall } from "../lib/install";
 import { useLang } from "../lib/lang";
-import { type PhoneAlerts, phoneAlerts, turnOffAlerts, turnOnAlerts } from "../lib/push";
+import { isIphone, type PhoneAlerts, phoneAlerts, turnOffAlerts, turnOnAlerts } from "../lib/push";
 import { Button, Card, Dialog, Icon, Notice, Toggle } from ".";
 
 const NOT_NOW = "ajo-install-later";
@@ -14,24 +15,33 @@ const saidLater = () => {
   }
 };
 
-/** The steps on an iPhone, which has no install button we are allowed to press for them. */
-export function IphoneSteps({ onClose }: { onClose: () => void }) {
+/** When we can't press the button for them: an iPhone, or a browser that keeps its install option in its own menu. */
+export function InstallSteps({ onClose }: { onClose: () => void }) {
   const { t } = useLang();
+  const steps = isIphone()
+    ? [
+        t("Open Ajo in Safari, if you aren't there already."),
+        t("Tap the Share button at the bottom of the screen."),
+        t("Choose Add to Home Screen, then Add."),
+        t("Open Ajo from your home screen."),
+      ]
+    : [
+        t("Opened this from WhatsApp or another app? Open it in Chrome first."),
+        t("Open your browser's menu."),
+        t("Tap Install app, or Add to Home screen."),
+        t("Open Ajo from your home screen."),
+      ];
   return createPortal(
     <Dialog
-      label={t("Put Ajo on your iPhone")}
+      label={t("Put Ajo on your phone")}
       onClose={onClose}
+      closeOnBackdrop
       className="flex items-end justify-center bg-ink/60 md:items-center"
       panelClass="paper sheet w-full max-w-[460px] p-5 md:p-7"
     >
-      <h2 className="text-[22px]">{t("Put Ajo on your iPhone")}</h2>
+      <h2 className="text-[22px]">{t("Put Ajo on your phone")}</h2>
       <ol className="mt-4 grid gap-3 text-[16px]">
-        {[
-          t("Open Ajo in Safari, if you aren't there already."),
-          t("Tap the Share button at the bottom of the screen."),
-          t("Choose Add to Home Screen, then Add."),
-          t("Open Ajo from your home screen."),
-        ].map((step, i) => (
+        {steps.map((step, i) => (
           <li key={step} className="flex gap-3">
             <span className="type font-bold text-hot">{i + 1}.</span>
             <span>{step}</span>
@@ -46,14 +56,46 @@ export function IphoneSteps({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** On Home, on a phone: once, and easy to dismiss. */
+/** The browser's own install box when it offers one, and the steps when it doesn't. Nobody is ever left with nothing. */
+export function useInstallAction() {
+  const { done, can, install } = useInstall();
+  const [steps, setSteps] = useState(false);
+  return {
+    done,
+    start: () => (can ? void install() : setSteps(true)),
+    sheet: steps ? <InstallSteps onClose={() => setSteps(false)} /> : null,
+  };
+}
+
+/** Always in Settings, until it's done. */
+export function InstallRow() {
+  const { t } = useLang();
+  const { done, start, sheet } = useInstallAction();
+  if (done || inPreview) return null;
+  return (
+    <div className="paper flex items-center gap-3 px-4 py-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-sunk text-ink-2">
+        <Icon name="down" size={18} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-[15px]">{t("Put Ajo on your phone")}</span>
+        <span className="block text-[13px] text-muted">{t("It opens like an app, and you can get alerts.")}</span>
+      </span>
+      <Button kind="ink" size="s" onClick={start}>
+        {t("Add it")}
+      </Button>
+      {sheet}
+    </div>
+  );
+}
+
+/** On Home, on a phone: until someone adds it or says not now. Settings keeps it either way. */
 export function InstallBand() {
   const { t } = useLang();
-  const { done, can, iphone, install } = useInstall();
+  const { done, start, sheet } = useInstallAction();
   const [later, setLater] = useState(saidLater);
-  const [steps, setSteps] = useState(false);
   const isPhone = window.matchMedia("(max-width: 767px)").matches;
-  if (done || later || !isPhone || !(can || iphone)) return null;
+  if (done || later || !isPhone || inPreview) return null;
   const dismiss = () => {
     setLater(true);
     try {
@@ -63,23 +105,23 @@ export function InstallBand() {
     }
   };
   return (
-    <div className="paper mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4">
-      <span className="grid size-10 shrink-0 place-items-center bg-sunk">
-        <Icon name="down" />
+    <div className="paper mb-5 flex flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3.5">
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-sunk text-ink-2">
+        <Icon name="down" size={18} />
       </span>
       <span className="min-w-0 flex-1 basis-[200px]">
-        <span className="block font-bold text-[16px] [font-stretch:112%]">{t("Put Ajo on your phone")}</span>
-        <span className="block text-[14px] text-muted">{t("It opens like an app, and you can get alerts.")}</span>
+        <span className="block font-semibold text-[15px]">{t("Put Ajo on your phone")}</span>
+        <span className="block text-[13px] text-muted">{t("It opens like an app, and you can get alerts.")}</span>
       </span>
-      <span className="flex items-center gap-3">
-        <Button kind="ink" size="s" onClick={() => (can ? void install() : setSteps(true))}>
+      <span className="flex items-center gap-2">
+        <Button kind="ink" size="s" onClick={start}>
           {t("Add it")}
         </Button>
-        <button type="button" onClick={dismiss} className="font-semibold text-[14px] underline underline-offset-4">
+        <Button kind="ghost" size="s" onClick={dismiss}>
           {t("Not now")}
-        </button>
+        </Button>
       </span>
-      {steps && <IphoneSteps onClose={() => setSteps(false)} />}
+      {sheet}
     </div>
   );
 }
@@ -87,12 +129,10 @@ export function InstallBand() {
 /** In Settings: alerts on this phone, and putting Ajo on it. */
 export function PhoneAlertsCard() {
   const { t } = useLang();
-  const { done, can, iphone, install } = useInstall();
   const [state, setState] = useState<PhoneAlerts | null>(null);
   const [key, setKey] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [steps, setSteps] = useState(false);
   useEffect(() => {
     let gone = false;
     void phoneAlerts()
@@ -135,38 +175,19 @@ export function PhoneAlertsCard() {
     unsupported: t("This browser can't show alerts. Try Chrome on Android, or Ajo on an iPhone's home screen."),
   };
   const canSwitch = state === "on" || state === "off";
-  const showInstall = !done && (can || iphone);
-  if (!state || (state === "not-offered" && !showInstall)) return null;
+  if (!state || state === "not-offered") return null;
   return (
-    <Card className="mt-5 py-1">
-      <ul className="divide-y divide-line">
-        {state !== "not-offered" && (
-          <li className="flex items-center justify-between gap-4 py-3.5">
-            <span>
-              <span className="block font-medium text-[15px]">{t("Phone alerts")}</span>
-              <span className="block text-[13.5px] text-muted">
-                {say[state] ?? t("The moment someone pays, joins or writes, even with Ajo closed")}
-              </span>
-            </span>
-            {canSwitch && <Toggle label={t("Phone alerts")} on={state === "on"} onChange={(on) => !busy && flip(on)} />}
-          </li>
-        )}
-        {showInstall && (
-          <li className="flex items-center justify-between gap-4 py-3.5">
-            <span>
-              <span className="block font-medium text-[15px]">{t("Put Ajo on your phone")}</span>
-              <span className="block text-[13.5px] text-muted">
-                {t("It opens like an app, and you can get alerts.")}
-              </span>
-            </span>
-            <Button kind="line" size="s" onClick={() => (can ? void install() : setSteps(true))}>
-              {t("Add it")}
-            </Button>
-          </li>
-        )}
-      </ul>
+    <Card>
+      <div className="flex items-center justify-between gap-4 py-3.5">
+        <span>
+          <span className="block font-medium text-[15px]">{t("Phone alerts")}</span>
+          <span className="block text-[13.5px] text-muted">
+            {say[state] ?? t("The moment someone pays, joins or writes, even with Ajo closed")}
+          </span>
+        </span>
+        {canSwitch && <Toggle label={t("Phone alerts")} on={state === "on"} onChange={(on) => !busy && flip(on)} />}
+      </div>
       {error && <Notice tone="hot">{error}</Notice>}
-      {steps && <IphoneSteps onClose={() => setSteps(false)} />}
     </Card>
   );
 }

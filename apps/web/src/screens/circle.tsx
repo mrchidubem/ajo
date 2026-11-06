@@ -218,14 +218,14 @@ function Segments<V extends string>({
   return (
     <fieldset>
       <legend className="font-semibold text-[14px]">{label}</legend>
-      <div className="mt-1.5 grid grid-cols-2 gap-1 bg-sunk p-1">
+      <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-[11px] bg-sunk p-1">
         {options.map(([x, word]) => (
           <button
             key={x}
             type="button"
             aria-pressed={value === x}
             onClick={() => onChange(x)}
-            className={`min-h-10 px-2 text-[14px] ${value === x ? "seg-on bg-ink font-semibold text-white" : "text-ink-2"}`}
+            className={`min-h-10 px-2 text-[14px] ${value === x ? "seg-on font-semibold" : "text-ink-2"}`}
           >
             {word}
           </button>
@@ -334,6 +334,7 @@ function CircleBuilder({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               label={t("Each member pays (₦)")}
+              prefix="₦"
               inputMode="numeric"
               value={draft.amount}
               onChange={(e) => change({ amount: e.target.value })}
@@ -990,7 +991,7 @@ function EveryonePaid({ d, iReceive, hasAccount }: { d: CircleDetailDto; iReceiv
   if (iReceive && !hasAccount) {
     return (
       <div>
-        <span className="grid size-10 place-items-center bg-warn-tint text-warn">
+        <span className="grid size-10 place-items-center rounded-[10px] bg-warn-tint text-warn">
           <Icon name="bank" />
         </span>
         <h2 className="mt-3 text-[24px]">
@@ -1007,7 +1008,7 @@ function EveryonePaid({ d, iReceive, hasAccount }: { d: CircleDetailDto; iReceiv
   }
   return (
     <div>
-      <span className="grid size-10 place-items-center bg-warn-tint text-warn">
+      <span className="grid size-10 place-items-center rounded-[10px] bg-warn-tint text-warn">
         <Icon name="alert" />
       </span>
       <h2 className="mt-3 text-[24px]">{t("Everyone has paid. The pot is waiting to go.")}</h2>
@@ -1212,7 +1213,7 @@ export function PaymentReturn() {
   if (state?.status === "failed") {
     return (
       <div role="alert" className="rise desk paper mx-auto max-w-[640px] p-6 md:p-8">
-        <span className="grid size-10 place-items-center bg-hot-tint text-hot">
+        <span className="grid size-10 place-items-center rounded-[10px] bg-hot-tint text-hot">
           <Icon name="alert" />
         </span>
         <h1 className="mt-3 text-[28px]">{t("Your payment didn't go through")}</h1>
@@ -1225,7 +1226,9 @@ export function PaymentReturn() {
   }
   return (
     <div role="status" className="rise desk paper mx-auto max-w-[640px] p-6 md:p-8">
-      <span className="grid size-10 place-items-center bg-warn-tint text-warn">{!timedOut && <Spinner />}</span>
+      <span className="grid size-10 place-items-center rounded-[10px] bg-warn-tint text-warn">
+        {!timedOut && <Spinner />}
+      </span>
       <h1 className="mt-3 text-[28px]">{timedOut ? t("Still confirming") : t("Confirming with Paystack")}</h1>
       <p className="mt-1 text-[15px] text-ink-2">
         {t("If you paid, it will show here shortly. You won't be charged twice.")}
@@ -1564,7 +1567,7 @@ function InviteCard({ c, places }: { c: CircleDetailDto["circle"]; places: numbe
               href={`https://wa.me/?text=${encodeURIComponent(message)}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-14 flex-1 basis-[200px] items-center justify-center gap-2 bg-hot px-5 font-semibold text-[16px] text-white transition-colors [font-stretch:112%] hover:bg-hot-2"
+              className="inline-flex min-h-[52px] flex-1 basis-[200px] items-center justify-center gap-2 rounded-[10px] bg-hot px-5 font-semibold text-[16px] text-white transition-colors hover:bg-hot-2"
             >
               {t("Send on WhatsApp")} <Icon name="arrow" />
             </a>
@@ -1957,7 +1960,7 @@ export function Invite() {
             <div className="mt-6">
               {invite.error.status === 404 ? (
                 <div role="alert">
-                  <span className="grid size-10 place-items-center bg-sunk text-ink-2">
+                  <span className="grid size-10 place-items-center rounded-[10px] bg-sunk text-ink-2">
                     <Icon name="lock" />
                   </span>
                   <h1 className="mt-3 text-[24px]">{t("This invite has expired")}</h1>

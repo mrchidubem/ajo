@@ -174,18 +174,18 @@ svg:has(> g.turning) {
   color: #0d0d0d;
 }
 .cover .btn-ink:hover {
-  background: #ff6a3d;
+  background: #e4e4df;
   color: #0d0d0d;
 }
 .cover .btn-line {
-  background: transparent;
-  border-color: rgb(255 255 255 / 0.55);
+  background: rgb(255 255 255 / 0.04);
+  border-color: rgb(255 255 255 / 0.3);
   color: #fff;
 }
 .cover .btn-line:hover {
-  background: #fff;
-  border-color: #fff;
-  color: #0d0d0d;
+  background: rgb(255 255 255 / 0.12);
+  border-color: rgb(255 255 255 / 0.5);
+  color: #fff;
 }
 .cover .stamp {
   color: #ff6a3d;
@@ -261,21 +261,35 @@ svg:has(> g.turning) {
 :root[data-theme="dark"] .bg-hot:hover:not(.landing *) {
   background-color: #a82809;
 }
+:root[data-theme="dark"] .seg-on:not(.landing *) {
+  background-color: #2f2f34;
+  color: #f2f2ee;
+}
+:root[data-theme="dark"] .switch:not(.switch-on) {
+  background-color: rgb(255 255 255 / 0.22);
+}
+:root[data-theme="dark"] .switch-on > span {
+  background-color: #0d0d0d;
+}
+:root[data-theme="dark"] .tabbar {
+  background: rgb(20 20 22 / 0.92);
+}
+:root[data-theme="dark"] input:focus:not(.landing *),
+:root[data-theme="dark"] textarea:focus:not(.landing *) {
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.12);
+}
 :root[data-theme="dark"] .bg-ink.text-white:not(.landing *),
-:root[data-theme="dark"] .seg-on:not(.landing *),
 :root[data-theme="dark"] .btn-ink:not(.landing *),
 :root[data-theme="dark"] .cover .btn-ink {
   background-color: #f2f2ee;
   color: #0d0d0d;
 }
 :root[data-theme="dark"] .btn-ink:hover:not(.landing *) {
-  background-color: #ff7a52;
+  background-color: #d9d9d4;
   color: #0d0d0d;
 }
 :root[data-theme="dark"] .btn-line:hover:not(.landing *) {
-  background-color: #f2f2ee;
-  border-color: #f2f2ee;
-  color: #0d0d0d;
+  background-color: rgb(255 255 255 / 0.08);
 }
 :root[data-theme="dark"] .bg-ink.text-white .text-white\/85:not(.landing *) {
   color: rgb(13 13 13 / 0.8);
@@ -379,9 +393,72 @@ svg:has(> g.turning) {
 .uncover :focus-visible {
   outline-color: var(--color-hot);
 }
+/* A tap should feel like a tap, with no grey flash and no wait for a double tap */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+summary,
+label {
+  touch-action: manipulation;
+}
+/* a tick box to match */
+input[type="checkbox"] {
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  appearance: none;
+  border: 1px solid rgb(13 13 13 / 0.28);
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms;
+}
+input[type="checkbox"]:checked {
+  border-color: #0d0d0d;
+  background: #0d0d0d;
+}
+input[type="checkbox"]:checked::after {
+  content: "";
+  width: 11px;
+  height: 6px;
+  border-bottom: 2px solid #fff;
+  border-left: 2px solid #fff;
+  transform: translateY(-1px) rotate(-45deg);
+}
+:root[data-theme="dark"] input[type="checkbox"] {
+  border-color: rgb(255 255 255 / 0.32);
+  background: transparent;
+}
+:root[data-theme="dark"] input[type="checkbox"]:checked {
+  border-color: #f2f2ee;
+  background: #f2f2ee;
+}
+:root[data-theme="dark"] input[type="checkbox"]:checked::after {
+  border-color: #0d0d0d;
+}
+/* the chosen side of a two-way choice: a raised tile, as on a phone's own settings */
+.seg-on {
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 1px 2px rgb(13 13 13 / 0.14), 0 0 0 0.5px rgb(13 13 13 / 0.06);
+}
+/* the bar along the bottom of a phone */
+.tabbar {
+  background: rgb(255 255 255 / 0.92);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+}
 /* A page of the book: paper lying on the desk */
 .paper {
   background: var(--color-card);
+  border-radius: 14px;
+  overflow: clip;
+  overflow-clip-margin: 3px;
   box-shadow: 0 0 0 1px rgb(13 13 13 / 0.08), 0 1px 2px rgb(13 13 13 / 0.05), 0 18px 40px -28px rgb(13 13 13 / 0.35);
 }
 .app:has(.desk) {
@@ -562,6 +639,19 @@ svg:has(> g.turning) {
 @media (max-width: 767px) {
   .sheet {
     animation-name: up;
+  }
+  /* a sheet rises from the bottom, with a handle, like the phone's own */
+  .paper.sheet {
+    border-radius: 20px 20px 0 0;
+  }
+  .paper.sheet::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 4px;
+    border-radius: 2px;
+    background: var(--color-line);
   }
 }
 /* Low-data mode: the phone's data saver, or the member's own switch. */

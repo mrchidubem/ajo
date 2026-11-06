@@ -622,7 +622,7 @@ export function Activity() {
                     const days = daysUntil(o.dueOn);
                     return (
                       <li key={o.cycleId} className="flex flex-wrap items-center gap-3.5 py-4">
-                        <span className="grid size-9 shrink-0 place-items-center bg-hot-tint text-hot">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-hot-tint text-hot">
                           <Icon name="alert" size={17} />
                         </span>
                         <span className="min-w-0 flex-1">

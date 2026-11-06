@@ -951,4 +951,15 @@ export const IGBO: Record<string, string> = {
   Product: "Ngwaahịa",
   "Your account": "Akaụntụ gị",
   Support: "Nkwado",
+  Preferences: "Ihe ị na-ahọrọ",
+  "Not added yet": "Etinyebeghị ya",
+  "None saved": "Enweghị nke echekwara",
+  "Two-step sign-in is on": "Nbanye usoro abụọ gbanyere",
+  "Two-step sign-in is off": "Nbanye usoro abụọ gbanyụrụ",
+  Show: "Gosi",
+  Hide: "Zoo",
+  "Opened this from WhatsApp or another app? Open it in Chrome first.":
+    "I si na WhatsApp ma ọ bụ ngwa ọzọ mepee nke a? Buru ụzọ mepee ya na Chrome.",
+  "Open your browser's menu.": "Mepee menu ihe nchọgharị gị.",
+  "Tap Install app, or Add to Home screen.": "Pịa Install app, ma ọ bụ Add to Home screen.",
 };

@@ -945,4 +945,15 @@ export const YORUBA: Record<string, string> = {
   Product: "Ọjà",
   "Your account": "Àkáǹtì rẹ",
   Support: "Ìrànlọ́wọ́",
+  Preferences: "Àwọn ohun tí o fẹ́",
+  "Not added yet": "O kò tíì fi kún un",
+  "None saved": "Kò sí èyí tí a fi pamọ́",
+  "Two-step sign-in is on": "Ìwọlé ìgbésẹ̀ méjì wà ní títàn",
+  "Two-step sign-in is off": "Ìwọlé ìgbésẹ̀ méjì wà ní pípa",
+  Show: "Fi hàn",
+  Hide: "Fi pamọ́",
+  "Opened this from WhatsApp or another app? Open it in Chrome first.":
+    "Ṣé o ṣí èyí láti WhatsApp tàbí àpù míràn? Kọ́kọ́ ṣí i nínú Chrome.",
+  "Open your browser's menu.": "Ṣí àkójọ aṣàwákiri rẹ.",
+  "Tap Install app, or Add to Home screen.": "Tẹ Install app, tàbí Add to Home screen.",
 };

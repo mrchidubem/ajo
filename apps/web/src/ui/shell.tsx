@@ -5,6 +5,7 @@ import { demoOnly, inPreview, isDemo } from "../lib/api";
 import { useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
+import { Icon } from ".";
 import { Brand } from "./brand";
 import { Bell } from "./live";
 import { Search } from "./search";
@@ -90,7 +91,10 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-1.5 text-[14px] md:gap-2 lg:gap-3 xl:gap-4">
             <span className="tiny-caps hidden text-warn xl:inline">{t("Test mode")}</span>
             {owed > 0 && (
-              <Link to="/activity" className="tiny-caps whitespace-nowrap bg-hot px-2 py-1 font-bold text-white">
+              <Link
+                to="/activity"
+                className="tiny-caps whitespace-nowrap rounded-md bg-hot px-2 py-1 font-bold text-white"
+              >
                 {t("{n} needs you", { n: owed })}
               </Link>
             )}
@@ -118,18 +122,26 @@ export function Shell({ children }: { children: ReactNode }) {
       </main>
       <nav
         aria-label="Main"
-        className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-ink border-t-2 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="tabbar no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-line border-t pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {[nav[0]!, nav[1]!, nav[3]!, { to: "/settings", label: t("Settings") }].map((n) => (
+        {(
+          [
+            [nav[0]!.to, nav[0]!.label, "home"],
+            [nav[1]!.to, nav[1]!.label, "ring"],
+            [nav[3]!.to, nav[3]!.label, "card"],
+            ["/settings", t("Settings"), "sliders"],
+          ] as const
+        ).map(([to, label, icon]) => (
           <NavLink
-            key={n.to}
-            to={n.to}
-            end={n.to === "/"}
+            key={to}
+            to={to}
+            end={to === "/"}
             className={({ isActive }) =>
-              `flex min-h-[58px] items-center justify-center font-semibold text-[13.5px] [font-stretch:110%] ${isActive ? "bg-ink text-white" : "text-ink"}`
+              `flex min-h-[58px] flex-col items-center justify-center gap-1 text-[11.5px] transition-colors ${isActive ? "font-semibold text-ink" : "font-medium text-muted"}`
             }
           >
-            {n.label}
+            <Icon name={icon} size={22} />
+            {label}
           </NavLink>
         ))}
       </nav>
