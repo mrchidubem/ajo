@@ -5,6 +5,8 @@ import { inPreview, isDemo } from "../lib/api";
 import { useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
+import { Bell } from "./live";
+import { Search } from "./search";
 
 export const Brand = ({ light }: { light?: boolean }) => (
   <span className={`display text-[26px] tracking-[-0.05em] ${light ? "text-white" : ""}`}>
@@ -84,13 +86,15 @@ export function Shell({ children }: { children: ReactNode }) {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-3 text-[14px] lg:gap-4">
-            <span className="tiny-caps hidden text-warn lg:inline">{t("Test mode")}</span>
+          <div className="ml-auto flex items-center gap-1.5 text-[14px] md:gap-3 lg:gap-4">
+            <span className="tiny-caps hidden text-warn xl:inline">{t("Test mode")}</span>
             {owed > 0 && (
-              <Link to="/activity" className="tiny-caps bg-hot px-2 py-1 font-bold text-white">
+              <Link to="/activity" className="tiny-caps whitespace-nowrap bg-hot px-2 py-1 font-bold text-white">
                 {t("{n} needs you", { n: owed })}
               </Link>
             )}
+            <Search />
+            <Bell />
             <NavLink to="/help" className="hidden font-medium text-white/80 hover:text-white md:inline">
               {t("Help")}
             </NavLink>

@@ -107,6 +107,14 @@ export class CircleRepository {
     const r = await q.query("select user_id from memberships where circle_id=$1 order by payout_position", [circleId]);
     return r.rows.map((x) => x.user_id as string);
   }
+  /** Who to tell, in payout order. */
+  async memberContacts(q: Q, circleId: string) {
+    const r = await q.query(
+      "select u.id,u.email from memberships m join users u on u.id=m.user_id where m.circle_id=$1 order by m.payout_position",
+      [circleId],
+    );
+    return r.rows as { id: string; email: string }[];
+  }
   async ownerContact(q: Q, circleId: string) {
     const r = await q.query("select u.email,u.notify from circles c join users u on u.id=c.owner_id where c.id=$1", [
       circleId,

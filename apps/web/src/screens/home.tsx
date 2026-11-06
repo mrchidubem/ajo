@@ -10,6 +10,7 @@ import type {
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import { activityIcon, activityTitle } from "../lib/activity";
 import { api, csvCell, saveText } from "../lib/api";
 import { dayLong, dayOfMonth, dayFull, daysUntil, firstName, moment, monthName, naira, shortRef } from "../lib/format";
 import { inked, useLang } from "../lib/lang";
@@ -291,13 +292,6 @@ export function Home() {
       }}
     </Loaded>
   );
-}
-
-function activityTitle(a: ActivityDto["rows"][number], t: ReturnType<typeof useLang>["t"]) {
-  if (a.kind === "paid")
-    return t("{who} paid {amount} for cycle {n}", { who: a.who, amount: naira(a.amountMinor), n: a.number });
-  if (a.kind === "received") return t("{amount} sent to {who}", { who: a.who, amount: naira(a.amountMinor) });
-  return t("{who} joined", { who: a.who });
 }
 
 // ---------- What's coming ----------
@@ -603,12 +597,9 @@ export function Activity() {
                       <li key={r.at + r.title}>
                         <Link to={`/circles/${r.circleId}`} className="group flex items-start gap-3.5 py-4">
                           <span
-                            className={`grid size-9 shrink-0 place-items-center ${r.kind === "joined" ? "bg-sunk text-ink-2" : "bg-good-tint text-good"}`}
+                            className={`grid size-9 shrink-0 place-items-center ${r.kind === "joined" || r.kind === "left" ? "bg-sunk text-ink-2" : "bg-good-tint text-good"}`}
                           >
-                            <Icon
-                              name={r.kind === "joined" ? "plus" : r.kind === "received" ? "ring" : "check"}
-                              size={17}
-                            />
+                            <Icon name={activityIcon(r.kind)} size={17} />
                           </span>
                           <span className="min-w-0 flex-1">
                             <span

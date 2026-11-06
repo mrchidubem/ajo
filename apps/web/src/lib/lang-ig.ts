@@ -802,4 +802,28 @@ export const IGBO: Record<string, string> = {
   "Five languages, little data": "Asụsụ ise, obere data",
   "English, Pidgin, Yoruba, Igbo and Hausa, on a cheap phone and a bad network.":
     "Bekee, Pidgin, Yoruba, Igbo na Hausa, na ekwentị dị ọnụ ala na netwọk na-adịghị mma.",
+  "{who} left": "{who} apụla",
+  "What it costs": "Ọnụ ahịa ya",
+  "Watch again": "Lelee ya ọzọ",
+  "Starting a circle": "Ịmalite otu",
+  Free: "N'efu",
+  "Monthly fee": "Ego kwa ọnwa",
+  None: "Ọ dịghị",
+  "Paying through Ajo": "Ịkwụ ụgwọ site na Ajo",
+  "Paystack's charge, plus 0.5% to Ajo, never more than ₦500":
+    "Ego Paystack, gbakwunyere 0.5% nye Ajo, agaghị agafe ₦500",
+  "What it costs.": "Ọnụ ahịa ya.",
+  "You only pay a small fee when you pay in, and you see it before you do. Nothing is added later.":
+    "Ị na-akwụ naanị obere ego mgbe ị na-akwụ ụgwọ, ị ga-ahụkwa ya tupu ị kwụọ. Ọ dịghị ihe a ga-agbakwunye ma emechaa.",
+  "A {amount} payment": "Ịkwụ ụgwọ {amount}",
+  "Questions people ask.": "Ajụjụ ndị mmadụ na-ajụ.",
+  Questions: "Ajụjụ",
+  "Notifications, {n} new": "Ọkwa, {n} ọhụrụ",
+  People: "Ndị mmadụ",
+  Pages: "Ibe",
+  Search: "Chọọ",
+  "Search circles, people and payments": "Chọọ otu, ndị mmadụ na ịkwụ ụgwọ",
+  "Nothing matches that.": "Ọ dịghị ihe dabara.",
+  "Across 1 circle": "N'otu 1",
+  "1 pot": "Ego 1",
 };

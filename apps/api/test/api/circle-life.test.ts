@@ -149,6 +149,25 @@ describe("a circle from start to finish", () => {
     expect((await a.req("POST", `/api/v1/circles/${id}/leave`)).status).toBe(200);
     const members = (await owner.req("GET", `/api/v1/circles/${id}`)).json.members;
     expect(members.map((m: { position: number }) => m.position)).toEqual([1, 2]);
+
+    // everyone hears about it: both sides of a join, the owner when someone leaves, and again if they come back
+    await w.drain();
+    const subjects = (m: { email: string }) => w.email.to(m.email).map((x) => x.subject);
+    expect(subjects(owner)).toContain("A joined C");
+    expect(subjects(a)).toContain("You're in C");
+    expect(subjects(owner)).toContain("A left C");
+    await a.req("POST", `/api/v1/invites/${token}/accept`);
+    await w.drain();
+    expect(subjects(owner).filter((s) => s === "A joined C")).toHaveLength(2);
+    const feed = (await owner.req("GET", "/api/v1/me/activity")).json.rows as { kind: string; who: string }[];
+    expect(feed.some((r) => r.kind === "left" && r.who === "A")).toBe(true);
+
+    // and when it starts, each member is told their first payment and their turn
+    await owner.req("POST", `/api/v1/circles/${id}/start`);
+    await w.drain();
+    for (const m of [owner, a, b]) expect(subjects(m)).toContain("C has started");
+    const told = w.email.to(b.email).find((x) => x.subject === "C has started")!;
+    expect(told.text).toMatch(/Your turn to receive: 2 of 3/);
   });
 
   it("a late start moves to today, and month ends stay sane", async () => {

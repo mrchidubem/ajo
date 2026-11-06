@@ -109,6 +109,10 @@ export class MeRepository {
          select x.joined_at,'joined',u.name,c.id,c.name,0,0::bigint
          from memberships x join circles c on c.id=x.circle_id join users u on u.id=x.user_id
          where c.id in (select circle_id from mine) and x.user_id<>c.owner_id
+         union all
+         select l.at,'left',u.name,c.id,c.name,0,0::bigint
+         from audit_log l join circles c on c.id::text=l.target join users u on u.id=l.actor_id
+         where l.action='circle.left' and c.id in (select circle_id from mine)
        ) a order by at desc limit 60`,
       [userId],
     );

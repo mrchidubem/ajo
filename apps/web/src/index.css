@@ -199,6 +199,19 @@ svg:has(> g.turning) {
 .seal-in {
   animation: seal-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+/* Paper laid on top of the cover goes back to dark ink on white */
+.uncover {
+  --color-ink: #0d0d0d;
+  --color-ink-2: #36363a;
+  --color-muted: #5f5f64;
+  --color-line: #dcdcd7;
+  --color-warn: #8a5300;
+  --color-good: #0f6b4c;
+  color: #0d0d0d;
+}
+.uncover :focus-visible {
+  outline-color: var(--color-hot);
+}
 /* A page of the book: paper lying on the desk */
 .paper {
   background: #fff;

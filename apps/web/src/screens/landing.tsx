@@ -7,11 +7,13 @@ import {
   useRef,
   useState,
 } from "react";
+import { paymentFeeMinor } from "@ajo/shared";
 import { Link } from "react-router-dom";
+import { faqs } from "../lib/faqs";
 import { naira } from "../lib/format";
 import { LangSelect, LangToggle, useLang } from "../lib/lang";
 import { NameRing, Stamp, stampLean } from "../ui";
-import { Seal } from "../ui/seal";
+import { Seal, SealedRing } from "../ui/seal";
 import { Brand } from "../ui/shell";
 
 const MEMBERS = ["Ada Obi", "Bola Ade", "Chi Eze", "Dayo Musa", "Efe Okon"];
@@ -103,6 +105,9 @@ function TopBar({ shown }: { shown: boolean }) {
           </a>
           <a href="#trust" className="hover:text-hot">
             {t("Why trust it")}
+          </a>
+          <a href="#cost" className="hover:text-hot">
+            {t("What it costs")}
           </a>
           <a href="/demo" className="hover:text-hot">
             {t("Live demo")}
@@ -226,7 +231,10 @@ const Phone = ({ src }: { src: string }) => (
   </div>
 );
 
-/** One pot, told by scrolling. */
+/**
+ * One pot, start to finish. It plays by itself when you reach it and the page never stops scrolling for it: scroll on
+ * whenever you like, tap any step, or watch it again. Holding the page still while it played is what made it hard going.
+ */
 function Story() {
   const { t } = useLang();
   const beats = [
@@ -238,84 +246,117 @@ function Story() {
     t("Efe pays last. That closes the ring."),
     t("₦50,000 goes to Chi. Once."),
   ];
+  const last = beats.length - 1;
   const section = useRef<HTMLElement>(null);
   const [step, setStep] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [mine, setMine] = useState(false); // once someone taps a step, the story waits for them
   useEffect(() => {
-    let raf = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const el = section.current;
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const progress = Math.min(1, Math.max(0, -r.top / (r.height - window.innerHeight)));
-        setStep(Math.min(6, Math.floor(progress * 7)));
-      });
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    const el = section.current;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!el || calm || typeof IntersectionObserver === "undefined") {
+      setStep(last);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => setInView(!!e?.isIntersecting), {
+      rootMargin: "-30% 0px -30% 0px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [last]);
+  useEffect(() => {
+    if (!inView || mine || step >= last) return;
+    const timer = window.setTimeout(() => setStep((s) => s + 1), step === 0 ? 1500 : 1300);
+    return () => window.clearTimeout(timer);
+  }, [inView, mine, step, last]);
   const paid = Math.min(step, 5);
   const unpaid = [0, 1, 2, 3, 4].filter((i) => i >= paid);
   return (
-    <section
-      ref={section}
-      id="how"
-      aria-label={t("One cycle, start to finish")}
-      className="relative h-[520svh] bg-white"
-    >
-      <div className="sticky top-0 flex h-svh items-center overflow-hidden">
-        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-4 px-4 md:grid-cols-[1.15fr_0.85fr] md:gap-16 md:px-10">
-          <div className="order-2 md:order-1">
-            <p className="tiny-caps text-muted">{t("One cycle, start to finish")}</p>
-            {/* every line sits in the same place: the outgoing one fades up and away as the next one glides in.
-                The heading is as tall as the longest line, so nothing below it ever jumps. */}
-            <h2 className="display mt-3 grid text-[38px] md:mt-4 md:text-[clamp(40px,5.2vw,80px)]">
-              <span className="sr-only">{beats[step]}</span>
-              {beats.map((beat, i) => (
-                <span
-                  key={beat}
-                  aria-hidden
-                  className={`block transition-[opacity,transform] ease-[cubic-bezier(0.2,0.7,0.2,1)] [grid-area:1/1] motion-reduce:transition-none ${
-                    i === step
-                      ? "translate-y-0 opacity-100 delay-200 duration-700"
-                      : i < step
-                        ? "-translate-y-5 opacity-0 delay-0 duration-300"
-                        : "translate-y-5 opacity-0 delay-0 duration-300"
-                  }`}
-                >
-                  {beat}
+    <section ref={section} id="how" aria-label={t("One cycle, start to finish")} className="cover">
+      <div className="mx-auto grid w-full max-w-[1320px] items-center gap-7 px-4 py-12 md:grid-cols-[1.15fr_0.85fr] md:gap-16 md:px-10 md:py-24">
+        <div className="order-2 md:order-1">
+          <p className="tiny-caps text-muted">{t("One cycle, start to finish")}</p>
+          {/* every line sits in the same place, and the heading is as tall as the longest: nothing below ever jumps */}
+          <h2 className="display mt-3 grid text-[38px] md:mt-4 md:text-[clamp(40px,5.2vw,80px)]">
+            <span className="sr-only">{beats[last]}</span>
+            {beats.map((beat, i) => (
+              <span
+                key={beat}
+                aria-hidden
+                className={`block transition-[opacity,transform] ease-[cubic-bezier(0.2,0.7,0.2,1)] [grid-area:1/1] motion-reduce:transition-none ${
+                  i === step
+                    ? "translate-y-0 opacity-100 delay-200 duration-700"
+                    : i < step
+                      ? "-translate-y-5 opacity-0 delay-0 duration-300"
+                      : "translate-y-5 opacity-0 delay-0 duration-300"
+                }`}
+              >
+                {beat}
+              </span>
+            ))}
+          </h2>
+          <ol className="mt-6 hidden border-white/25 border-t md:block">
+            {MEMBERS.map((name, i) => (
+              <li
+                key={name}
+                className="flex min-h-[46px] items-center justify-between border-white/15 border-b text-[16px]"
+              >
+                <span className={`font-semibold transition-colors duration-500 ${i < paid ? "" : "text-muted"}`}>
+                  {name}
                 </span>
-              ))}
-            </h2>
-            <ol className="mt-4 hidden border-ink border-t-2 md:block">
-              {MEMBERS.map((name, i) => (
-                <li
-                  key={name}
-                  className="flex min-h-[46px] items-center justify-between border-line border-b text-[16px]"
-                >
-                  <span className={`font-semibold transition-colors duration-500 ${i < paid ? "" : "text-muted"}`}>
-                    {name}
-                  </span>
-                  {i < paid ? (
-                    <Stamp key={`${i}-paid`} r={stampLean(i)} land>
-                      PAID
-                    </Stamp>
-                  ) : (
-                    <span className="tiny-caps text-muted">{t("Waiting")}</span>
-                  )}
+                {i < paid ? (
+                  <Stamp key={`${i}-paid`} r={stampLean(i)} land>
+                    PAID
+                  </Stamp>
+                ) : (
+                  <span className="tiny-caps text-muted">{t("Waiting")}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <ol className="flex gap-1" aria-label={t("One cycle, start to finish")}>
+              {beats.map((beat, i) => (
+                <li key={beat}>
+                  <button
+                    type="button"
+                    aria-label={`${i + 1}. ${beat}`}
+                    aria-current={i === step ? "step" : undefined}
+                    onClick={() => {
+                      setMine(true);
+                      setStep(i);
+                    }}
+                    className="group grid h-7 w-7 place-items-center md:w-9"
+                  >
+                    <span
+                      className={`block h-1 w-full transition-colors ${i <= step ? "bg-[#ff6a3d]" : "bg-white/25 group-hover:bg-white/50"}`}
+                    />
+                  </button>
                 </li>
               ))}
             </ol>
+            {step === last && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMine(false);
+                  setStep(0);
+                }}
+                className="font-semibold text-[14px] underline underline-offset-4"
+              >
+                {t("Watch again")}
+              </button>
+            )}
           </div>
-          <div className="order-1 mx-auto w-full max-w-[min(100%,46svh)] [container-type:inline-size] md:order-2 md:max-w-[min(100%,78svh)]">
-            <NameRing names={MEMBERS} unpaid={unpaid} label={`${paid} of 5 have paid.`}>
-              <p className="tiny-caps text-muted">{step >= 6 ? t("Sent to Chi Eze") : t("In the pot")}</p>
-              <p className="display my-2 text-[length:min(12cqi,64px)] tabular-nums">
+        </div>
+        <div className="order-1 md:order-2">
+          <SealedRing seed="office">
+            <NameRing names={MEMBERS} light unpaid={unpaid} label={beats[last]!}>
+              <p className="tiny-caps text-muted">{step >= last ? t("Sent to Chi Eze") : t("In the pot")}</p>
+              <p className="display my-2 text-[length:min(10.5cqi,56px)] tabular-nums">
                 <CountTo value={paid * 1_000_000} />
               </p>
-              {step >= 6 ? (
+              {step >= last ? (
                 <div className="mt-1">
                   <Stamp key="sent" size="m" r={-9} land>
                     SENT
@@ -325,8 +366,94 @@ function Story() {
                 <p className="tiny-caps text-muted">{t("{a} of {b} paid", { a: paid, b: 5 })}</p>
               )}
             </NameRing>
-          </div>
+          </SealedRing>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Every kobo of what Ajo costs, up front. */
+function Cost() {
+  const { t } = useLang();
+  const amount = 1_000_000;
+  const fee = paymentFeeMinor(amount);
+  const rows = [
+    [t("Starting a circle"), t("Free")],
+    [t("Monthly fee"), t("None")],
+    [t("Cash circles"), t("Free")],
+    [t("Paying through Ajo"), t("Paystack's charge, plus 0.5% to Ajo, never more than ₦500")],
+  ];
+  return (
+    <section id="cost" className="border-ink border-b-2 bg-white">
+      <div className="mx-auto grid max-w-[1320px] items-center gap-10 px-4 py-14 md:grid-cols-[1.15fr_0.85fr] md:gap-20 md:px-10 md:py-24">
+        <div>
+          <Reveal>
+            <h2 className="display text-[40px] md:text-[80px]">{t("What it costs.")}</h2>
+            <p className="mt-5 max-w-[46ch] text-[18px] text-ink-2 leading-snug">
+              {t("You only pay a small fee when you pay in, and you see it before you do. Nothing is added later.")}
+            </p>
+          </Reveal>
+          <dl className="mt-8 border-ink border-t-2">
+            {rows.map(([k, v], i) => (
+              <Reveal
+                key={k}
+                wait={i * 90}
+                className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-line border-b py-4"
+              >
+                <dt className="font-bold text-[18px] [font-stretch:112%]">{k}</dt>
+                <dd className="text-[15.5px] text-ink-2">{v}</dd>
+              </Reveal>
+            ))}
+          </dl>
+        </div>
+        <Reveal wait={120}>
+          <div className="torn mx-auto w-full max-w-[420px] rotate-[-1.2deg] bg-sunk p-6 shadow-[0_30px_50px_-30px_rgb(0_0_0/0.45)]">
+            <p className="type text-[13px] text-muted">{t("A {amount} payment", { amount: naira(amount) })}</p>
+            <p className="display mt-3 text-[length:clamp(34px,9.6vw,52px)]">{naira(amount + fee)}</p>
+            <dl className="type mt-5 border-ink border-t-2 text-[14px]">
+              {[
+                [t("Goes to the circle"), naira(amount)],
+                [t("Payment fee"), naira(fee)],
+                [t("You pay in all"), naira(amount + fee)],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2.5">
+                  <dt className="text-muted">{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/** The questions everyone asks before trusting a stranger's app with money. */
+function Questions() {
+  const { t } = useLang();
+  return (
+    <section id="questions" className="bg-sunk">
+      <div className="mx-auto grid max-w-[1320px] gap-8 px-4 py-14 md:grid-cols-[0.8fr_1.2fr] md:gap-16 md:px-10 md:py-24">
+        <Reveal>
+          <h2 className="display text-[40px] md:text-[64px]">{t("Questions people ask.")}</h2>
+        </Reveal>
+        <Reveal wait={120} className="border-ink border-t-2">
+          {faqs(t)
+            .slice(0, 6)
+            .map(([q, a]) => (
+              <details key={q} className="group border-ink/15 border-b">
+                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 font-bold text-[18px] leading-snug [font-stretch:112%] group-open:text-hot md:text-[20px] [&::-webkit-details-marker]:hidden">
+                  {q}
+                  <span aria-hidden className="shrink-0 text-[24px] transition-transform group-open:rotate-45">
+                    +
+                  </span>
+                </summary>
+                <p className="max-w-[62ch] pb-5 text-[16px] text-ink-2 leading-relaxed">{a}</p>
+              </details>
+            ))}
+        </Reveal>
       </div>
     </section>
   );
@@ -488,6 +615,9 @@ export function Landing() {
             </a>
             <a href="#trust" className="hover:text-[#ff7a52]">
               {t("Why trust it")}
+            </a>
+            <a href="#cost" className="hover:text-[#ff7a52]">
+              {t("What it costs")}
             </a>
             <a href="/demo" className="hover:text-[#ff7a52]">
               {t("Live demo")}
@@ -700,8 +830,16 @@ export function Landing() {
         </div>
       </section>
 
-      <section className="bg-hot text-white">
-        <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
+      <Cost />
+      <Questions />
+
+      <section className="relative overflow-hidden bg-hot text-white">
+        <Seal
+          seed="wahala"
+          fine
+          className="pointer-events-none absolute -top-40 -right-56 w-[760px] max-w-none opacity-20 md:-right-32 md:w-[900px]"
+        />
+        <div className="relative mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
           <Reveal>
             <h2 className="display text-[44px] md:text-[clamp(72px,10vw,150px)]">
               {t("Your circle deserves better than a WhatsApp group.")}
@@ -735,6 +873,8 @@ export function Landing() {
                 [
                   [t("How it works"), "#how"],
                   [t("Why trust it"), "#trust"],
+                  [t("What it costs"), "#cost"],
+                  [t("Questions"), "#questions"],
                   [t("Live demo"), "/demo"],
                 ],
               ],

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FRESH } from "./activity";
 import { ApiError, api } from "./api";
 
 export type Query<T> = { data: T | null; error: ApiError | null; loading: boolean; reload: () => Promise<void> };
@@ -46,6 +47,13 @@ export function useQuery<T>(path: string | null): Query<T> {
 
   useEffect(() => {
     void fetchInto(true);
+  }, [fetchInto]);
+
+  // someone joined, paid or left: what is on screen updates without a reload
+  useEffect(() => {
+    const again = () => void fetchInto(false);
+    window.addEventListener(FRESH, again);
+    return () => window.removeEventListener(FRESH, again);
   }, [fetchInto]);
 
   return { data, error, loading, reload };

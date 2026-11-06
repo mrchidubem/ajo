@@ -72,7 +72,7 @@ export function circleRoutes(circles: CircleService, auth: AuthService, rate: Ra
       guard: "session",
       errors: ["NOT_FOUND", "OWNER_CANNOT_LEAVE", "ALREADY_STARTED"],
       handle: async (c) => {
-        await circles.leave(uuidParam(c, "id"), c.get("user").id);
+        await circles.leave(uuidParam(c, "id"), c.get("user"));
         return c.json(ok);
       },
     })

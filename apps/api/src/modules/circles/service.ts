@@ -248,6 +248,24 @@ export class CircleService {
       }
       await this.repo.markRunning(q, circleId, first);
       await audit(q, "circle.started", circleId, { members: members.length }, userId);
+      const people = await this.repo.memberContacts(q, circleId);
+      for (const [i, person] of people.entries()) {
+        await this.notifications.enqueue(
+          q,
+          "started",
+          `started:${circleId}:${person.id}`,
+          person.email,
+          mail.started({
+            circle: c.name,
+            amount: c.contribution_minor,
+            due: first,
+            turn: i + 1,
+            total: people.length,
+            turnDue: addPeriod(first, c.frequency, i),
+            url: `${this.cfg.APP_URL}/circles/${circleId}`,
+          }),
+        );
+      }
     });
   }
 
@@ -309,27 +327,47 @@ export class CircleService {
       await this.repo.addMember(q, circleId, u.id, members.length + 1);
       await audit(q, "circle.joined", circleId, null, u.id);
       const owner = await this.repo.ownerContact(q, circleId);
+      const url = `${this.cfg.APP_URL}/circles/${circleId}`;
+      // the time is in the key because someone can leave and come back, and that is news too
+      const when = Date.now();
       if (wants(owner.notify, "joins")) {
         await this.notifications.enqueue(
           q,
           "joined",
-          `joined:${circleId}:${u.id}`,
+          `joined:${circleId}:${u.id}:${when}`,
           owner.email,
-          mail.joined({ who: u.name, circle: c.name, url: `${this.cfg.APP_URL}/circles/${circleId}` }),
+          mail.joined({ who: u.name, circle: c.name, url }),
         );
       }
+      await this.notifications.enqueue(
+        q,
+        "youre-in",
+        `youre-in:${circleId}:${u.id}:${when}`,
+        u.email,
+        mail.youreIn({ circle: c.name, url }),
+      );
     });
     return circleId;
   }
 
-  async leave(circleId: string, userId: string) {
+  async leave(circleId: string, u: SessionUser) {
     await tx(this.db, async (q) => {
-      const c = await this.repo.findForMember(q, circleId, userId, true);
+      const c = await this.repo.findForMember(q, circleId, u.id, true);
       if (!c) throw new AppError("NOT_FOUND");
-      if (c.owner_id === userId) throw new AppError("OWNER_CANNOT_LEAVE");
+      if (c.owner_id === u.id) throw new AppError("OWNER_CANNOT_LEAVE");
       if (c.status !== "forming") throw new AppError("ALREADY_STARTED");
-      await this.repo.removeMember(q, circleId, userId);
-      await audit(q, "circle.left", circleId, null, userId);
+      await this.repo.removeMember(q, circleId, u.id);
+      await audit(q, "circle.left", circleId, null, u.id);
+      const owner = await this.repo.ownerContact(q, circleId);
+      if (wants(owner.notify, "joins")) {
+        await this.notifications.enqueue(
+          q,
+          "left",
+          `left:${circleId}:${u.id}:${Date.now()}`,
+          owner.email,
+          mail.left({ who: u.name, circle: c.name, url: `${this.cfg.APP_URL}/circles/${circleId}` }),
+        );
+      }
     });
   }
 

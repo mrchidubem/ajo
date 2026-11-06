@@ -138,11 +138,47 @@ test.describe
       await friendPage.getByRole("button", { name: "Join this circle" }).click();
       await expect(friendPage.getByText("Waiting for Ada Obi to start")).toBeVisible();
       expect(problems).toEqual([]);
+      // the owner was looking at the circle all along: it says so, and the list updates with no reload
+      await expect(ownerPage.getByRole("status").filter({ hasText: "Bola Ade joined" })).toBeVisible({
+        timeout: 40_000,
+      });
+      await expect(ownerPage.getByRole("button", { name: "Move Bola Ade up" })).toBeVisible();
     });
 
     test("a tampered invite is refused on screen", async () => {
       await friendPage.goto(`${inviteUrl}x`);
       await expect(friendPage.getByText("This invite has expired")).toBeVisible();
+    });
+
+    test("the owner hears about it: the bell rings, and the screen updates by itself", async () => {
+      await ownerPage.goto("/");
+      await expect(ownerPage.getByRole("button", { name: /^Notifications, \d+ new$/ })).toBeVisible();
+      await ownerPage.getByRole("button", { name: /^Notifications/ }).click();
+      await expect(ownerPage.getByRole("link", { name: /Bola Ade joined/ })).toBeVisible();
+      await ownerPage.keyboard.press("Escape");
+      await expect(ownerPage.getByRole("button", { name: "Notifications", exact: true })).toBeVisible();
+    });
+
+    test("search finds a circle and a person, from anywhere", async () => {
+      await ownerPage.goto("/");
+      await ownerPage.getByRole("button", { name: "Search" }).click();
+      const box = ownerPage.getByRole("searchbox", { name: "Search" });
+      await box.fill("office");
+      await expect(
+        ownerPage
+          .getByRole("dialog", { name: "Search" })
+          .getByRole("link", { name: /Office circle/ })
+          .first(),
+      ).toBeVisible();
+      await box.fill("bola");
+      await expect(
+        ownerPage
+          .getByRole("dialog", { name: "Search" })
+          .getByRole("link", { name: /Bola Ade/ })
+          .first(),
+      ).toBeVisible();
+      await box.press("Escape");
+      await expect(ownerPage.getByRole("dialog", { name: "Search" })).toBeHidden();
     });
 
     test("the owner reorders and starts; the order is then fixed", async () => {
@@ -180,6 +216,10 @@ test.describe
     test("the last member pays: the pot goes out, once, and the cycle moves on", async () => {
       await pay(friendPage, circleUrl, "₦5,000");
       await expect(friendPage.getByText("Payment confirmed.")).toBeVisible();
+      if (process.env.E2E_SHOTS) {
+        await friendPage.waitForTimeout(1600);
+        await friendPage.screenshot({ path: `${process.env.E2E_SHOTS}/paid.png` });
+      }
       // the one moment the app stops everything: your pot has landed, shown once.
       // Wait for it first: while it is open the page behind it is hidden, statement rows included,
       // and on a fast payout it is already open when the statement loads.
@@ -189,6 +229,10 @@ test.describe
         await expect(potDay).toBeVisible({ timeout: 3000 });
       }).toPass({ timeout: 30_000 });
       await expect(potDay.getByText("SENT")).toBeVisible();
+      if (process.env.E2E_SHOTS) {
+        await friendPage.waitForTimeout(1600);
+        await friendPage.screenshot({ path: `${process.env.E2E_SHOTS}/pot.png` });
+      }
       await potDay.getByRole("button", { name: "Continue" }).click();
       await expect(potDay).toBeHidden();
       await friendPage.reload();

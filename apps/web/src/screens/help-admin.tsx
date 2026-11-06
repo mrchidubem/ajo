@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { api, csvCell, saveText } from "../lib/api";
 import { moment, naira } from "../lib/format";
 import { useLang } from "../lib/lang";
+import { faqs } from "../lib/faqs";
 import { useQuery } from "../lib/use-query";
 import {
   Badge,
@@ -26,54 +27,7 @@ import { check, useSubmit } from "./auth";
 
 export function Help() {
   const { t } = useLang();
-  const faqs = [
-    [
-      t("What happens if someone doesn't pay?"),
-      t(
-        "Everyone gets a few days of grace. After that the pot goes out with what is really there. Part of each early pot is held back until that person finishes paying, and it covers them first if they stop. Anything more is a debt to whoever was short: it comes out of the debtor's own pot, and they can't join another circle until it's paid.",
-      ),
-    ],
-    [
-      t("Can I be charged twice by pressing Pay twice?"),
-      t(
-        "No. Pressing again brings back the same payment. If a charge ever does go through twice, it isn't counted in the circle, and it is flagged for a refund.",
-      ),
-    ],
-    [
-      t("Who holds the money?"),
-      t(
-        "In this version, nobody. Ajo runs in Paystack test mode, so no real money moves. A live launch would need a licensed payments partner.",
-      ),
-    ],
-    [
-      t("Can the owner change the rules after we start?"),
-      t(
-        "No. The amount and the rules are fixed once a circle starts. The order only changes if the people affected agree, or the circle votes, and everyone is told.",
-      ),
-    ],
-    [
-      t("What if a payout fails?"),
-      t(
-        "The money goes back to the pool, the owner is told, and Ajo tries again with the same reference, so it can't be paid twice.",
-      ),
-    ],
-    [
-      t("What does the fee pay for?"),
-      t(
-        "Paystack's charge for moving your money, and 0.5% for Ajo, never more than ₦500. You see the exact figure before you pay, and nothing is added later.",
-      ),
-    ],
-    [
-      t("Someone sent me a receipt. Is it real?"),
-      t("Scan its QR code. Ajo's own page says GENUINE or NOT GENUINE, with no account needed."),
-    ],
-    [
-      t("Can anyone change the statement?"),
-      t(
-        "No. The ledger only ever grows, and each line is locked to the one before it. Your own phone can check that, on the Sealed book tab.",
-      ),
-    ],
-  ];
+  const answers = faqs(t);
   const [reference, setReference] = useState("");
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
@@ -91,7 +45,7 @@ export function Help() {
     <Page title={t("Ask anything.")} sub={t("Straight answers about your money.")}>
       <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
         <div className="paper px-4 md:px-6 [&>details:last-child]:border-b-0">
-          {faqs.map(([q, a], i) => (
+          {answers.map(([q, a], i) => (
             <details key={q} open={i === 0} className="group border-line border-b">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-bold text-[18px] [font-stretch:112%] group-open:text-hot [&::-webkit-details-marker]:hidden">
                 {q}

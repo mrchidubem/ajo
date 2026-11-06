@@ -117,6 +117,7 @@ export class MeService {
     const title = (r: (typeof rows)[number]) => {
       if (r.kind === "paid") return `${r.who} paid ${naira(r.amount)} for cycle ${r.number}`;
       if (r.kind === "received") return `${naira(r.amount)} sent to ${r.who}`;
+      if (r.kind === "left") return `${r.who} left`;
       return `${r.who} joined`;
     };
     return {

@@ -7,6 +7,14 @@ const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 const TEST_MODE = "Test mode: no real money moved.";
+/** 2026-11-09 as "9 November 2026". */
+const longDay = (iso: string) =>
+  new Date(`${String(iso).slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
 function page(o: {
   subject: string;
@@ -25,7 +33,7 @@ function page(o: {
     )
     .join("");
   const html = `<!doctype html><html><body style="margin:0;background:#f4f4f1;padding:24px 12px"><table role="presentation" width="100%" style="max-width:520px;margin:0 auto;background:#ffffff;border-top:4px solid #0d0d0d"><tr><td style="padding:24px;font-family:Helvetica,Arial,sans-serif;color:#0d0d0d">
-<div style="font-size:24px;font-weight:800;letter-spacing:-1px">ajo<span style="color:#c9320f">.</span></div>
+<div style="background:#0d0d0d;color:#ffffff;padding:14px 18px;font-size:24px;font-weight:800;letter-spacing:-1px">ajo<span style="color:#ff6a3d">.</span></div>
 <h1 style="margin:22px 0 10px;font-size:30px;line-height:1.05;letter-spacing:-1px;font-weight:800">${esc(o.heading)}</h1>
 <p style="margin:0 0 14px;font-size:16px;line-height:1.5;color:#36363a">${esc(o.body)}</p>
 ${o.stamp ? `<div style="display:inline-block;margin:2px 0 14px;padding:6px 10px;border:2px solid #c9320f;color:#c9320f;font:bold 18px 'Courier New',monospace;letter-spacing:2px">${esc(o.stamp)}</div>` : ""}
@@ -100,7 +108,7 @@ export const mail = {
   reminder: (o: { amount: number; circle: string; cycle: number; due: string; days: number; url: string }) =>
     page({
       subject: `${naira(o.amount)} for ${o.circle} is due in ${o.days} day${o.days > 1 ? "s" : ""}`,
-      heading: `${naira(o.amount)} by ${o.due}.`,
+      heading: `${naira(o.amount)} by ${longDay(o.due)}.`,
       body: `Your contribution to ${o.circle}, cycle ${o.cycle}, is due in ${o.days} day${o.days > 1 ? "s" : ""}.`,
       cta: { label: `Pay ${naira(o.amount)}`, url: o.url },
     }),
@@ -280,5 +288,41 @@ export const mail = {
       body: `${o.who} joined ${o.circle}.`,
       cta: { label: "Open the circle", url: o.url },
       foot: "You can turn these emails off in Settings.",
+    }),
+  youreIn: (o: { circle: string; url: string }) =>
+    page({
+      subject: `You're in ${o.circle}`,
+      heading: "You're in.",
+      body: `You joined ${o.circle}. We'll email you when it starts, and again before every payment is due.`,
+      cta: { label: "Open the circle", url: o.url },
+      foot: "Nothing is due until the circle starts.",
+    }),
+  left: (o: { who: string; circle: string; url: string }) =>
+    page({
+      subject: `${o.who} left ${o.circle}`,
+      heading: `${o.who} left.`,
+      body: `${o.who} left ${o.circle} before it started. Their place is open again.`,
+      cta: { label: "Open the circle", url: o.url },
+      foot: "You can turn these emails off in Settings.",
+    }),
+  started: (o: {
+    circle: string;
+    amount: number;
+    due: string;
+    turn: number;
+    total: number;
+    turnDue: string;
+    url: string;
+  }) =>
+    page({
+      subject: `${o.circle} has started`,
+      heading: "It has started.",
+      body: `${o.circle} is running. Your first ${naira(o.amount)} is due on ${longDay(o.due)}.`,
+      rows: [
+        ["Your first payment", `${naira(o.amount)}, ${longDay(o.due)}`],
+        ["Your turn to receive", `${o.turn} of ${o.total}, ${longDay(o.turnDue)}`],
+      ],
+      cta: { label: "Open the circle", url: o.url },
+      foot: "We'll remind you 3 days and 1 day before each payment.",
     }),
 };

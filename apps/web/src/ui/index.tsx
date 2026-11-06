@@ -360,6 +360,8 @@ export const th = "px-4 py-2.5 text-left tiny-caps font-normal whitespace-nowrap
 export const td = "px-4 py-3 align-middle first:pl-0 last:pr-0";
 
 const ICONS: Record<string, string> = {
+  bell: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16ZM10 21a2 2 0 0 0 4 0",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16.2 16.2 21 21",
   plus: "M12 5v14M5 12h14",
   check: "M5 12.500l4.500 4.500L19 7.500",
   x: "M6 6l12 12M18 6L6 18",
