@@ -46,7 +46,6 @@ import {
   errorText,
   Failed,
   Field,
-  fieldClass,
   Icon,
   Loaded,
   LinkButton,
@@ -65,7 +64,7 @@ import {
 } from "../ui";
 import { DateField, LangSelect, Picker } from "../ui/pickers";
 import { Seal, SealedRing, SealMeter } from "../ui/seal";
-import { Brand } from "../ui/shell";
+import { Brand } from "../ui/brand";
 import { check, useSubmit } from "./auth";
 import { circleMeter, circleState } from "./home";
 import {
@@ -1514,6 +1513,7 @@ function InviteCard({ c, places }: { c: CircleDetailDto["circle"]; places: numbe
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   // the link is ready the moment you arrive: sharing it is the next thing anyone wants to do
+  // biome-ignore lint/correctness/useExhaustiveDependencies: one link per circle, not one per redraw
   useEffect(() => {
     let gone = false;
     api
@@ -1527,7 +1527,7 @@ function InviteCard({ c, places }: { c: CircleDetailDto["circle"]; places: numbe
     return () => {
       gone = true;
     };
-  }, [c.id, t]);
+  }, [c.id]);
   const copy = async () => {
     if (!invite) return;
     try {

@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { paymentFeeMinor } from "@ajo/shared";
+import { paymentFeeMinor } from "@ajo/shared/rules";
 import { Link } from "react-router-dom";
 import { faqs } from "../lib/faqs";
 import { naira } from "../lib/format";
@@ -16,7 +16,7 @@ import { LangToggle, useLang } from "../lib/lang";
 import { NameRing, Stamp, stampLean } from "../ui";
 import { LangSelect } from "../ui/pickers";
 import { Seal, SealedRing } from "../ui/seal";
-import { Brand } from "../ui/shell";
+import { Brand } from "../ui/brand";
 
 const MEMBERS = ["Ada Obi", "Bola Ade", "Chi Eze", "Dayo Musa", "Efe Okon"];
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;

@@ -42,7 +42,7 @@ const ReceiptCheck = page(tools, "ReceiptCheck");
 const SharedRecord = page(tools, "SharedRecord");
 const Status = page(tools, "Status");
 
-import { Shell } from "./ui/shell";
+const Shell = lazy(() => import("./ui/shell").then((m) => ({ default: m.Shell })));
 import "./index.css";
 import { Seal } from "./ui/seal";
 

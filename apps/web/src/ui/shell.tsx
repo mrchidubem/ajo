@@ -5,14 +5,9 @@ import { demoOnly, inPreview, isDemo } from "../lib/api";
 import { useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
+import { Brand } from "./brand";
 import { Bell } from "./live";
 import { Search } from "./search";
-
-export const Brand = ({ light }: { light?: boolean }) => (
-  <span className={`display text-[26px] tracking-[-0.05em] ${light ? "text-white" : ""}`}>
-    ajo<span className="text-hot">.</span>
-  </span>
-);
 
 /** A quiet line that says you can't reach us, and goes when you're back. */
 function OfflineLine() {

@@ -23,6 +23,9 @@ Ajo refuses to start with a live key, on purpose. This is what has to be true be
 | Termii, for SMS and WhatsApp | `TERMII_API_KEY` | Never sent a real text. WhatsApp may also need approved message templates |
 | Node host and domain | | Only the demo is deployed, at ajo.josephokafor.workers.dev. The API isn't. The name Ajo and its domain are still to be decided |
 | Sentry | `SENTRY_DSN` | |
+| Phone alerts | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Hidden until both are set. `npx web-push generate-vapid-keys` makes a pair. Never tested on a real iPhone |
+| Google Cloud, for "Continue with Google" | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The button is hidden until both are set. Has only run against a stand-in. Redirect address: `APP_URL/api/v1/auth/google/callback` |
+| Google Play | | Nothing is built or submitted. See `docs/play-store/README.md` |
 
 ## Before the first real naira
 

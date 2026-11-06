@@ -18,7 +18,7 @@ import { useQuery } from "../lib/use-query";
 import { Button, Field, fieldClass, Notice } from "../ui";
 import { LangSelect } from "../ui/pickers";
 import { Seal } from "../ui/seal";
-import { Brand } from "../ui/shell";
+import { Brand } from "../ui/brand";
 
 /** The same rules the API uses, so the form says the same thing the server would. */
 export function check<S extends ZodTypeAny>(

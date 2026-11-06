@@ -12,10 +12,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { deviceName, moment } from "../lib/format";
 import { type Lang, LangToggle, useLang } from "../lib/lang";
-import { safeNext, useMe, useSession } from "../lib/session";
+import { useMe, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import { Badge, Button, Card, CardHead, errorText, Field, fieldClass, Icon, Loaded, Notice, Page, Toggle } from "../ui";
-import { Brand } from "../ui/shell";
+import { Badge, Button, Card, CardHead, errorText, Field, Icon, Loaded, Notice, Page, Toggle } from "../ui";
 import {
   AccountExtras,
   ChangeEmailCard,

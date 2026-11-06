@@ -28,10 +28,7 @@ async function join(page: Page, name: string, to: string) {
 async function chooseDay(page: Page, label: string) {
   await page.getByLabel(label).click();
   await page.getByRole("button", { name: "Next month" }).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: /^\w+ 15 / })
-    .click();
+  await page.getByRole("dialog").getByRole("button", { name: /^15 / }).click();
 }
 
 test.describe("the first five minutes", () => {
@@ -182,10 +179,10 @@ test.describe("comfort", () => {
     await expect(dialog).toBeVisible();
     const today = new Date(Date.now() + 3_600_000);
     if (today.getUTCDate() > 1) {
-      await expect(dialog.getByRole("button", { name: /\b1 / }).first()).toBeDisabled();
+      await expect(dialog.getByRole("button", { name: /^1 / }).first()).toBeDisabled();
     }
     await dialog.getByRole("button", { name: "Next month" }).click();
-    await dialog.getByRole("button", { name: /^\w+ 15 / }).click();
+    await dialog.getByRole("button", { name: /^15 / }).click();
     await expect(dialog).toHaveCount(0);
   });
 

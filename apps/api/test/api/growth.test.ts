@@ -399,6 +399,25 @@ describe("the wall", () => {
     expect(mine.json.rows.some((r: { kind: string }) => r.kind === "wall")).toBe(false);
   });
 
+  it("someone who turned messages off isn't alerted about the wall", async () => {
+    const { owner, friend, id } = await circle();
+    await owner.req("POST", "/api/v1/me/push", {
+      endpoint: "https://fcm.googleapis.com/fcm/send/owner",
+      p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
+      auth: "tBHItJI5svbpez7KI4CCXg",
+    });
+    await owner.req("PUT", "/api/v1/users/me/notifications", {
+      reminders: true,
+      receipts: true,
+      payouts: true,
+      joins: true,
+      messages: false,
+    });
+    await friend.req("POST", `/api/v1/circles/${id}/wall`, { body: "Quiet please" });
+    await w.drain();
+    expect(w.push.sent).toEqual([]);
+  });
+
   it("you can take down your own post; the owner can take down any; nobody else can", async () => {
     const { owner, friend, id } = await circle();
     const third = await new w.Client().signUp("Chi");

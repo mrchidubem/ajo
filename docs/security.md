@@ -5,8 +5,14 @@ Each line is checked in the code or by a test. "Bite" means `scripts/prove-tests
 | Area | Control | Proof |
 |---|---|---|
 | Passwords | Argon2id; at least 15 characters; breached ones refused; unknown emails take the same time | test |
-| Sign-up and email change | Codes hashed, 10 minutes, 5 tries. Changing email needs the password and a code from both addresses | test, bite |
-| Enumeration | Sign-up, reset and email change answer the same for a taken address | test |
+| Sign-in and sign-up by code | One door for both. Codes hashed, 10 minutes, 5 tries, 5 per address per hour. A two-step account still takes its second step | test |
+| Accounts with no password | Anything that can't be undone takes an emailed code instead: 10 minutes, 5 tries, works once | test |
+| Google | PKCE, a state tied to a cookie on this browser, works once. Only a verified address joins an existing account | test |
+| Email change | Needs the password or emailed code, and a code from both addresses | test, bite |
+| Enumeration | Asking for a code, reset and email change answer the same for a taken address, and the code email reads the same | test |
+| Phone alerts | Addresses can only be the phone makers' push services, so the server can't be pointed anywhere else. Encrypted for that one phone, checked against the standard's worked example. Codes and security notices never go to a phone | test |
+| The wall | Only people in the circle can read or write. The author or whoever runs the circle can remove a post, and removals are audited | test |
+| Invite link previews | Names are escaped before they go in the page. A bad or expired link gives the plain card, with no circle details | test |
 | Two-step | TOTP, encrypted at rest, a code works once, recovery codes hashed | test |
 | Sessions | `__Host-session`, only the hash stored, 12 hours absolute, 15 minutes idle | test, bite |
 | CSRF | Header bound to the session on every write, plus an Origin check | test, bite |

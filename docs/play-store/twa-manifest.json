@@ -1,0 +1,21 @@
+{
+  "packageId": "REPLACE.WITH.FINAL.PACKAGE.NAME",
+  "host": "REPLACE-WITH-FINAL-ADDRESS",
+  "name": "Ajo",
+  "launcherName": "Ajo",
+  "display": "standalone",
+  "themeColor": "#0d0d0d",
+  "navigationColor": "#0d0d0d",
+  "backgroundColor": "#ffffff",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://REPLACE-WITH-FINAL-ADDRESS/icons/icon-512.png",
+  "maskableIconUrl": "https://REPLACE-WITH-FINAL-ADDRESS/icons/icon-maskable-512.png",
+  "webManifestUrl": "https://REPLACE-WITH-FINAL-ADDRESS/manifest.webmanifest",
+  "fullScopeUrl": "https://REPLACE-WITH-FINAL-ADDRESS/",
+  "orientation": "portrait",
+  "fallbackType": "customtabs",
+  "appVersionName": "1",
+  "appVersionCode": 1,
+  "minSdkVersion": 23
+}

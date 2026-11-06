@@ -79,7 +79,7 @@ import {
 } from "../ui";
 import { DateField, Picker } from "../ui/pickers";
 import { Seal, SealedRing } from "../ui/seal";
-import { Brand } from "../ui/shell";
+import { Brand } from "../ui/brand";
 import { check, useSubmit } from "./auth";
 
 // ---------- How a member chooses to pay, and what it costs ----------

@@ -55,8 +55,13 @@ export class GroupRepository {
   removePost(q: Q, postId: string) {
     return q.query("delete from circle_messages where id=$1 and to_id is null", [postId]);
   }
+  /** Who to tell about a post: everyone else, unless they've turned messages off. */
   async othersIn(q: Q, circleId: string, userId: string) {
-    const r = await q.query("select user_id from memberships where circle_id=$1 and user_id<>$2", [circleId, userId]);
+    const r = await q.query(
+      `select m.user_id from memberships m join users u on u.id=m.user_id
+       where m.circle_id=$1 and m.user_id<>$2 and coalesce(u.notify->>'messages','true')<>'false'`,
+      [circleId, userId],
+    );
     return r.rows.map((x) => x.user_id as string);
   }
 

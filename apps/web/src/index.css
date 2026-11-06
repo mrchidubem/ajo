@@ -4,6 +4,26 @@
 @import "@fontsource/courier-prime/700.css";
 @import "@fontsource/reenie-beanie/400.css";
 
+/* ₦ alone: one small file, instead of downloading a whole extra alphabet for one letter on every page.
+   Courier Prime has no ₦ of its own, so each phone used to borrow a different one. */
+@font-face {
+  font-family: "Archivo Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url(./fonts/archivo-naira.woff2) format("woff2-variations");
+  unicode-range: U+20A6;
+}
+@font-face {
+  font-family: "Courier Prime";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(./fonts/archivo-naira.woff2) format("woff2-variations");
+  unicode-range: U+20A6;
+}
+
 /* The esusu collector's passbook, made digital: ruled lines, typewriter figures, rubber stamps.
    Vermilion is stamp ink. It only ever means "this needs you" or "this is done". */
 @theme {

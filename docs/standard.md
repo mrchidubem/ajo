@@ -18,7 +18,7 @@ The approved design in `design/` is the visual target. If this file and the code
 | Config | Validated once, frozen, boot refuses with the variable's name. A key not starting `sk_test_` refuses to boot |
 | Passwords | Argon2id (19456, 2, 1). At least 15 characters, 64+ allowed, breached passwords refused |
 | Sessions | `__Host-session`, 32 random bytes, only the SHA-256 stored. 12 hours absolute, 15 minutes idle. New token at every sign-in |
-| Sign-up | Code as an HMAC in Redis, 10 minutes, 5 tries. Same answer for a registered email |
+| Sign-up and sign-in | One door: a code, as an HMAC in Redis, 10 minutes, 5 tries. The same answer and the same email for a registered address. A password is optional, added in Settings |
 | CSRF | HMAC of the session token in `X-CSRF-Token`, constant-time compare, Origin check, SameSite=Lax |
 | Middleware order | request id, logger, secure headers, CORS, body limit (64 KB), rate limit, guards, routes |
 | Errors | One `problem+json` shape from one table: `{ type, title, status, detail, code, requestId, errors }`. No stack in a body |
