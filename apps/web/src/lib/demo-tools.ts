@@ -33,7 +33,7 @@ const wallPost = (id: string, fromId: string, fromName: string, body: string, of
 
 const state = {
   wall: [
-    wallPost("w2", "u-chi", "Chi Eze", "Thank you all. My rent is sorted once this one lands.", -0.2),
+    wallPost("w2", "u-blessing", "Blessing", "Thank you all. My rent is sorted once this one lands.", -0.2),
     wallPost("w1", "u-ada", "Ada Obi", "Reminder: cycle 3 is due this week. Four of us have paid already.", -1),
   ],
   swaps: [

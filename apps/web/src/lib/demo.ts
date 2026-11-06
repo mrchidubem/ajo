@@ -73,7 +73,7 @@ type Person = { id: string; name: string };
 const OFFICE: Person[] = [
   { id: "u-ada", name: "Ada Obi" },
   { id: "u-bola", name: "Bola Ade" },
-  { id: "u-chi", name: "Chi Eze" },
+  { id: "u-blessing", name: "Blessing" },
   { id: "u-dayo", name: "Dayo Musa" },
   { id: ME_ID, name: "Efe Okon" },
 ];
@@ -415,7 +415,7 @@ function owed(): OwedDto[] {
       cycleId: "cy-o3",
       amountMinor: 1_000_000,
       dueOn: dayAt(3),
-      recipientName: "Chi Eze",
+      recipientName: "Blessing",
       recipientIsMe: false,
       potMinor: 5_000_000,
       lastOne: true,
@@ -502,7 +502,7 @@ function upcoming(): UpcomingRowDto[] {
       circle: "Office circle",
       amountMinor: 1_000_000,
       kind: "pay",
-      recipientName: "Chi Eze",
+      recipientName: "Blessing",
       number: 3,
     });
   return rows;
@@ -599,7 +599,7 @@ const activity = (): ActivityDto => ({
     row(-1, "paid", "Dayo Musa", "office", "Office circle", 3, 1_000_000),
     row(-1, "paid", "Tobi Okon", "family", "Okon family thrift", 2, 2_500_000),
     row(-3, "joined", "Ife Balogun", "forming", "Lekki traders", 0, 0),
-    row(-6, "paid", "Chi Eze", "office", "Office circle", 3, 1_000_000),
+    row(-6, "paid", "Blessing", "office", "Office circle", 3, 1_000_000),
     row(-6, "received", "Sade Okon", "family", "Okon family thrift", 1, 10_000_000),
   ],
   seenAt: state.activitySeen,

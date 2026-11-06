@@ -19,7 +19,7 @@ import { LangSelect } from "../ui/pickers";
 import { Seal, SealedRing } from "../ui/seal";
 import { Brand } from "../ui/brand";
 
-const MEMBERS = ["Ada Obi", "Bola Ade", "Chi Eze", "Dayo Musa", "Efe Okon"];
+const MEMBERS = ["Ada Obi", "Bola Ade", "Blessing", "Dayo Musa", "Efe Okon"];
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
 /** True from the moment the element first comes into view. */
@@ -257,10 +257,10 @@ function Story() {
     t("Five people. One pot."),
     t("Ada pays first."),
     t("Bola pays. Nobody had to call."),
-    t("Chi pays too, like everybody else."),
+    t("Blessing pays too, like everybody else."),
     t("Dayo pays from the bus."),
     t("Efe pays last. That closes the ring."),
-    t("₦50,000 goes to Chi. Once."),
+    t("₦50,000 goes to Blessing. Once."),
   ];
   const last = beats.length - 1;
   const section = useRef<HTMLElement>(null);
@@ -368,7 +368,7 @@ function Story() {
         <div className="order-1 md:order-2">
           <SealedRing seed="office">
             <NameRing names={MEMBERS} light unpaid={unpaid} label={beats[last]!}>
-              <p className="tiny-caps text-muted">{step >= last ? t("Sent to Chi Eze") : t("In the pot")}</p>
+              <p className="tiny-caps text-muted">{step >= last ? t("Sent to Blessing") : t("In the pot")}</p>
               <p className="display my-2 text-[length:min(10.5cqi,56px)] tabular-nums">
                 <CountTo value={paid * 1_000_000} />
               </p>
@@ -588,7 +588,7 @@ function OldWay() {
               <p>
                 Bola 10k <s>paid</s> says e don send
               </p>
-              <p>Chi 5k, balance next week??</p>
+              <p>Blessing 5k, balance next week??</p>
               <p>
                 Dayo <span className="text-[#b3261e]">ask again</span>
               </p>

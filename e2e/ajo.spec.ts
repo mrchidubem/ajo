@@ -456,7 +456,7 @@ test.describe("every screen, at every width", () => {
     "/demo/settings?tab=Preferences",
     "/demo/settings?tab=Your+data",
     "/demo/circles/forming",
-    "/demo/people/office/u-chi",
+    "/demo/people/office/u-blessing",
     "/demo/calendar",
     "/demo/payments",
     "/demo/activity",
