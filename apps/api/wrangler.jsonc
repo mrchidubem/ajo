@@ -30,6 +30,8 @@
   },
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true },
+  // one password check costs about a second of CPU, and changing a password takes two: more than the limit we were given
+  "limits": { "cpu_ms": 30000 },
   "vars": {
     "CLIENT_IP_HEADER": "cf-connecting-ip",
     "PAYOUT_PROVIDER": "simulated",
