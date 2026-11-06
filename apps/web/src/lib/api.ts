@@ -92,9 +92,12 @@ export const api = {
   put: <T>(path: string, body?: unknown) => call<T>("PUT", path, body),
   /** A small choice the person may leave straight after making: the browser finishes sending it even if the page goes. */
   putBeforeLeaving: <T>(path: string, body?: unknown) => call<T>("PUT", path, body, undefined, true),
-  /** A picture, as a URL only this page can use. Null in the demo, and for anyone without one. */
+  /** A picture, as a URL only this page can use. Null for anyone without one. */
   async picture(path: string) {
-    if (isDemo) return null;
+    if (isDemo) {
+      const { demoPhotoUrl } = await import("./demo");
+      return demoPhotoUrl();
+    }
     try {
       const res = await send("GET", path);
       return URL.createObjectURL(await res.blob());

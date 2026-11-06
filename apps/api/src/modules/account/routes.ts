@@ -76,7 +76,8 @@ export function accountRoutes(account: AccountService, rate: RateLimiter) {
         const p = await account.photo(c.get("user").id, uuidParam(c, "userId"));
         return c.body(new Uint8Array(p.bytes), 200, {
           "content-type": p.type,
-          "cache-control": "private, max-age=300",
+          // a new photo must show at once: the browser asks every time
+          "cache-control": "private, no-cache",
         });
       },
     })

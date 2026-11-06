@@ -295,22 +295,52 @@ test.describe
       await friendPage.goto("/settings");
       await expect(friendPage.locator("main img")).toHaveCount(0);
       // a real picture, drawn here and shrunk by the same code a phone uses
-      const png = await friendPage.evaluate(async () => {
-        const c = document.createElement("canvas");
-        c.width = 900;
-        c.height = 900;
-        const x = c.getContext("2d")!;
-        x.fillStyle = "#1f2a6b";
-        x.fillRect(0, 0, 900, 900);
-        const blob = await new Promise<Blob>((done) => c.toBlob((b) => done(b!), "image/png"));
-        return [...new Uint8Array(await blob.arrayBuffer())];
-      });
-      await friendPage.getByLabel("Change photo").setInputFiles({
-        name: "me.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(png),
-      });
+      const choose = async (colour: string) => {
+        const png = await friendPage.evaluate(async (fill) => {
+          const c = document.createElement("canvas");
+          c.width = 900;
+          c.height = 900;
+          const x = c.getContext("2d")!;
+          x.fillStyle = fill;
+          x.fillRect(0, 0, 900, 900);
+          const blob = await new Promise<Blob>((done) => c.toBlob((b) => done(b!), "image/png"));
+          return [...new Uint8Array(await blob.arrayBuffer())];
+        }, colour);
+        await friendPage.getByLabel("Change photo").setInputFiles({
+          name: `${colour.slice(1)}.png`,
+          mimeType: "image/png",
+          buffer: Buffer.from(png),
+        });
+      };
+      // [red, blue] of the picture on screen
+      const showing = () =>
+        friendPage.evaluate(async () => {
+          const i = document.querySelector<HTMLImageElement>("main img");
+          if (!i) return [0, 0];
+          await i.decode();
+          const c = document.createElement("canvas");
+          c.width = c.height = 1;
+          const x = c.getContext("2d")!;
+          x.drawImage(i, 0, 0, 1, 1);
+          const [r, , b] = x.getImageData(0, 0, 1, 1).data;
+          return [r, b];
+        });
+      await choose("#1f2a6b");
       await expect(friendPage.locator("main img")).toHaveCount(1);
+      await expect
+        .poll(async () => {
+          const [r, b] = await showing();
+          return b! > r!;
+        })
+        .toBe(true);
+      // changing it again must show the new one straight away
+      await choose("#c9320f");
+      await expect
+        .poll(async () => {
+          const [r, b] = await showing();
+          return r! > b!;
+        })
+        .toBe(true);
       await friendPage.goto(`${circleUrl}/members`);
       await expect(friendPage.locator("main table img")).toHaveCount(1);
 

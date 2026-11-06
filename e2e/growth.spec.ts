@@ -199,6 +199,24 @@ test.describe("comfort", () => {
     await expect(page.getByRole("link", { name: /^Security/ })).toBeVisible();
   });
 
+  test("in the demo, a new photo shows at once", async ({ page }) => {
+    await page.goto("/demo/settings");
+    const png = await page.evaluate(async () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 300;
+      c.getContext("2d")!.fillRect(0, 0, 300, 300);
+      const blob = await new Promise<Blob>((done) => c.toBlob((b) => done(b!), "image/png"));
+      return [...new Uint8Array(await blob.arrayBuffer())];
+    });
+    await expect(page.locator("main img")).toHaveCount(0);
+    await page
+      .getByLabel("Change photo")
+      .setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(png) });
+    await expect(page.locator("main img")).toHaveCount(1);
+    await page.getByRole("button", { name: "Remove" }).click();
+    await expect(page.locator("main img")).toHaveCount(0);
+  });
+
   test("a password can be shown", async ({ browser }) => {
     const context = await browser.newContext();
     const page = await context.newPage();

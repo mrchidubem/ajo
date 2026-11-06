@@ -726,6 +726,14 @@ let reviewItems: AdminOverviewDto["review"] = [
 const ok = { ok: true };
 
 /** Same paths as the API. Unknown paths answer as the API would, so a mistake in the demo shows up. */
+// The picture chosen in Settings. Like everything in the demo, it's gone when the page closes.
+let demoPhoto: string | null = null;
+export const demoPhotoUrl = () => {
+  if (!demoPhoto) return null;
+  const bytes = Uint8Array.from(atob(demoPhoto), (c) => c.charCodeAt(0));
+  return URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
+};
+
 export async function demoRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
   await new Promise((r) => setTimeout(r, 90));
   return answer(method, path.split("?")[0]!, (body ?? {}) as Record<string, any>) as T;
@@ -822,6 +830,16 @@ function answer(method: string, path: string, body: Record<string, any>): unknow
     state.references.set(reference, { circleId: "office", startedAt: Date.now() });
     savePayments();
     return { reference, authorizationUrl: `/demo/circles/office/paid?reference=${reference}` };
+  }
+  if (path === "/users/me/photo" && method === "PUT") {
+    demoPhoto = String(body.base64);
+    me.hasPhoto = true;
+    return ok;
+  }
+  if (path === "/users/me/photo/remove") {
+    demoPhoto = null;
+    me.hasPhoto = false;
+    return ok;
   }
   if (path === "/users/me" && method === "PUT") {
     if (body.name) me.name = body.name;
