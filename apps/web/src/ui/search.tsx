@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { faqs } from "../lib/faqs";
 import { moment, naira } from "../lib/format";
 import { useLang } from "../lib/lang";
+import { useMe } from "../lib/session";
 import { Dialog, Icon } from ".";
 
 type Hit = { group: string; title: string; note?: string; to: string };
@@ -50,6 +51,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const { t } = useLang();
   const nav = useNavigate();
   const found = useFound();
+  const me = useMe();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -69,6 +71,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     [t("What are you saving for?"), "/goals"],
     [t("Settings"), "/settings"],
     [t("Help"), "/help"],
+    ...(me.isAdmin ? [[t("Admin"), "/admin"]] : []),
   ].map(([title, to]) => ({ group: t("Pages"), title: title!, to: to! }));
 
   const q = norm(query);

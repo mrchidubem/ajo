@@ -182,7 +182,7 @@ test.describe
     });
 
     test("the owner reorders and starts; the order is then fixed", async () => {
-      await ownerPage.reload();
+      await ownerPage.goto(circleUrl);
       await ownerPage.getByRole("button", { name: "Move Bola Ade up" }).click();
       await expect(ownerPage.getByRole("button", { name: "Move Bola Ade down" })).toBeEnabled();
       await ownerPage.getByRole("button", { name: "Start circle" }).click();
