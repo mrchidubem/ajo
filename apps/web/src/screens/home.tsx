@@ -497,11 +497,12 @@ function Receipt({ row, onClose }: { row: PaymentRowDto; onClose: () => void }) 
           </span>
         </div>
         <div className="relative mt-6 border-ink border-y-2 py-5">
-          <p className="type text-[13px] text-muted">
+          <p className="type pr-[130px] text-[13px] text-muted">
             {received ? t("You received the pot") : t("Cycle {n} contribution", { n: row.number })}
           </p>
-          <p className="display mt-2 text-[56px]">{naira(row.amountMinor)}</p>
-          <div className="absolute right-0 bottom-3">
+          {/* the stamp sits above the amount: whatever the amount, it never covers a digit */}
+          <p className="display mt-6 text-[length:clamp(34px,11vw,48px)]">{naira(row.amountMinor)}</p>
+          <div className="absolute top-3 right-0">
             <Stamp size="m" r={-12} land>
               {received ? "RECEIVED" : "PAID"}
             </Stamp>

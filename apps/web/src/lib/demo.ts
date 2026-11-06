@@ -266,10 +266,58 @@ function lekkiDetail(): CircleDetailDto {
     protection: { heldFromMeMinor: 0, missed: [], comingToMe: [] },
   };
 }
+// a circle that has run its course: every pot has gone out, and the list on Home links to it
+const ALUMNI: Person[] = [
+  { id: "u-uche", name: "Uche Nwosu" },
+  { id: "u-kemi", name: "Kemi Ajayi" },
+  { id: "u-segun", name: "Segun Alabi" },
+  { id: "u-zainab", name: "Zainab Musa" },
+  { id: ME_ID, name: "Efe Okon" },
+  { id: "u-ifeoma", name: "Ifeoma Eze" },
+];
+function finishedDetail(): CircleDetailDto {
+  const dues = [-210, -180, -150, -125, -100, -70];
+  return {
+    circle: {
+      id: "done",
+      name: "UNN alumni 2019",
+      contributionMinor: 1_500_000,
+      frequency: "monthly",
+      maxMembers: 6,
+      status: "finished",
+      startsOn: dayAt(-210),
+      createdAt: at(-225),
+      isOwner: false,
+      ownerName: "Uche Nwosu",
+      poolBalanceMinor: 0,
+      graceDays: 3,
+      holdbackPct: 0,
+      moneyMode: "online",
+      ownerId: "u-uche",
+      canManage: false,
+      myAutopay: false,
+    },
+    members: ALUMNI.map((p, i) =>
+      member(p, i, {
+        status: "paid",
+        paidAt: at(-71, 9 + i, 15),
+        receivedAt: at(dues[i]!, 6, 1),
+        paidOnTime: 6,
+        paidTotal: 6,
+      }),
+    ),
+    cycles: ALUMNI.map((p, i) => cycle(`cy-u${i + 1}`, i + 1, dues[i]!, p, "paid_out", dues[i]!)),
+    current: null,
+    books: BOOKS(),
+    protection: { heldFromMeMinor: 0, missed: [], comingToMe: [] },
+  };
+}
+
 const details: Record<string, () => CircleDetailDto> = {
   office: officeDetail,
   family: familyDetail,
   forming: lekkiDetail,
+  done: finishedDetail,
 };
 
 function summary(d: CircleDetailDto): CircleSummaryDto {
