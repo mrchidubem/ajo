@@ -636,7 +636,7 @@ export function TurnsTab({ d, id, reload }: { d: CircleDetailDto; id: string; re
               </Card>
             )}
 
-            <Card>
+            <Card className="pb-5">
               <CardHead title={t("Who runs this circle")} sub={t("Owner: {name}", { name: d.circle.ownerName })} />
               {d.circle.isOwner ? (
                 <div className="mt-3 grid gap-5">
