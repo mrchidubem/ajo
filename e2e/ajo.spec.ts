@@ -273,7 +273,7 @@ test.describe
       await friendPage.getByRole("button", { name: "Check the account" }).click();
       await expect(friendPage.getByText("Simulated account")).toBeVisible();
       await friendPage.getByRole("button", { name: "Save this account" }).click();
-      await expect(friendPage.getByText("GTBank •••• 6789")).toBeVisible();
+      await expect(friendPage.locator("section").getByText("GTBank •••• 6789")).toBeVisible();
 
       await friendPage.goto("/settings");
       await friendPage.getByLabel("Language").click();
@@ -281,7 +281,9 @@ test.describe
       await expect(friendPage.getByRole("link", { name: "Your ajo" }).first()).toBeVisible();
       await friendPage.reload();
       await expect(friendPage.getByRole("link", { name: "Your ajo" }).first()).toBeVisible();
-      await friendPage.getByRole("button", { name: "English" }).click();
+      await friendPage.getByLabel("Language").click();
+      await friendPage.getByRole("option", { name: "English" }).click();
+      await expect(friendPage.locator("html")).toHaveAttribute("lang", "en");
       await friendPage.goto("/settings?tab=Security");
       await expect(friendPage.getByText("This device")).toBeVisible();
     });
@@ -569,7 +571,8 @@ test.describe("what makes Ajo different, in a real browser", () => {
       ["Pidgin", "pcm"],
       ["English", "en"],
     ] as const) {
-      await page.getByLabel("Language").click();
+      // the label is in the language you're reading
+      await page.getByLabel(/^(Language|Èdè|Asụsụ|Harshe)$/).click();
       await page.getByRole("option", { name: label, exact: true }).click();
       await expect(page.locator("html")).toHaveAttribute("lang", code);
     }
