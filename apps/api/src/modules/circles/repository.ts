@@ -16,6 +16,8 @@ export type CircleRow = {
   grace_days: number;
   holdback_pct: number;
   money_mode: "online" | "cash";
+  turn_mode: "owner" | "choose";
+  again_of: string | null;
 };
 
 export class CircleRepository {
@@ -31,11 +33,13 @@ export class CircleRepository {
       graceDays: number;
       holdbackPct: number;
       moneyMode: "online" | "cash";
+      turnMode?: "owner" | "choose";
+      againOf?: string;
     },
   ) {
     const r = await q.query(
-      `insert into circles(owner_id,name,contribution_minor,frequency,max_members,starts_on,grace_days,holdback_pct,money_mode)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
+      `insert into circles(owner_id,name,contribution_minor,frequency,max_members,starts_on,grace_days,holdback_pct,money_mode,turn_mode,again_of)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`,
       [
         c.ownerId,
         c.name,
@@ -46,6 +50,8 @@ export class CircleRepository {
         c.graceDays,
         c.moneyMode === "cash" ? 0 : c.holdbackPct,
         c.moneyMode,
+        c.turnMode ?? "owner",
+        c.againOf ?? null,
       ],
     );
     return r.rows[0].id as string;
@@ -102,6 +108,38 @@ export class CircleRepository {
       ((await q.query("select 1 from memberships where circle_id=$1 and user_id=$2", [circleId, userId])).rowCount ??
         0) > 0
     );
+  }
+  /** The lowest turn nobody holds. Where members choose, the turns can have gaps. */
+  async firstFreeTurn(q: Q, circleId: string) {
+    const r = await q.query(
+      `select coalesce(min(n),1)::int as turn from generate_series(1,(select max_members from circles where id=$1)) n
+       where n not in (select payout_position from memberships where circle_id=$1)`,
+      [circleId],
+    );
+    return r.rows[0].turn as number;
+  }
+  async turnHolder(q: Q, circleId: string, position: number) {
+    const r = await q.query("select user_id from memberships where circle_id=$1 and payout_position=$2", [
+      circleId,
+      position,
+    ]);
+    return r.rows[0]?.user_id as string | undefined;
+  }
+  setTurnMode(q: Q, circleId: string, mode: string) {
+    return q.query("update circles set turn_mode=$2 where id=$1", [circleId, mode]);
+  }
+  /** The round that came after this one, if someone has started it. */
+  async nextRound(q: Q, circleId: string) {
+    const r = await q.query(
+      `select n.id,n.status,o.name as owner_name from circles n join users o on o.id=n.owner_id
+       where n.again_of=$1 order by n.created_at desc limit 1`,
+      [circleId],
+    );
+    return r.rows[0] as { id: string; status: "forming" | "running" | "finished"; owner_name: string } | undefined;
+  }
+  async remindedBy(q: Q, cycleId: string, userId: string) {
+    const r = await q.query("select to_id from nudges where cycle_id=$1 and from_id=$2", [cycleId, userId]);
+    return new Set(r.rows.map((x) => x.to_id as string));
   }
   async memberIds(q: Q, circleId: string) {
     const r = await q.query("select user_id from memberships where circle_id=$1 order by payout_position", [circleId]);
@@ -167,13 +205,13 @@ export class CircleRepository {
       startsOn,
     ]);
   }
-  /** Removes a member and closes the gap in the order. */
-  async removeMember(q: Q, circleId: string, userId: string) {
+  /** Removes a member and closes the gap in the order, unless each member chose their own turn. */
+  async removeMember(q: Q, circleId: string, userId: string, keepTurns = false) {
     const r = await q.query("delete from memberships where circle_id=$1 and user_id=$2 returning payout_position", [
       circleId,
       userId,
     ]);
-    if (!r.rowCount) return;
+    if (!r.rowCount || keepTurns) return;
     await q.query(
       "update memberships set payout_position=payout_position-1 where circle_id=$1 and payout_position>$2",
       [circleId, r.rows[0].payout_position],

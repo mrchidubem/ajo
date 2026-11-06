@@ -3,6 +3,7 @@
 // TEST TOOL ONLY. On this laptop the copy is of the files, because embedded Postgres ships no pg_dump.
 // On the real database the same checks run after a Neon point-in-time restore: see docs/runbook.md.
 // Run from apps/api: npx tsx scripts/restore-drill.ts
+import { NoGoogle, NoPush } from "../src/kernel/adapters.js";
 import { randomUUID } from "node:crypto";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -69,6 +70,8 @@ const container = (pool: Db, paystack: FakePaystack, queue: MemQueue) =>
       breached: new FakeBreached(),
       texts: new MemTexts(),
       identity: new FakeIdentity(),
+      push: new NoPush(),
+      google: new NoGoogle(),
       log: createLogger("silent"),
       report: () => {},
     },

@@ -13,9 +13,11 @@ import { loadConfig } from "../src/config.js";
 import { buildContainer, type Container } from "../src/container.js";
 import { jobHandlers } from "../src/job-handlers.js";
 import {
+  GoogleOAuth,
   LogEmail,
   LogTexts,
   NoBreachCheck,
+  NoPush,
   Paystack,
   SimulatedIdentity,
   SimulatedPayouts,
@@ -105,6 +107,13 @@ const k = buildContainer(cfg, {
     console.log(`\n✆  ${m.channel} ${m.to}: ${m.text}`);
   }),
   identity: new SimulatedIdentity(),
+  push: new NoPush(),
+  google: new GoogleOAuth(
+    "local",
+    "local",
+    `http://localhost:${PAYSTACK_PORT}/google/auth`,
+    `http://localhost:${PAYSTACK_PORT}/google/token`,
+  ),
   log: createLogger(process.env.LOG_LEVEL ?? "warn"),
   report: (e) => console.error(e),
 });
@@ -273,6 +282,29 @@ ps.post("/emails", async (c) => {
 });
 /** For the browser tests: a text's code. */
 ps.get("/dev/texts", (c) => c.json(texts.filter((m) => m.to === c.req.query("to"))));
+// ---- Google, as far as Ajo uses it: pick an address, come back with a code, swap the code for who you are ----
+const googleCodes = new Map<string, string>();
+ps.get("/google/auth", (c) => {
+  const q = c.req.query();
+  return c.html(`<!doctype html><title>Google stand-in</title><h1>Test Google</h1>
+<form action="/google/approve"><input type="hidden" name="redirect_uri" value="${q.redirect_uri}"><input type="hidden" name="state" value="${q.state}">
+<label>Email <input name="email" type="email" required></label> <button>Continue</button></form>`);
+});
+ps.get("/google/approve", (c) => {
+  const q = c.req.query();
+  const code = randomUUID();
+  googleCodes.set(code, q.email ?? "");
+  return c.redirect(`${q.redirect_uri}?code=${code}&state=${q.state}`);
+});
+ps.post("/google/token", async (c) => {
+  const body = new URLSearchParams(await c.req.text());
+  const address = googleCodes.get(body.get("code") ?? "");
+  if (!address) return c.json({ error: "invalid_grant" }, 400);
+  const claims = { sub: `sub-${address}`, email: address, email_verified: true, name: "Gabi Google" };
+  const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  return c.json({ id_token: `${part({ alg: "none" })}.${part(claims)}.x` });
+});
+
 /** For the browser tests, and for reading your code without an inbox. */
 ps.get("/dev/emails", (c) => c.json(emails.filter((m) => m.to === c.req.query("to"))));
 serve({ fetch: ps.fetch, port: PAYSTACK_PORT });

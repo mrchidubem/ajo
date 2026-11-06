@@ -1,5 +1,7 @@
-import { Forgot, Reset, SignIn, SignUp, TwoStepChallenge, Verify } from "@ajo/shared";
+import { Forgot, Reset, SignIn, StartCode, TwoStepChallenge, VerifyCode } from "@ajo/shared";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Config } from "../../config.js";
+import { AppError, ProviderError } from "../../kernel/errors.js";
 import { RouteTable } from "../../kernel/http.js";
 import type { RateLimiter } from "../../kernel/rate-limit.js";
 import { clearSessionCookie, perIpLimit, setSessionCookie } from "./guards.js";
@@ -9,26 +11,94 @@ export function authRoutes(auth: AuthService, rate: RateLimiter, cfg: Config) {
   const limit = (name: string, max: number, seconds: number) => [perIpLimit(rate, cfg, name, max, seconds)];
   return new RouteTable()
     .add({
-      method: "post",
-      path: "/api/v1/auth/signup",
-      summary: "Send a code and open a sign-up ticket",
+      method: "get",
+      path: "/api/v1/auth/options",
+      summary: "Which ways of signing in are switched on",
       guard: "public",
-      body: SignUp,
-      before: limit("signup", 30, 3600),
-      errors: ["RATE_LIMITED", "UNAVAILABLE"],
-      handle: async (c, b) => c.json({ ticketId: await auth.signUp(b.email, b.name) }, 201),
+      handle: (c) => c.json({ google: auth.googleAvailable }),
     })
     .add({
       method: "post",
-      path: "/api/v1/auth/verify",
-      summary: "Ticket, code and password: creates the user and a session",
+      path: "/api/v1/auth/code",
+      summary: "Email a 6-digit code. It signs you in, or starts your account",
       guard: "public",
-      body: Verify,
+      body: StartCode,
+      before: limit("signup", 30, 3600),
+      errors: ["RATE_LIMITED", "UNAVAILABLE"],
+      handle: async (c, b) => c.json({ ticketId: await auth.startCode(b.email, b.name) }, 201),
+    })
+    .add({
+      method: "post",
+      path: "/api/v1/auth/code/verify",
+      summary: "Check the code: signs you in, asks for your name, or asks for the second step",
+      guard: "public",
+      body: VerifyCode,
       before: limit("verify", 60, 3600),
-      errors: ["BAD_CODE", "BREACHED_PASSWORD", "RATE_LIMITED", "UNAVAILABLE"],
+      errors: ["BAD_CODE", "RATE_LIMITED", "UNAVAILABLE"],
       handle: async (c, b) => {
-        setSessionCookie(c, await auth.verify(b.ticketId, b.code, b.password, c.req.header("user-agent") ?? null));
-        return c.json({ ok: true }, 201);
+        const r = await auth.verifyCode(
+          b.ticketId,
+          b.code,
+          { name: b.name, language: b.language },
+          c.req.header("user-agent") ?? null,
+        );
+        if ("needName" in r) return c.json({ needName: true });
+        if (r.twoStep) return c.json({ twoStep: true, ticketId: r.ticketId });
+        setSessionCookie(c, r.token);
+        return c.json({ twoStep: false, created: r.created });
+      },
+    })
+    .add({
+      method: "get",
+      path: "/api/v1/auth/google",
+      summary: "Go to Google to sign in",
+      guard: "public",
+      before: limit("google", 60, 3600),
+      errors: ["NOT_AVAILABLE", "RATE_LIMITED"],
+      handle: async (c) => {
+        if (!auth.googleAvailable) throw new AppError("NOT_AVAILABLE");
+        const next = c.req.query("next") ?? "/";
+        const safe = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/";
+        const { state, url } = await auth.googleStart(safe);
+        setCookie(c, "google", state, {
+          prefix: "host",
+          httpOnly: true,
+          secure: true,
+          sameSite: "Lax",
+          path: "/",
+          maxAge: 600,
+        });
+        return c.redirect(url);
+      },
+    })
+    .add({
+      method: "get",
+      path: "/api/v1/auth/google/callback",
+      summary: "Google sends you back here",
+      guard: "public",
+      before: limit("google", 60, 3600),
+      errors: ["RATE_LIMITED"],
+      handle: async (c) => {
+        const cookieState = getCookie(c, "google", "host");
+        deleteCookie(c, "google", { prefix: "host", secure: true, path: "/" });
+        try {
+          const r = await auth.googleFinish(
+            c.req.query("state") ?? "",
+            cookieState,
+            c.req.query("code") ?? "",
+            c.req.header("user-agent") ?? null,
+          );
+          if (r.twoStep) {
+            const q = new URLSearchParams({ ticket: r.ticketId, next: r.next });
+            return c.redirect(`${cfg.APP_URL}/signin?${q}`);
+          }
+          setSessionCookie(c, r.token);
+          return c.redirect(`${cfg.APP_URL}${r.next}`);
+        } catch (e) {
+          if (e instanceof AppError || e instanceof ProviderError)
+            return c.redirect(`${cfg.APP_URL}/signin?failed=google`);
+          throw e;
+        }
       },
     })
     .add({

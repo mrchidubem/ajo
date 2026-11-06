@@ -44,12 +44,14 @@ export class MeRepository {
 
   async nextPot(q: Q, userId: string) {
     const r = await q.query(
-      `select c.id as circle_id,c.name,y.due_on,c.contribution_minor*(select count(*) from memberships x where x.circle_id=c.id) as pot
+      `select c.id as circle_id,c.name,y.due_on,c.money_mode,c.contribution_minor*(select count(*) from memberships x where x.circle_id=c.id) as pot
        from cycles y join circles c on c.id=y.circle_id
        where y.recipient_id=$1 and y.status<>'paid_out' order by y.due_on limit 1`,
       [userId],
     );
-    return r.rows[0] as { circle_id: string; name: string; due_on: string; pot: number } | undefined;
+    return r.rows[0] as
+      | { circle_id: string; name: string; due_on: string; pot: number; money_mode: "online" | "cash" }
+      | undefined;
   }
 
   async received(q: Q, userId: string) {
@@ -113,6 +115,18 @@ export class MeRepository {
          select l.at,'left',u.name,c.id,c.name,0,0::bigint
          from audit_log l join circles c on c.id::text=l.target join users u on u.id=l.actor_id
          where l.action='circle.left' and c.id in (select circle_id from mine)
+         union all
+         select p.created_at,'wall',u.name,c.id,c.name,0,0::bigint
+         from circle_messages p join circles c on c.id=p.circle_id join users u on u.id=p.from_id
+         where p.to_id is null and p.from_id<>$1 and c.id in (select circle_id from mine)
+         union all
+         select n.created_at,'nudge',u.name,c.id,c.name,y.number,c.contribution_minor
+         from nudges n join cycles y on y.id=n.cycle_id join circles c on c.id=y.circle_id join users u on u.id=n.from_id
+         where n.to_id=$1
+         union all
+         select n.created_at,'again',o.name,p.id,p.name,0,0::bigint
+         from circles n join circles p on p.id=n.again_of join users o on o.id=n.owner_id
+         where n.owner_id<>$1 and p.id in (select circle_id from mine)
        ) a order by at desc limit 60`,
       [userId],
     );

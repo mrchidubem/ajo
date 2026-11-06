@@ -5,9 +5,10 @@ import { matchTotp, type Sealer, sha256Hex, toBase32 } from "../../kernel/crypto
 import { type Db, tx } from "../../kernel/db.js";
 import { AppError, ProviderError } from "../../kernel/errors.js";
 import type { SessionUser } from "../../kernel/http.js";
-import { hashPassword, verifyPassword } from "../../kernel/passwords.js";
+import { hashPassword } from "../../kernel/passwords.js";
 import type { BreachedPasswords, PayoutProvider, TextSender } from "../../kernel/ports.js";
 import type { SessionRepository } from "../auth/repository.js";
+import type { Reauth } from "../auth/reauth.js";
 import type { AuthService } from "../auth/service.js";
 import type { NotificationService } from "../notifications/service.js";
 import { mail } from "../notifications/templates.js";
@@ -27,6 +28,7 @@ export class UserService {
     private readonly sealer: Sealer,
     private readonly texts: TextSender,
     private readonly featuresOff: string[],
+    private readonly reauth: Reauth,
   ) {}
 
   me(u: SessionUser, sessionToken: string): MeDto {
@@ -38,6 +40,7 @@ export class UserService {
         language: u.language,
         isAdmin: this.auth.isAdmin(u.email),
         twoStep: !!u.totp_enabled_at,
+        hasPassword: u.has_password,
         notify: u.notify as unknown as NotifyPrefsDto,
         payoutAccount: u.account_last4
           ? {
@@ -66,9 +69,13 @@ export class UserService {
     return this.users.setNotify(this.db, id, prefs);
   }
 
+  /** For an account with no password: the code that stands in for one. */
+  sendConfirmCode(u: SessionUser) {
+    return this.reauth.sendCode(u);
+  }
+
   async changePassword(u: SessionUser, keep: Buffer, current: string, next: string) {
-    if (!(await verifyPassword(await this.users.passwordHash(this.db, u.id), current)))
-      throw new AppError("WRONG_PASSWORD");
+    await this.reauth.check(u.id, current);
     if (await this.breached.isBreached(next)) {
       throw new AppError("BREACHED_PASSWORD", undefined, [
         { path: "next", message: "This password has appeared in a data breach. Choose another." },
@@ -128,8 +135,7 @@ export class UserService {
   }
 
   async disableTwoStep(u: SessionUser, password: string) {
-    if (!(await verifyPassword(await this.users.passwordHash(this.db, u.id), password)))
-      throw new AppError("WRONG_PASSWORD");
+    await this.reauth.check(u.id, password);
     await tx(this.db, async (q) => {
       await this.users.disableTotp(q, u.id);
       await audit(q, "2fa.disabled", u.id, null, u.id);

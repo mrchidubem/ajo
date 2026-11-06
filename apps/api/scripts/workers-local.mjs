@@ -27,6 +27,10 @@ const vars = {
   ADMIN_EMAILS: process.env.ADMIN_EMAILS ?? "admin@ajo.test",
   BREACH_CHECK: "off",
   IDENTITY_REQUIRED: "off",
+  GOOGLE_CLIENT_ID: "local",
+  GOOGLE_CLIENT_SECRET: "local",
+  GOOGLE_AUTH_URL: "http://localhost:8788/google/auth",
+  GOOGLE_TOKEN_URL: "http://localhost:8788/google/token",
   LOG_LEVEL: process.env.LOG_LEVEL ?? "warn",
 };
 // wrangler reads this for local runs only, and it is git-ignored

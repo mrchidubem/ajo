@@ -247,23 +247,23 @@ describe("invites", () => {
 });
 
 describe("nothing reveals who has an account", () => {
-  it("sign-up answers the same for a registered email, with no code that could work", async () => {
+  it("asking for a code answers the same for a registered email and a new one, and renames nobody", async () => {
     const m = await new w.Client().signUp("Ada");
-    const r = await new w.Client().req("POST", "/api/v1/auth/signup", { email: m.email, name: "Fake" });
-    expect(r.status).toBe(201);
-    expect(typeof r.json.ticketId).toBe("string");
-    expect(w.email.to(m.email).at(-1)?.subject).toContain("already have");
-    for (const code of ["000000", "123456"]) {
-      expect(
-        (
-          await new w.Client().req("POST", "/api/v1/auth/verify", {
-            ticketId: r.json.ticketId,
-            code,
-            password: PASSWORD,
-          })
-        ).status,
-      ).toBe(422);
-    }
+    const known = await new w.Client().req("POST", "/api/v1/auth/code", { email: m.email, name: "Fake" });
+    const unknown = await new w.Client().req("POST", "/api/v1/auth/code", { email: "new@ajo.test", name: "New" });
+    expect([known.status, unknown.status]).toEqual([201, 201]);
+    expect(Object.keys(known.json)).toEqual(Object.keys(unknown.json));
+    // the same email, word for word, apart from the code
+    const words = (address: string) => w.email.to(address).at(-1)!.text.replace(/\d{6}/g, "");
+    expect(words(m.email)).toBe(words("new@ajo.test"));
+    const c = new w.Client();
+    const v = await c.req("POST", "/api/v1/auth/code/verify", {
+      ticketId: known.json.ticketId,
+      code: w.email.lastCodeFor(m.email),
+    });
+    expect(v.json).toEqual({ twoStep: false, created: false });
+    await c.refreshMe();
+    expect(c.name).toBe("Ada");
     expect(await w.count("select count(*) as n from users where email=$1", [m.email])).toBe(1);
   });
 
@@ -309,10 +309,10 @@ describe("limits", () => {
   it("sign-up is limited per email, and per IP", async () => {
     const c = new w.Client();
     for (let i = 0; i < 5; i++)
-      expect((await c.req("POST", "/api/v1/auth/signup", { email: "a@ajo.test", name: "A" })).status).toBe(201);
-    expect((await c.req("POST", "/api/v1/auth/signup", { email: "a@ajo.test", name: "A" })).status).toBe(429);
-    for (let i = 0; i < 24; i++) await c.req("POST", "/api/v1/auth/signup", { email: `n${i}@ajo.test`, name: "N" });
-    expect((await c.req("POST", "/api/v1/auth/signup", { email: "other@ajo.test", name: "O" })).status).toBe(429);
+      expect((await c.req("POST", "/api/v1/auth/code", { email: "a@ajo.test", name: "A" })).status).toBe(201);
+    expect((await c.req("POST", "/api/v1/auth/code", { email: "a@ajo.test", name: "A" })).status).toBe(429);
+    for (let i = 0; i < 24; i++) await c.req("POST", "/api/v1/auth/code", { email: `n${i}@ajo.test`, name: "N" });
+    expect((await c.req("POST", "/api/v1/auth/code", { email: "other@ajo.test", name: "O" })).status).toBe(429);
   });
 
   it("the client IP comes from the one configured header, so a spoofed one doesn't escape the limit", async () => {
@@ -343,16 +343,16 @@ describe("limits", () => {
 
 describe("codes and links", () => {
   it("the sign-up code is never stored plain", async () => {
-    const r = await new w.Client().req("POST", "/api/v1/auth/signup", { email: "a@ajo.test", name: "A" });
-    const stored = w.kv.raw(`signup:${r.json.ticketId}`)!;
+    const r = await new w.Client().req("POST", "/api/v1/auth/code", { email: "a@ajo.test", name: "A" });
+    const stored = w.kv.raw(`code:${r.json.ticketId}`)!;
     expect(stored).not.toContain(w.email.lastCodeFor("a@ajo.test"));
   });
 
   it("the code expires after 10 minutes", async () => {
-    const r = await new w.Client().req("POST", "/api/v1/auth/signup", { email: "a@ajo.test", name: "A" });
+    const r = await new w.Client().req("POST", "/api/v1/auth/code", { email: "a@ajo.test", name: "A" });
     const started = Date.now();
     w.kv.now = () => started + 601_000;
-    const v = await new w.Client().req("POST", "/api/v1/auth/verify", {
+    const v = await new w.Client().req("POST", "/api/v1/auth/code/verify", {
       ticketId: r.json.ticketId,
       code: w.email.lastCodeFor("a@ajo.test"),
       password: PASSWORD,
@@ -361,16 +361,16 @@ describe("codes and links", () => {
   });
 
   it("five wrong tries burn the ticket, even for the right code after", async () => {
-    const r = await new w.Client().req("POST", "/api/v1/auth/signup", { email: "a@ajo.test", name: "A" });
+    const r = await new w.Client().req("POST", "/api/v1/auth/code", { email: "a@ajo.test", name: "A" });
     const right = w.email.lastCodeFor("a@ajo.test");
     const wrong = right === "000000" ? "111111" : "000000";
     for (let i = 0; i < 5; i++)
-      await new w.Client().req("POST", "/api/v1/auth/verify", {
+      await new w.Client().req("POST", "/api/v1/auth/code/verify", {
         ticketId: r.json.ticketId,
         code: wrong,
         password: PASSWORD,
       });
-    const v = await new w.Client().req("POST", "/api/v1/auth/verify", {
+    const v = await new w.Client().req("POST", "/api/v1/auth/code/verify", {
       ticketId: r.json.ticketId,
       code: right,
       password: PASSWORD,
@@ -380,27 +380,18 @@ describe("codes and links", () => {
   });
 
   it("a password under 15 characters, or a breached one, is refused", async () => {
-    const r = await new w.Client().req("POST", "/api/v1/auth/signup", { email: "a@ajo.test", name: "A" });
-    const code = w.email.lastCodeFor("a@ajo.test");
-    const short = await new w.Client().req("POST", "/api/v1/auth/verify", {
-      ticketId: r.json.ticketId,
-      code,
-      password: "only-14-chars!",
-    });
+    const m = await new w.Client().signUp("Ada");
+    const short = await m.req("POST", "/api/v1/users/me/password", { current: PASSWORD, next: "only-14-chars!" });
     expect(short.status).toBe(422);
-    expect(short.json.errors[0].path).toBe("password");
+    expect(short.json.errors[0].path).toBe("next");
     w.breached.bad.add("password-password-password");
-    const bad = await new w.Client().req("POST", "/api/v1/auth/verify", {
-      ticketId: r.json.ticketId,
-      code,
-      password: "password-password-password",
+    const bad = await m.req("POST", "/api/v1/users/me/password", {
+      current: PASSWORD,
+      next: "password-password-password",
     });
     expect(bad.json.code).toBe("BREACHED_PASSWORD");
     const long = "a long pass phrase ".repeat(5);
-    expect(
-      (await new w.Client().req("POST", "/api/v1/auth/verify", { ticketId: r.json.ticketId, code, password: long }))
-        .status,
-    ).toBe(201);
+    expect((await m.req("POST", "/api/v1/users/me/password", { current: PASSWORD, next: long })).status).toBe(200);
   });
 
   it("a reset link works once, is stored hashed, expires, and signs out every device", async () => {

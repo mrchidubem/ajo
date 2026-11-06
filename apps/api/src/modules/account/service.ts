@@ -8,13 +8,13 @@ import { type Db, tx } from "../../kernel/db.js";
 import { AppError, ProviderError } from "../../kernel/errors.js";
 import type { SessionUser } from "../../kernel/http.js";
 import { readImage } from "../../kernel/images.js";
-import { verifyPassword } from "../../kernel/passwords.js";
 import type { IdentityProvider, KeyValue, PaymentProvider, TextSender } from "../../kernel/ports.js";
 import type { SessionRepository } from "../auth/repository.js";
 import { type NotificationService, wants } from "../notifications/service.js";
 import { mail } from "../notifications/templates.js";
 import type { UserRepository } from "../users/repository.js";
 import type { AccountRepository } from "./repository.js";
+import type { Reauth } from "../auth/reauth.js";
 
 const PHOTO_MAX_BYTES = 48_000;
 const CODE_SECONDS = 600;
@@ -41,14 +41,14 @@ export class AccountService {
     private readonly identity: IdentityProvider,
     private readonly sealer: Sealer,
     private readonly cfg: Config,
+    private readonly reauth: Reauth,
   ) {}
 
   private code(scope: string, ticketId: string, code: string) {
     return hmacBase64(this.cfg.CSRF_SECRET, `${scope}:${ticketId}:${code}`);
   }
-  private async requirePassword(id: string, password: string) {
-    if (!(await verifyPassword(await this.users.passwordHash(this.db, id), password)))
-      throw new AppError("WRONG_PASSWORD");
+  private requirePassword(id: string, password: string) {
+    return this.reauth.check(id, password);
   }
 
   // ---- change email: a code to the old address and a code to the new one ----

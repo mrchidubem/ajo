@@ -99,6 +99,37 @@ export interface TextSender {
   send(message: { to: string; channel: "sms" | "whatsapp"; text: string; idempotencyKey: string }): Promise<void>;
 }
 
+export interface PushAddress {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+export interface PushMessage {
+  title: string;
+  body: string;
+  url?: string;
+}
+/** Phone notifications. available is false until keys are set: nothing pretends otherwise. */
+export interface PushSender {
+  readonly available: boolean;
+  readonly publicKey: string | null;
+  /** False means this phone has gone away for good, so forget it. */
+  send(to: PushAddress, message: PushMessage): Promise<boolean>;
+}
+
+export interface GoogleProfile {
+  sub: string;
+  email: string;
+  emailVerified: boolean;
+  name: string;
+}
+/** Sign in with Google. available is false until a client id and secret are set. */
+export interface GoogleSignIn {
+  readonly available: boolean;
+  authorizeUrl(p: { state: string; challenge: string; redirectUri: string }): string;
+  exchange(p: { code: string; verifier: string; redirectUri: string }): Promise<GoogleProfile>;
+}
+
 export interface IdentityProvider {
   /** Pending means the answer comes later, by webhook. */
   verify(p: {

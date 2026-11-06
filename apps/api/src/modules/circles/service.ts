@@ -77,6 +77,7 @@ export class CircleService {
       graceDays: number;
       holdbackPct: number;
       moneyMode: "online" | "cash";
+      turnMode?: "owner" | "choose";
     },
   ) {
     if (await this.protection.hasOpenDebt(u.id)) throw new AppError("OPEN_DEBT");
@@ -111,6 +112,7 @@ export class CircleService {
     const cycles = await this.repo.cycles(this.db, circleId);
     const cur = cycles.find((y) => y.status !== "paid_out") ?? null;
     const rows = await this.repo.members(this.db, circleId, cur?.id ?? null, today);
+    const reminded = cur ? await this.repo.remindedBy(this.db, cur.id, userId) : new Set<string>();
     const members: MemberDto[] = rows.map((m) => {
       const status: MemberPayStatus = m.status ?? "unpaid";
       return {
@@ -126,6 +128,7 @@ export class CircleService {
         receivedAt: m.received_at ? new Date(m.received_at).toISOString() : null,
         role: m.role,
         hasPhoto: m.has_photo,
+        remindedByMe: reminded.has(m.id),
       };
     });
     const [missed, heldFromMe, outForMe] = await Promise.all([
@@ -164,7 +167,10 @@ export class CircleService {
         graceDays: c.grace_days,
         holdbackPct: c.holdback_pct,
         moneyMode: c.money_mode,
+        turnMode: c.turn_mode,
+        againOf: c.again_of,
       },
+      again: await this.againView(circleId, userId),
       protection: {
         heldFromMeMinor: heldFromMe,
         missed: missed.map((x) => ({
@@ -204,6 +210,93 @@ export class CircleService {
     };
   }
 
+  private async againView(circleId: string, userId: string): Promise<CircleDetailDto["again"]> {
+    const next = await this.repo.nextRound(this.db, circleId);
+    if (!next) return null;
+    return {
+      circleId: next.id,
+      status: next.status,
+      ownerName: next.owner_name,
+      inviteToken: next.status === "forming" ? this.inviteToken(next.id) : null,
+      joined: await this.repo.isMember(this.db, next.id, userId),
+    };
+  }
+
+  /**
+   * The same group, one more round. The new circle starts with whoever asked for it; everyone from last time is told,
+   * and joins with one tap. Nobody is signed up to pay anything until they say so.
+   */
+  async runAgain(circleId: string, u: SessionUser, startsOn: string) {
+    if (await this.protection.hasOpenDebt(u.id)) throw new AppError("OPEN_DEBT");
+    if (startsOn < todayInLagos())
+      throw new AppError("START_DATE_PAST", undefined, [
+        { path: "startsOn", message: "The start date cannot be in the past" },
+      ]);
+    return tx(this.db, async (q) => {
+      const c = await this.repo.findForMember(q, circleId, u.id, true);
+      if (!c) throw new AppError("NOT_FOUND");
+      this.requireOwner(c, u.id);
+      if (c.status !== "finished") throw new AppError("NOT_FINISHED");
+      const already = await this.repo.nextRound(q, circleId);
+      if (already) return already.id;
+      const id = await this.repo.insert(q, {
+        ownerId: u.id,
+        name: c.name,
+        contributionMinor: c.contribution_minor,
+        frequency: c.frequency,
+        maxMembers: c.max_members,
+        startsOn,
+        graceDays: c.grace_days,
+        holdbackPct: c.holdback_pct,
+        moneyMode: c.money_mode,
+        turnMode: c.turn_mode,
+        againOf: circleId,
+      });
+      await this.repo.addMember(q, id, u.id, 1);
+      await audit(q, "circle.run_again", id, { from: circleId }, u.id);
+      const url = `${this.cfg.APP_URL}/invites/${this.inviteToken(id)}`;
+      for (const person of await this.repo.memberContacts(q, circleId)) {
+        if (person.id === u.id) continue;
+        await this.notifications.enqueue(
+          q,
+          "again",
+          `again:${id}:${person.id}`,
+          person.email,
+          mail.again({ who: u.name, circle: c.name, amount: c.contribution_minor, url }),
+        );
+      }
+      return id;
+    });
+  }
+
+  /** Who decides the order. Owner or co-owner, before the start. */
+  async setTurnMode(circleId: string, userId: string, mode: "owner" | "choose") {
+    await tx(this.db, async (q) => {
+      const c = await this.repo.findForMember(q, circleId, userId, true);
+      if (!c) throw new AppError("NOT_FOUND");
+      this.requireOwner(c, userId);
+      if (c.status !== "forming") throw new AppError("ALREADY_STARTED");
+      await this.repo.setTurnMode(q, circleId, mode);
+      await audit(q, "circle.turn_mode", circleId, { mode }, userId);
+    });
+  }
+
+  /** The circle's lock makes "is it free?" and taking it one step, so two people can't get the same turn. */
+  async pickTurn(circleId: string, userId: string, position: number) {
+    await tx(this.db, async (q) => {
+      const c = await this.repo.findForMember(q, circleId, userId, true);
+      if (!c) throw new AppError("NOT_FOUND");
+      if (c.status !== "forming") throw new AppError("ALREADY_STARTED");
+      if (c.turn_mode !== "choose") throw new AppError("OWNER_SETS_ORDER");
+      if (position > c.max_members) throw new AppError("BAD_ORDER");
+      const holder = await this.repo.turnHolder(q, circleId, position);
+      if (holder === userId) return;
+      if (holder) throw new AppError("TURN_TAKEN");
+      await this.repo.setPosition(q, circleId, userId, position);
+      await audit(q, "circle.turn_picked", circleId, { position }, userId);
+    });
+  }
+
   /** Owner-only, before the start. Must name every member once. */
   async setOrder(circleId: string, userId: string, userIds: string[]) {
     await tx(this.db, async (q) => {
@@ -211,6 +304,7 @@ export class CircleService {
       if (!c) throw new AppError("NOT_FOUND");
       this.requireOwner(c, userId);
       if (c.status !== "forming") throw new AppError("ALREADY_STARTED");
+      if (c.turn_mode === "choose") throw new AppError("MEMBERS_CHOOSE");
       const current = await this.repo.memberIds(q, circleId);
       const same =
         current.length === userIds.length &&
@@ -245,6 +339,8 @@ export class CircleService {
           dueOn: addPeriod(first, c.frequency, i),
           recipientId,
         });
+        // where members chose, turns can have gaps: from here on, a turn is the cycle's number
+        await this.repo.setPosition(q, circleId, recipientId, i + 1);
       }
       await this.repo.markRunning(q, circleId, first);
       await audit(q, "circle.started", circleId, { members: members.length }, userId);
@@ -273,13 +369,27 @@ export class CircleService {
     return hmacBase64(this.cfg.CSRF_SECRET, `invite:${circleId}:${expires}`);
   }
 
+  private inviteToken(circleId: string, expires = Math.floor(Date.now() / 1000) + INVITE_DAYS * 86_400) {
+    return `${circleId}.${expires}.${this.inviteSignature(circleId, expires)}`;
+  }
+
   async createInvite(circleId: string, userId: string): Promise<CreatedInviteDto> {
     const c = await this.requireMember(circleId, userId);
     this.requireOwner(c, userId);
     if (c.status !== "forming") throw new AppError("ALREADY_STARTED");
     const expires = Math.floor(Date.now() / 1000) + INVITE_DAYS * 86_400;
-    const token = `${circleId}.${expires}.${this.inviteSignature(circleId, expires)}`;
+    const token = this.inviteToken(circleId, expires);
     return { token, url: `${this.cfg.APP_URL}/invites/${token}`, expiresAt: new Date(expires * 1000).toISOString() };
+  }
+
+  /** For a link preview: what an invite says, or nothing if it has gone bad. */
+  async inviteForCard(token: string) {
+    try {
+      return await this.readInvite(token, null);
+    } catch (e) {
+      if (e instanceof AppError) return null;
+      throw e;
+    }
   }
 
   /** The token is signed: tampered, expired or malformed all answer the same. */
@@ -309,6 +419,7 @@ export class CircleService {
       graceDays: c.grace_days,
       holdbackPct: c.holdback_pct,
       moneyMode: c.money_mode,
+      turnMode: c.turn_mode,
       alreadyMember: userId ? await this.repo.isMember(this.db, circleId, userId) : false,
     };
   }
@@ -324,7 +435,7 @@ export class CircleService {
       const members = await this.repo.memberIds(q, circleId);
       if (members.includes(u.id)) throw new AppError("ALREADY_MEMBER");
       if (members.length >= c.max_members) throw new AppError("CIRCLE_FULL");
-      await this.repo.addMember(q, circleId, u.id, members.length + 1);
+      await this.repo.addMember(q, circleId, u.id, await this.repo.firstFreeTurn(q, circleId));
       await audit(q, "circle.joined", circleId, null, u.id);
       const owner = await this.repo.ownerContact(q, circleId);
       const url = `${this.cfg.APP_URL}/circles/${circleId}`;
@@ -356,7 +467,7 @@ export class CircleService {
       if (!c) throw new AppError("NOT_FOUND");
       if (c.owner_id === u.id) throw new AppError("OWNER_CANNOT_LEAVE");
       if (c.status !== "forming") throw new AppError("ALREADY_STARTED");
-      await this.repo.removeMember(q, circleId, u.id);
+      await this.repo.removeMember(q, circleId, u.id, c.turn_mode === "choose");
       await audit(q, "circle.left", circleId, null, u.id);
       const owner = await this.repo.ownerContact(q, circleId);
       if (wants(owner.notify, "joins")) {

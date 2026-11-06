@@ -1,15 +1,21 @@
 import { createHash, randomUUID } from "node:crypto";
-import { ProviderError } from "./errors.js";
+import { AppError, ProviderError } from "./errors.js";
 import type {
   BreachedPasswords,
   EmailMessage,
   EmailSender,
+  GoogleProfile,
+  GoogleSignIn,
   IdentityProvider,
   PaymentProvider,
   PayoutProvider,
+  PushAddress,
+  PushMessage,
+  PushSender,
   TextSender,
   VerifiedCharge,
 } from "./ports.js";
+import { encryptForPhone, fromB64u, vapidHeader } from "./webpush.js";
 
 /** One adapter for Paystack's payments and transfers. Every call has a timeout; none is retried here. */
 export class Paystack implements PaymentProvider, PayoutProvider {
@@ -316,5 +322,114 @@ export class PaystackIdentity implements IdentityProvider {
 export class SimulatedIdentity implements IdentityProvider {
   async verify() {
     return { status: "verified" as const, customerCode: null };
+  }
+}
+
+/** Phone notifications through each phone's own push service. See webpush.ts. */
+export class WebPushSender implements PushSender {
+  readonly available = true;
+  constructor(
+    readonly publicKey: string,
+    private readonly privateKey: string,
+    private readonly subject: string,
+  ) {}
+  async send(to: PushAddress, message: PushMessage) {
+    const keys = { publicKey: fromB64u(this.publicKey), privateKey: fromB64u(this.privateKey) };
+    const body = await encryptForPhone(
+      new TextEncoder().encode(JSON.stringify(message)),
+      fromB64u(to.p256dh),
+      fromB64u(to.auth),
+    );
+    const res = await fetch(to.endpoint, {
+      method: "POST",
+      signal: AbortSignal.timeout(10_000),
+      headers: {
+        authorization: await vapidHeader(to.endpoint, keys, this.subject),
+        "content-encoding": "aes128gcm",
+        "content-type": "application/octet-stream",
+        ttl: "86400",
+        urgency: "normal",
+      },
+      body: body as BodyInit,
+    });
+    if (res.status === 404 || res.status === 410) return false;
+    if (!res.ok) throw new ProviderError(`push service answered ${res.status}`);
+    return true;
+  }
+}
+export class NoPush implements PushSender {
+  readonly available = false;
+  readonly publicKey = null;
+  async send() {
+    return true;
+  }
+}
+
+/** The authorisation-code flow with PKCE. The token comes straight from Google over TLS, so it needs no second check. */
+export class GoogleOAuth implements GoogleSignIn {
+  readonly available = true;
+  constructor(
+    private readonly clientId: string,
+    private readonly clientSecret: string,
+    private readonly authUrl: string,
+    private readonly tokenUrl: string,
+  ) {}
+  authorizeUrl(p: { state: string; challenge: string; redirectUri: string }) {
+    const q = new URLSearchParams({
+      client_id: this.clientId,
+      redirect_uri: p.redirectUri,
+      response_type: "code",
+      scope: "openid email profile",
+      state: p.state,
+      code_challenge: p.challenge,
+      code_challenge_method: "S256",
+      prompt: "select_account",
+    });
+    return `${this.authUrl}?${q}`;
+  }
+  async exchange(p: { code: string; verifier: string; redirectUri: string }) {
+    let res: Response;
+    try {
+      res = await fetch(this.tokenUrl, {
+        method: "POST",
+        signal: AbortSignal.timeout(10_000),
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code: p.code,
+          code_verifier: p.verifier,
+          redirect_uri: p.redirectUri,
+          client_id: this.clientId,
+          client_secret: this.clientSecret,
+        }),
+      });
+    } catch (e) {
+      throw new ProviderError(`google unreachable: ${(e as Error).message}`);
+    }
+    if (!res.ok) throw new ProviderError(`google answered ${res.status}`);
+    const token = ((await res.json()) as { id_token?: string }).id_token;
+    const part = token?.split(".")[1];
+    if (!part) throw new ProviderError("google sent no identity");
+    const claims = JSON.parse(new TextDecoder().decode(fromB64u(part))) as {
+      sub: string;
+      email: string;
+      email_verified?: boolean | string;
+      name?: string;
+    };
+    return {
+      sub: claims.sub,
+      email: claims.email.toLowerCase(),
+      emailVerified: claims.email_verified === true || claims.email_verified === "true",
+      name: claims.name?.trim().slice(0, 80) || claims.email.split("@")[0]!,
+    };
+  }
+}
+export class NoGoogle implements GoogleSignIn {
+  readonly available = false;
+  authorizeUrl(): string {
+    throw new AppError("NOT_AVAILABLE");
+  }
+  async exchange(): Promise<GoogleProfile> {
+    throw new AppError("NOT_AVAILABLE");
   }
 }

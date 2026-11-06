@@ -5,7 +5,7 @@ import { hmacBase64, matchTotp, randomToken, type Sealer, sameText, sha256, sha2
 import { type Db, tx } from "../../kernel/db.js";
 import { AppError } from "../../kernel/errors.js";
 import { burnVerify, hashPassword, verifyPassword } from "../../kernel/passwords.js";
-import type { BreachedPasswords, KeyValue } from "../../kernel/ports.js";
+import type { BreachedPasswords, GoogleSignIn, KeyValue } from "../../kernel/ports.js";
 import type { RateLimiter } from "../../kernel/rate-limit.js";
 import type { NotificationService } from "../notifications/service.js";
 import { mail } from "../notifications/templates.js";
@@ -17,7 +17,8 @@ const MAX_CODE_TRIES = 5;
 const SIGNIN_FAIL_MAX = 5;
 const SIGNIN_FAIL_WINDOW = 900;
 
-type SignupTicket = { email: string; name: string; codeHmac: string; tries: number };
+type CodeTicket = { email: string; name?: string; codeHmac: string; tries: number };
+type GoogleTicket = { verifier: string; next: string };
 type TwoStepTicket = { userId: string; tries: number };
 
 export class AuthService {
@@ -32,11 +33,8 @@ export class AuthService {
     private readonly breached: BreachedPasswords,
     private readonly sealer: Sealer,
     private readonly cfg: Config,
+    private readonly google: GoogleSignIn,
   ) {}
-
-  private codeHmac(ticketId: string, code: string) {
-    return hmacBase64(this.cfg.CSRF_SECRET, `signup:${ticketId}:${code}`);
-  }
 
   private async refuseBreached(password: string, path = "password") {
     if (await this.breached.isBreached(password)) {
@@ -46,50 +44,128 @@ export class AuthService {
     }
   }
 
-  /** Opens a ticket; no user row yet. A registered email gets the same answer, and a decoy ticket. */
-  async signUp(email: string, name: string) {
-    await this.rate.check(`signup:email:${sha256Hex(email)}`, 5, 3600);
+  private mac(ticketId: string, code: string) {
+    return hmacBase64(this.cfg.CSRF_SECRET, `code:${ticketId}:${code}`);
+  }
+
+  /**
+   * Sends a code to the address. It works whether or not the address has an account yet, so the answer here and the
+   * email are the same either way: nobody can use this to find out who is on Ajo.
+   */
+  async startCode(email: string, name?: string) {
+    await this.rate.check(`code:email:${sha256Hex(email)}`, 5, 3600);
     const ticketId = randomUUID();
     const code = String(randomInt(100_000, 1_000_000));
-    const exists = await this.users.existsByEmail(this.db, email);
-    const ticket: SignupTicket = {
-      email,
-      name,
-      codeHmac: exists ? this.codeHmac(ticketId, randomToken()) : this.codeHmac(ticketId, code),
-      tries: 0,
-    };
-    await this.kv.set(`signup:${ticketId}`, JSON.stringify(ticket), TICKET_SECONDS);
-    // sent from the request: a queued job would keep the plain code in Redis
-    if (exists) {
-      await this.notifications.sendNow(email, mail.accountExists(`${this.cfg.APP_URL}/signin`), `exists-${ticketId}`);
-    } else {
-      await this.notifications.sendNow(email, mail.signupCode(code), `signup-${ticketId}`);
-    }
+    const ticket: CodeTicket = { email, name, codeHmac: this.mac(ticketId, code), tries: 0 };
+    await this.kv.set(`code:${ticketId}`, JSON.stringify(ticket), TICKET_SECONDS);
+    // sent from the request: a queued job would keep the plain code in the queue's store
+    await this.notifications.sendNow(email, mail.code(code), `code-${ticketId}`);
     return ticketId;
   }
 
-  /** Verify and complete in one call: count the try, compare in constant time, then create the account. */
-  async verify(ticketId: string, code: string, password: string, userAgent: string | null) {
-    const key = `signup:${ticketId}`;
+  /**
+   * The code proves the address is yours. An account opens, or a new one starts, and a new one with no name yet is
+   * asked for it: the ticket stays open for that one more call.
+   */
+  async verifyCode(
+    ticketId: string,
+    code: string,
+    extra: { name?: string; language?: string },
+    userAgent: string | null,
+  ) {
+    const key = `code:${ticketId}`;
     const raw = await this.kv.get(key);
     if (!raw) throw new AppError("BAD_CODE");
-    const ticket = JSON.parse(raw) as SignupTicket;
-    if (!sameText(ticket.codeHmac, this.codeHmac(ticketId, code))) {
+    const ticket = JSON.parse(raw) as CodeTicket;
+    if (!sameText(ticket.codeHmac, this.mac(ticketId, code))) {
       ticket.tries += 1;
       if (ticket.tries >= MAX_CODE_TRIES) await this.kv.del(key);
       else await this.kv.set(key, JSON.stringify(ticket), TICKET_SECONDS);
       throw new AppError("BAD_CODE");
     }
-    await this.refuseBreached(password);
-    const hash = await hashPassword(password);
+    const found = await this.users.credentialsByEmail(this.db, ticket.email);
+    if (found) {
+      await this.kv.del(key);
+      return this.finishSignIn(found, userAgent, "code");
+    }
+    const name = extra.name ?? ticket.name;
+    if (!name) return { needName: true as const };
     const token = await tx(this.db, async (q) => {
-      const id = await this.users.insert(q, { email: ticket.email, name: ticket.name, passwordHash: hash });
+      const id = await this.users.insert(q, { email: ticket.email, name, language: extra.language });
       if (!id) throw new AppError("BAD_CODE");
       await audit(q, "user.signed_up", id, null, id);
       return this.openSession(q, id, userAgent);
     });
     await this.kv.del(key);
-    return token;
+    return { twoStep: false as const, token, created: true };
+  }
+
+  /** Whichever way someone proved who they are, a two-step account still takes its second step. */
+  private async finishSignIn(
+    u: { id: string; totp_enabled_at: string | null },
+    userAgent: string | null,
+    how: "password" | "code" | "google",
+  ) {
+    if (u.totp_enabled_at) {
+      const ticketId = randomUUID();
+      const ticket: TwoStepTicket = { userId: u.id, tries: 0 };
+      await this.kv.set(`2fa:${ticketId}`, JSON.stringify(ticket), 300);
+      return { twoStep: true as const, ticketId };
+    }
+    const token = await tx(this.db, async (q) => {
+      await audit(q, "session.signed_in", u.id, { how }, u.id);
+      return this.openSession(q, u.id, userAgent);
+    });
+    return { twoStep: false as const, token, created: false };
+  }
+
+  // ---- Google ----
+
+  get googleAvailable() {
+    return this.google.available;
+  }
+  private googleRedirect() {
+    return `${this.cfg.APP_URL}/api/v1/auth/google/callback`;
+  }
+
+  /** Where to send the browser, and the state its cookie must bring back, so nobody else can finish this sign-in. */
+  async googleStart(next: string) {
+    const state = randomToken(24);
+    const verifier = randomToken(32);
+    const ticket: GoogleTicket = { verifier, next };
+    await this.kv.set(`google:${state}`, JSON.stringify(ticket), 600);
+    const challenge = sha256(verifier).toString("base64url");
+    return { state, url: this.google.authorizeUrl({ state, challenge, redirectUri: this.googleRedirect() }) };
+  }
+
+  /** A verified Google address joins the account with that address, or starts one. An unverified address does neither. */
+  async googleFinish(state: string, cookieState: string | undefined, code: string, userAgent: string | null) {
+    if (!state || !cookieState || !sameText(state, cookieState)) throw new AppError("BAD_TOKEN");
+    const key = `google:${state}`;
+    const raw = await this.kv.get(key);
+    if (!raw) throw new AppError("BAD_TOKEN");
+    await this.kv.del(key);
+    const ticket = JSON.parse(raw) as GoogleTicket;
+    const profile = await this.google.exchange({
+      code,
+      verifier: ticket.verifier,
+      redirectUri: this.googleRedirect(),
+    });
+    const linked = await this.users.byGoogle(this.db, profile.sub);
+    if (linked) return { next: ticket.next, ...(await this.finishSignIn(linked, userAgent, "google")) };
+    if (!profile.emailVerified) throw new AppError("BAD_TOKEN");
+    const existing = await this.users.credentialsByEmail(this.db, profile.email);
+    if (existing) {
+      await this.users.linkGoogle(this.db, existing.id, profile.sub);
+      return { next: ticket.next, ...(await this.finishSignIn(existing, userAgent, "google")) };
+    }
+    const token = await tx(this.db, async (q) => {
+      const id = await this.users.insert(q, { email: profile.email, name: profile.name, googleSub: profile.sub });
+      if (!id) throw new AppError("BAD_TOKEN");
+      await audit(q, "user.signed_up", id, { how: "google" }, id);
+      return this.openSession(q, id, userAgent);
+    });
+    return { next: ticket.next, twoStep: false as const, token, created: true };
   }
 
   /** Two-step accounts get a ticket instead of a session. One message for every failure. */
@@ -98,24 +174,14 @@ export class AuthService {
     await this.rate.refuseIfOver(failKey, SIGNIN_FAIL_MAX, SIGNIN_FAIL_WINDOW);
     const u = await this.users.credentialsByEmail(this.db, email);
     let ok = false;
-    if (u) ok = await verifyPassword(u.password_hash, password);
+    if (u?.password_hash) ok = await verifyPassword(u.password_hash, password);
     else await burnVerify(password);
     if (!u || !ok) {
       await this.rate.recordFailure(failKey, SIGNIN_FAIL_WINDOW);
       throw new AppError("BAD_CREDENTIALS");
     }
     await this.rate.clear(failKey);
-    if (u.totp_enabled_at) {
-      const ticketId = randomUUID();
-      const ticket: TwoStepTicket = { userId: u.id, tries: 0 };
-      await this.kv.set(`2fa:${ticketId}`, JSON.stringify(ticket), 300);
-      return { twoStep: true as const, ticketId };
-    }
-    const token = await tx(this.db, async (q) => {
-      await audit(q, "session.signed_in", u.id, null, u.id);
-      return this.openSession(q, u.id, userAgent);
-    });
-    return { twoStep: false as const, token };
+    return this.finishSignIn(u, userAgent, "password");
   }
 
   /** The second half of a two-step sign-in. An authenticator code works once; a recovery code is spent. */

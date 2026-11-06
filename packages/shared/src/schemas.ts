@@ -9,13 +9,16 @@ export const personName = z.string().trim().min(1, "Enter your name").max(80);
 const dayString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date");
 
 export const SignUp = z.object({ email, name: personName });
-export const Verify = z.object({
+/** A code by email. It signs you in if the address has an account, and starts one if it hasn't. */
+export const StartCode = z.object({ email, name: personName.optional() });
+export const VerifyCode = z.object({
   ticketId: z.string().min(1).max(100),
   code: z
     .string()
     .trim()
     .regex(/^\d{6}$/, "Enter the 6-digit code"),
-  password,
+  name: personName.optional(),
+  language: z.enum(["en", "pg", "yo", "ig", "ha"]).optional(),
 });
 export const SignIn = z.object({ email, password: z.string().min(1, "Enter your password").max(256) });
 export const TwoStepChallenge = z.object({
@@ -77,7 +80,19 @@ export const CreateCircle = z.object({
     .refine((n) => [0, 10, 20, 30].includes(n), "Choose 0, 10, 20 or 30")
     .default(20),
   moneyMode: z.enum(["online", "cash"]).default("online"),
+  turnMode: z.enum(["owner", "choose"]).default("owner"),
 });
+export const TurnMode = z.object({ mode: z.enum(["owner", "choose"]) });
+export const PickTurn = z.object({ position: z.number().int().min(1).max(50) });
+export const RunAgain = z.object({ startsOn: dayString });
+export const WallPost = z.object({ body: z.string().trim().min(1, "Write something first").max(1000) });
+export const Nudge = z.object({ userId: z.string().uuid() });
+export const PushSubscribe = z.object({
+  endpoint: z.string().url().max(2000),
+  p256dh: z.string().min(20).max(200),
+  auth: z.string().min(10).max(64),
+});
+export const PushForget = z.object({ endpoint: z.string().max(2000) });
 export const PayoutOrder = z.object({ userIds: z.array(z.string().uuid()).min(2).max(50) });
 export const Toggle = z.object({ on: z.boolean() });
 export const StartPayment = z.object({

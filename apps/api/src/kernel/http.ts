@@ -19,6 +19,7 @@ export type SessionUser = {
   phone: string | null;
   text_channel: "off" | "sms" | "whatsapp";
   identity_status: "none" | "pending" | "verified" | "failed";
+  has_password: boolean;
 };
 export type AppEnv = { Variables: { requestId: string; user: SessionUser; sessionToken: string; sessionHash: Buffer } };
 export type Ctx = Context<AppEnv>;

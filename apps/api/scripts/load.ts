@@ -1,6 +1,7 @@
 // Many circles paying at the same moment, over real HTTP, against a real PostgreSQL. Then it checks every kobo.
 // TEST TOOL ONLY. Paystack and Redis are the same stand-ins the tests use.
 // Run from apps/api: npx tsx scripts/load.ts [circles] [members] [at once]
+import { NoGoogle, NoPush } from "../src/kernel/adapters.js";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -71,6 +72,8 @@ const k = buildContainer(cfg, {
   breached: new FakeBreached(),
   texts: new MemTexts(),
   identity: new FakeIdentity(),
+  push: new NoPush(),
+  google: new NoGoogle(),
   log: createLogger("silent"),
   report: (e) => console.error(e),
 });

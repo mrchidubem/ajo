@@ -32,8 +32,28 @@ export interface MeDto {
     textsAvailable: boolean;
     identity: "none" | "pending" | "verified" | "failed";
     featuresOff: string[];
+    /** False when you sign in with a code or Google, and never chose one. */
+    hasPassword: boolean;
   };
   csrfToken: string;
+}
+export interface AuthOptionsDto {
+  google: boolean;
+}
+/** Asks for the one thing still missing, or says how the sign-in ended. */
+export type VerifyCodeDto =
+  | { needName: true }
+  | { twoStep: true; ticketId: string }
+  | { twoStep: false; created: boolean };
+export interface WallPostDto {
+  id: string;
+  fromId: string;
+  fromName: string;
+  hasPhoto: boolean;
+  body: string;
+  at: string;
+  mine: boolean;
+  canRemove: boolean;
 }
 export interface SessionDto {
   id: string;
@@ -66,6 +86,7 @@ export interface CircleSummaryDto {
   moneyMode: MoneyMode;
   cycle: CycleSummaryDto | null;
 }
+export type TurnModeName = "owner" | "choose";
 export interface MemberDto {
   userId: string;
   name: string;
@@ -79,6 +100,8 @@ export interface MemberDto {
   receivedAt: string | null;
   role: "member" | "co_owner";
   hasPhoto: boolean;
+  /** You have already reminded this person this cycle. */
+  remindedByMe: boolean;
 }
 export interface CycleDto {
   id: string;
@@ -146,7 +169,18 @@ export interface CircleDetailDto {
     graceDays: number;
     holdbackPct: number;
     moneyMode: MoneyMode;
+    turnMode: TurnModeName;
+    /** The round this one came from, when the same group runs again. */
+    againOf: string | null;
   };
+  /** The next round, once someone has started it. */
+  again: {
+    circleId: string;
+    status: CircleStatus;
+    ownerName: string;
+    inviteToken: string | null;
+    joined: boolean;
+  } | null;
   protection: { heldFromMeMinor: number; missed: MissedDto[]; comingToMe: ComingToMeDto[] };
   members: MemberDto[];
   cycles: CycleDto[];
@@ -167,6 +201,7 @@ export interface InviteDto {
   graceDays: number;
   holdbackPct: number;
   moneyMode: MoneyMode;
+  turnMode: TurnModeName;
 }
 export interface StatementLineDto {
   at: string;
@@ -210,7 +245,7 @@ export interface HomeDto {
   debts: DebtDto[];
   savedThisYearMinor: number;
   savedCircles: number;
-  nextPot: { circleId: string; circle: string; amountMinor: number; date: string } | null;
+  nextPot: { circleId: string; circle: string; amountMinor: number; date: string; moneyMode: MoneyMode } | null;
   receivedMinor: number;
   receivedCount: number;
   circles: CircleSummaryDto[];

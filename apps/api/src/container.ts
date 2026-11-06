@@ -11,6 +11,8 @@ import type {
   PaymentProvider,
   PayoutProvider,
   TextSender,
+  GoogleSignIn,
+  PushSender,
 } from "./kernel/ports.js";
 import { RateLimiter } from "./kernel/rate-limit.js";
 import { AccountRepository } from "./modules/account/repository.js";
@@ -49,6 +51,9 @@ import { UserRepository } from "./modules/users/repository.js";
 import { UserService } from "./modules/users/service.js";
 import { WebhookRepository } from "./modules/webhooks/repository.js";
 import { WebhookService } from "./modules/webhooks/service.js";
+import { Reauth } from "./modules/auth/reauth.js";
+import { GroupRepository } from "./modules/group/repository.js";
+import { GroupService } from "./modules/group/service.js";
 
 /** Everything that talks to the outside world. The only things a test replaces. */
 export interface Edges {
@@ -61,6 +66,8 @@ export interface Edges {
   breached: BreachedPasswords;
   texts: TextSender;
   identity: IdentityProvider;
+  push: PushSender;
+  google: GoogleSignIn;
   log: Logger;
   /** Where an unexpected error is reported. Sentry in production. */
   report: (error: unknown, requestId?: string) => void;
@@ -68,7 +75,20 @@ export interface Edges {
 
 /** The one place services are built. Read top to bottom, this is how Ajo fits together. */
 export function buildContainer(cfg: Config, edges: Edges) {
-  const { db, kv, queue, email, payments, payouts: payoutProvider, breached, texts, identity, log } = edges;
+  const {
+    db,
+    kv,
+    queue,
+    email,
+    payments,
+    payouts: payoutProvider,
+    breached,
+    texts,
+    identity,
+    push,
+    google,
+    log,
+  } = edges;
   const sealer = new Sealer(cfg.DATA_KEY);
   const rate = new RateLimiter(kv);
 
@@ -77,7 +97,8 @@ export function buildContainer(cfg: Config, edges: Edges) {
   const ledgerRepo = new LedgerRepository();
   const circleRepo = new CircleRepository();
 
-  const notifications = new NotificationService(db, new NotificationRepository(), email, texts, queue, cfg);
+  const notifications = new NotificationService(db, new NotificationRepository(), email, texts, queue, cfg, push);
+  const reauth = new Reauth(db, userRepo, kv, rate, notifications, cfg);
   const ledger = new LedgerService(db, ledgerRepo, payments, log);
   const auth = new AuthService(
     db,
@@ -90,6 +111,7 @@ export function buildContainer(cfg: Config, edges: Edges) {
     breached,
     sealer,
     cfg,
+    google,
   );
   const featuresOff = cfg.FEATURES_OFF.split(",")
     .map((f) => f.trim())
@@ -105,6 +127,7 @@ export function buildContainer(cfg: Config, edges: Edges) {
     sealer,
     texts,
     featuresOff,
+    reauth,
   );
   const protectionRepo = new ProtectionRepository();
   const protection = new ProtectionService(db, protectionRepo, ledgerRepo, circleRepo, notifications, queue, log, cfg);
@@ -145,6 +168,7 @@ export function buildContainer(cfg: Config, edges: Edges) {
     identity,
     sealer,
     cfg,
+    reauth,
   );
   const webhooks = new WebhookService(
     db,
@@ -176,6 +200,7 @@ export function buildContainer(cfg: Config, edges: Edges) {
   const disputes = new DisputeService(db, new DisputeRepository(), contributions, notifications, cfg);
   const cash = new CashService(db, new CashRepository(), ledgerRepo, protection, protectionRepo, notifications, cfg);
   const admin = new AdminService(db, new AdminRepository(), ledgerRepo, ledger, payments);
+  const group = new GroupService(db, new GroupRepository(), notifications, cfg);
 
   return {
     cfg,
@@ -199,6 +224,7 @@ export function buildContainer(cfg: Config, edges: Edges) {
     turns,
     disputes,
     cash,
+    group,
   };
 }
 export type Container = ReturnType<typeof buildContainer>;

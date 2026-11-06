@@ -4,12 +4,17 @@ import type {
   BreachedPasswords,
   EmailMessage,
   EmailSender,
+  GoogleProfile,
+  GoogleSignIn,
   IdentityProvider,
   JobPayload,
   JobQueue,
   KeyValue,
   PaymentProvider,
   PayoutProvider,
+  PushAddress,
+  PushMessage,
+  PushSender,
   QueueName,
   TextSender,
   VerifiedCharge,
@@ -247,5 +252,36 @@ export class FakeIdentity implements IdentityProvider {
   async verify(p: Parameters<IdentityProvider["verify"]>[0]) {
     this.seen.push(p);
     return { status: this.answer, customerCode: "CUS_test" };
+  }
+}
+
+/** Records what would have gone to each phone. `gone` has left for good; `down` means the push service is failing. */
+export class FakePush implements PushSender {
+  available = true;
+  publicKey: string | null = "BFakeVapidPublicKeyForTests";
+  sent: { endpoint: string; message: PushMessage }[] = [];
+  gone = new Set<string>();
+  down = false;
+  async send(to: PushAddress, message: PushMessage) {
+    if (this.down) throw new ProviderError("push down");
+    if (this.gone.has(to.endpoint)) return false;
+    this.sent.push({ endpoint: to.endpoint, message });
+    return true;
+  }
+}
+
+/** Google, with the answer a test wants. */
+export class FakeGoogle implements GoogleSignIn {
+  available = true;
+  profile: GoogleProfile = { sub: "google-1", email: "g@ajo.test", emailVerified: true, name: "Gabi Google" };
+  asked: { code: string; verifier: string }[] = [];
+  down = false;
+  authorizeUrl(p: { state: string; challenge: string; redirectUri: string }) {
+    return `https://google.test/auth?state=${p.state}&code_challenge=${p.challenge}&redirect_uri=${encodeURIComponent(p.redirectUri)}`;
+  }
+  async exchange(p: { code: string; verifier: string; redirectUri: string }) {
+    if (this.down) throw new ProviderError("google down");
+    this.asked.push({ code: p.code, verifier: p.verifier });
+    return this.profile;
   }
 }

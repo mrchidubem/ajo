@@ -1,4 +1,4 @@
-import { CreateCircle, PayoutOrder, Toggle } from "@ajo/shared";
+import { CreateCircle, PayoutOrder, PickTurn, RunAgain, Toggle, TurnMode } from "@ajo/shared";
 import { getCookie } from "hono/cookie";
 import type { Config } from "../../config.js";
 import { RouteTable, uuidParam } from "../../kernel/http.js";
@@ -40,11 +40,45 @@ export function circleRoutes(circles: CircleService, auth: AuthService, rate: Ra
       summary: "Set who receives the pot in which cycle, before the start",
       guard: "session",
       body: PayoutOrder,
-      errors: ["NOT_FOUND", "NOT_OWNER", "ALREADY_STARTED", "BAD_ORDER"],
+      errors: ["NOT_FOUND", "NOT_OWNER", "ALREADY_STARTED", "BAD_ORDER", "MEMBERS_CHOOSE"],
       handle: async (c, b) => {
         await circles.setOrder(uuidParam(c, "id"), c.get("user").id, b.userIds);
         return c.json(ok);
       },
+    })
+    .add({
+      method: "put",
+      path: "/api/v1/circles/:id/turn-mode",
+      summary: "Who decides the order: the owner, or each member picking an open turn",
+      guard: "session",
+      body: TurnMode,
+      errors: ["NOT_FOUND", "NOT_OWNER", "ALREADY_STARTED"],
+      handle: async (c, b) => {
+        await circles.setTurnMode(uuidParam(c, "id"), c.get("user").id, b.mode);
+        return c.json(ok);
+      },
+    })
+    .add({
+      method: "post",
+      path: "/api/v1/circles/:id/turn",
+      summary: "Take an open turn, where members choose their own",
+      guard: "session",
+      body: PickTurn,
+      errors: ["NOT_FOUND", "ALREADY_STARTED", "OWNER_SETS_ORDER", "TURN_TAKEN", "BAD_ORDER"],
+      handle: async (c, b) => {
+        await circles.pickTurn(uuidParam(c, "id"), c.get("user").id, b.position);
+        return c.json(ok);
+      },
+    })
+    .add({
+      method: "post",
+      path: "/api/v1/circles/:id/again",
+      summary: "Run a finished circle again. Everyone from last time is told, and joins if they want to",
+      guard: "session",
+      body: RunAgain,
+      errors: ["NOT_FOUND", "NOT_OWNER", "NOT_FINISHED", "START_DATE_PAST", "OPEN_DEBT"],
+      handle: async (c, b) =>
+        c.json({ id: await circles.runAgain(uuidParam(c, "id"), c.get("user"), b.startsOn) }, 201),
     })
     .add({
       method: "post",

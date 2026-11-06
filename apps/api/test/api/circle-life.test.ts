@@ -16,9 +16,9 @@ describe("sign-up and sign-in", () => {
   });
 
   it("a wrong code creates nobody", async () => {
-    const s = await new w.Client().req("POST", "/api/v1/auth/signup", { email: "a@ajo.test", name: "A" });
+    const s = await new w.Client().req("POST", "/api/v1/auth/code", { email: "a@ajo.test", name: "A" });
     const wrong = w.email.lastCodeFor("a@ajo.test") === "000000" ? "111111" : "000000";
-    const r = await new w.Client().req("POST", "/api/v1/auth/verify", {
+    const r = await new w.Client().req("POST", "/api/v1/auth/code/verify", {
       ticketId: s.json.ticketId,
       code: wrong,
       password: PASSWORD,
@@ -539,7 +539,7 @@ describe("docs", () => {
       expect.arrayContaining(["409 ALREADY_PAID", "503 PROVIDER_UNAVAILABLE"]),
     );
     expect(r.json.paths["/api/v1/webhooks/paystack"].post["x-guard"]).toBe("signature");
-    expect(r.json.paths["/api/v1/auth/signup"].post.requestBody).toBeTruthy();
+    expect(r.json.paths["/api/v1/auth/code"].post.requestBody).toBeTruthy();
     expect(Object.keys(r.json.paths).length).toBeGreaterThan(35);
     const page = await new w.Client().req("GET", "/docs");
     expect(page.status).toBe(200);

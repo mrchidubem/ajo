@@ -370,6 +370,7 @@ export class TurnService {
       if (!c) throw new AppError("NOT_FOUND");
       if (c.owner_id !== userId && c.role !== "co_owner") throw new AppError("NOT_OWNER");
       if (c.status !== "forming") throw new AppError("ALREADY_STARTED");
+      if (c.turn_mode === "choose") throw new AppError("MEMBERS_CHOOSE");
       const people = await this.repo.contacts(q, circleId);
       const scored = [];
       for (const [i, p] of people.entries()) {

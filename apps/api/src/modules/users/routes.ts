@@ -36,8 +36,19 @@ export function userRoutes(users: UserService, rate: RateLimiter) {
     })
     .add({
       method: "post",
+      path: "/api/v1/users/me/confirm-code",
+      summary: "No password? Email a code that proves it's you, for the things that need one",
+      guard: "session",
+      errors: ["RATE_LIMITED", "UNAVAILABLE"],
+      handle: async (c) => {
+        await users.sendConfirmCode(c.get("user"));
+        return c.json({ ok: true });
+      },
+    })
+    .add({
+      method: "post",
       path: "/api/v1/users/me/password",
-      summary: "Change your password and sign out your other devices",
+      summary: "Change or set your password and sign out your other devices",
       guard: "session",
       body: ChangePassword,
       errors: ["WRONG_PASSWORD", "BREACHED_PASSWORD", "RATE_LIMITED"],

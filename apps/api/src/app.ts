@@ -23,6 +23,9 @@ import { trustRoutes } from "./modules/trust/routes.js";
 import { turnRoutes } from "./modules/turns/routes.js";
 import { userRoutes } from "./modules/users/routes.js";
 import { webhookRoutes } from "./modules/webhooks/routes.js";
+import { bareShell, inviteCard, withCard } from "./modules/circles/invite-page.js";
+import { groupRoutes } from "./modules/group/routes.js";
+import { pushRoutes } from "./modules/notifications/push-routes.js";
 
 const BODY_LIMIT = 64 * 1024;
 /** Only a dispute carries a picture of the payment. */
@@ -82,6 +85,28 @@ export function createApp(k: Container) {
       },
       "request",
     );
+  });
+  // An invite is the one page the server touches: the words go into its head, because WhatsApp doesn't run scripts.
+  // Before the headers below, because it is a page, with the website's own security headers, not an API answer.
+  app.get("/invites/:token", async (c) => {
+    const token = c.req.param("token");
+    const path = `/invites/${encodeURIComponent(token)}`;
+    const assets = (c.env as { ASSETS?: { fetch(r: Request): Promise<Response> } } | undefined)?.ASSETS;
+    const shell = assets ? await assets.fetch(new Request(new URL("/", c.req.url))) : null;
+    const html = shell?.ok ? await shell.text() : bareShell(`${k.cfg.APP_URL}${path}`);
+    let invite: Awaited<ReturnType<typeof k.circles.inviteForCard>> = null;
+    try {
+      await k.rate.check(`invite-card:ip:${clientIp(c, k.cfg)}`, 240, 3600);
+      invite = await k.circles.inviteForCard(token);
+    } catch {
+      // too many, or the database is having a moment: the page still opens, with the plain card
+    }
+    const headers = new Headers(shell?.ok ? shell.headers : undefined);
+    headers.set("content-type", "text/html; charset=utf-8");
+    headers.set("cache-control", "no-store");
+    headers.delete("etag");
+    headers.delete("content-length");
+    return new Response(withCard(html, inviteCard(invite), k.cfg.APP_URL, path), { status: 200, headers });
   });
   app.use(
     "*",
@@ -150,6 +175,8 @@ export function createApp(k: Container) {
     disputeRoutes(k.disputes, k.rate),
     cashRoutes(k.cash),
     opsRoutes(k.ops, k.cfg),
+    groupRoutes(k.group, k.rate),
+    pushRoutes(k.notifications),
   ];
   const guards = buildGuards(k.auth, k.cfg);
   for (const table of tables) table.mount(app, guards);

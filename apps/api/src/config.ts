@@ -33,6 +33,14 @@ const schema = z
     FEATURES_OFF: z.string().default(""),
     // who may read /metrics
     METRICS_TOKEN: z.string().optional(),
+    // phone notifications: both keys, or the feature stays hidden. npx web-push generate-vapid-keys makes a pair
+    VAPID_PUBLIC_KEY: z.string().optional(),
+    VAPID_PRIVATE_KEY: z.string().optional(),
+    // "Continue with Google": both, or the button stays hidden
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
+    GOOGLE_AUTH_URL: z.string().url().default("https://accounts.google.com/o/oauth2/v2/auth"),
+    GOOGLE_TOKEN_URL: z.string().url().default("https://oauth2.googleapis.com/token"),
   })
   .superRefine((c, ctx) => {
     if (c.NODE_ENV === "production" && c.EMAIL_PROVIDER === "log") {

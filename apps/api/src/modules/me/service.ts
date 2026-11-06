@@ -58,7 +58,13 @@ export class MeService {
       savedThisYearMinor: year.total,
       savedCircles: year.circles,
       nextPot: next
-        ? { circleId: next.circle_id, circle: next.name, amountMinor: Number(next.pot), date: next.due_on }
+        ? {
+            circleId: next.circle_id,
+            circle: next.name,
+            amountMinor: Number(next.pot),
+            date: next.due_on,
+            moneyMode: next.money_mode,
+          }
         : null,
       receivedMinor: received.total,
       receivedCount: received.n,
@@ -118,6 +124,9 @@ export class MeService {
       if (r.kind === "paid") return `${r.who} paid ${naira(r.amount)} for cycle ${r.number}`;
       if (r.kind === "received") return `${naira(r.amount)} sent to ${r.who}`;
       if (r.kind === "left") return `${r.who} left`;
+      if (r.kind === "wall") return `${r.who} wrote on the wall`;
+      if (r.kind === "nudge") return `${r.who} reminded you to pay ${naira(r.amount)}`;
+      if (r.kind === "again") return `${r.who} is running ${r.circle} again`;
       return `${r.who} joined`;
     };
     return {

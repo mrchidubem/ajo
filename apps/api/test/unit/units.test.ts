@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { bankName, CreateCircle, Verify } from "@ajo/shared";
+import { bankName, ChangePassword, CreateCircle } from "@ajo/shared";
 import { describe, expect, it } from "vitest";
 import { fromBase32, matchTotp, Sealer, toBase32, totpAt } from "../../src/kernel/crypto.js";
 import { addPeriod, todayInLagos } from "../../src/kernel/dates.js";
@@ -58,10 +58,9 @@ describe("sealer", () => {
 
 describe("shared rules", () => {
   it("a password needs 15 characters, and 64 or more are fine", () => {
-    const base = { ticketId: "t", code: "123456" };
-    expect(Verify.safeParse({ ...base, password: "x".repeat(14) }).success).toBe(false);
-    expect(Verify.safeParse({ ...base, password: "x".repeat(15) }).success).toBe(true);
-    expect(Verify.safeParse({ ...base, password: "x".repeat(64) }).success).toBe(true);
+    expect(ChangePassword.safeParse({ current: "x", next: "x".repeat(14) }).success).toBe(false);
+    expect(ChangePassword.safeParse({ current: "x", next: "x".repeat(15) }).success).toBe(true);
+    expect(ChangePassword.safeParse({ current: "x", next: "x".repeat(64) }).success).toBe(true);
   });
   it("money is whole kobo, above zero", () => {
     const base = { name: "C", frequency: "weekly", maxMembers: 2, startsOn: "2099-01-01" };
@@ -81,7 +80,7 @@ describe("email templates", () => {
     expect(r.subject).toBe("Receipt: ₦10,000 to Office");
     expect(r.text).toContain("We received your ₦10,000 for cycle 3 of Office.");
     expect(r.text).toContain("Test mode: no real money moved.");
-    const code = mail.signupCode("123456");
+    const code = mail.code("123456");
     expect(code.subject).toContain("123456");
   });
 });

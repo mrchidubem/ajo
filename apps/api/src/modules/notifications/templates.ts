@@ -1,7 +1,8 @@
 import { naira } from "../../kernel/money.js";
+import type { PushMessage } from "../../kernel/ports.js";
 
 /** Every email is built here: one voice, one look, plain text alongside for every client. */
-export type Mail = { subject: string; text: string; html: string };
+export type Mail = { subject: string; text: string; html: string; push?: PushMessage };
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -49,16 +50,24 @@ ${o.cta ? `<a href="${esc(o.cta.url)}" style="display:inline-block;background:#c
     "",
     foot,
   ].join("\n");
-  return { subject: o.subject, text, html };
+  // the same news for a phone: the headline, the first thing it says, and where a tap goes
+  return { subject: o.subject, text, html, push: { title: o.heading, body: o.body.slice(0, 180), url: o.cta?.url } };
 }
 
 export const mail = {
-  signupCode: (code: string) =>
+  code: (code: string) =>
     page({
       subject: `Your Ajo code is ${code}`,
       heading: code,
-      body: "This is your Ajo sign-up code. It expires in 10 minutes. If you did not ask for it, ignore this email.",
-      foot: "Ajo will never ask you for this code.",
+      body: "This is your Ajo code. It expires in 10 minutes. If you did not ask for it, ignore this email.",
+      foot: "Never share this code. Ajo will never ask you for it.",
+    }),
+  confirmCode: (code: string) =>
+    page({
+      subject: `Your Ajo confirmation code is ${code}`,
+      heading: code,
+      body: "Enter this to confirm a change to your account. It expires in 10 minutes. If you did not ask for it, ignore this email and tell us.",
+      foot: "Never share this code. Ajo will never ask you for it.",
     }),
   accountExists: (signinUrl: string) =>
     page({
@@ -280,6 +289,27 @@ export const mail = {
       body: `${o.say}. The runbook says what to do first.`,
       rows: [[o.gauge, String(o.value)]],
       foot: "Sent to admins, at most once an hour while it lasts.",
+    }),
+  nudge: (o: { who: string; circle: string; amount: number; due: string; url: string }) =>
+    page({
+      subject: `${o.who} is waiting on your ${o.circle} payment`,
+      heading: "A friendly reminder.",
+      body: `${o.who} asked us to remind you: your ${naira(o.amount)} for ${o.circle} is due on ${longDay(o.due)}.`,
+      cta: { label: "Pay now", url: o.url },
+    }),
+  again: (o: { who: string; circle: string; amount: number; url: string }) =>
+    page({
+      subject: `${o.who} is running ${o.circle} again`,
+      heading: "Same people, one more round?",
+      body: `${o.who} has started ${o.circle} again, at ${naira(o.amount)}. You're not in until you say so.`,
+      cta: { label: "See the new round", url: o.url },
+    }),
+  potAccount: (o: { amount: number; circle: string; due: string; url: string }) =>
+    page({
+      subject: `Your ${o.circle} pot is coming. Where should it land?`,
+      heading: "Your pot is coming.",
+      body: `${naira(o.amount)} from ${o.circle} is yours on ${longDay(o.due)}. Add your bank account, so it reaches you on time.`,
+      cta: { label: "Add my bank account", url: o.url },
     }),
   joined: (o: { who: string; circle: string; url: string }) =>
     page({

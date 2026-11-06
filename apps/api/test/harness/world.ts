@@ -5,7 +5,18 @@ import { buildContainer } from "../../src/container.js";
 import { jobHandlers } from "../../src/job-handlers.js";
 import { createPool } from "../../src/kernel/db.js";
 import { createLogger } from "../../src/kernel/logger.js";
-import { FakeBreached, FakeIdentity, FakePaystack, MemEmail, MemKeyValue, MemQueue, MemTexts } from "./fakes.js";
+import { hashPassword } from "../../src/kernel/passwords.js";
+import {
+  FakeBreached,
+  FakeGoogle,
+  FakeIdentity,
+  FakePaystack,
+  FakePush,
+  MemEmail,
+  MemKeyValue,
+  MemQueue,
+  MemTexts,
+} from "./fakes.js";
 
 export const PASSWORD = "correct-horse-battery-staple";
 export const PAYSTACK_SECRET = "sk_test_ajo_webhook_secret";
@@ -28,6 +39,16 @@ export function daysFromNow(n: number) {
     day: "2-digit",
   }).format(d);
 }
+
+const hashes = new Map<string, string>();
+/** Hashing is slow on purpose, and hundreds of tests share one password. */
+const hashOf = async (password: string) => {
+  const known = hashes.get(password);
+  if (known) return known;
+  const hash = await hashPassword(password);
+  hashes.set(password, hash);
+  return hash;
+};
 
 /** A fresh, empty database and fresh fakes. Every test gets its own world. */
 export async function makeWorld(overrides: Record<string, string> = {}) {
@@ -55,6 +76,8 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
   const breached = new FakeBreached();
   const texts = new MemTexts();
   const identity = new FakeIdentity();
+  const push = new FakePush();
+  const google = new FakeGoogle();
   const reported: unknown[] = [];
   const k = buildContainer(cfg, {
     db,
@@ -66,6 +89,8 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
     breached,
     texts,
     identity,
+    push,
+    google,
     log: createLogger("silent"),
     report: (e) => reported.push(e),
   });
@@ -117,14 +142,23 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
       address = `${name.toLowerCase().replace(/\W/g, "")}-${randomUUID().slice(0, 6)}@ajo.test`,
       password = PASSWORD,
     ) {
-      const s = await this.req("POST", "/api/v1/auth/signup", { name, email: address });
+      await this.signUpWithCode(name, address);
+      // most tests want an account with a password, with no email about it to count: set it straight in the table
+      await db.query("update users set password_hash=$2 where id=$1", [this.id, await hashOf(password)]);
+      return this;
+    }
+    /** The way a real person joins now: a name, an address and a code. No password. */
+    async signUpWithCode(
+      name: string,
+      address = `${name.toLowerCase().replace(/\W/g, "")}-${randomUUID().slice(0, 6)}@ajo.test`,
+    ) {
+      const s = await this.req("POST", "/api/v1/auth/code", { name, email: address });
       if (s.status !== 201) throw new Error(`signup failed ${s.status} ${JSON.stringify(s.json)}`);
-      const v = await this.req("POST", "/api/v1/auth/verify", {
+      const v = await this.req("POST", "/api/v1/auth/code/verify", {
         ticketId: s.json.ticketId,
         code: email.lastCodeFor(address),
-        password,
       });
-      if (v.status !== 201) throw new Error(`verify failed ${v.status} ${JSON.stringify(v.json)}`);
+      if (v.status !== 200) throw new Error(`verify failed ${v.status} ${JSON.stringify(v.json)}`);
       await this.refreshMe();
       return this;
     }
@@ -240,6 +274,8 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
     breached,
     texts,
     identity,
+    push,
+    google,
     reported,
     handlers,
     Client,
