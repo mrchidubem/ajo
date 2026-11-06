@@ -39,21 +39,39 @@ export default defineConfig(({ mode }) => {
           // fetched alongside the page, so the headline doesn't jump and the website's own screen isn't a second trip
           const assets = readdirSync(join(process.cwd(), out, "assets"));
           const font = assets.find((f) => /^archivo-latin-wdth-normal-.*\.woff2$/.test(f));
+          const naira = assets.find((f) => /^archivo-naira-.*\.woff2$/.test(f));
           const landing = assets.find((f) => /^landing-.*\.js$/.test(f));
           const html = join(process.cwd(), out, "index.html");
-          const tags = [
-            font && `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${font}" />`,
-            landing && `<link rel="modulepreload" href="/assets/${landing}" />`,
-            `<link rel="preload" as="image" fetchpriority="high" imagesrcset="/img/market-hero-640.webp 640w, /img/market-hero-860.webp 860w, /img/market-hero.webp 1400w" imagesizes="(max-width: 640px) 460px, 100vw" />`,
+          const tags = [font, naira]
+            .filter(Boolean)
+            .map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${f}" />`)
+            .join("\n    ");
+          // public/theme.js reads this: the website's own code and picture are fetched ahead only on the website
+          const app = assets
+            .filter((f) => /^(home|shell)-.*\.js$/.test(f))
+            .map((f) => `/assets/${f}`)
+            .join(",");
+          const ahead = [
+            landing && `<meta name="ajo-landing" content="/assets/${landing}" />`,
+            app && `<meta name="ajo-app" content="${app}" />`,
           ]
             .filter(Boolean)
             .join("\n    ");
-          writeFileSync(html, readFileSync(html, "utf8").replace("</head>", `  ${tags}\n  </head>`));
+          writeFileSync(
+            html,
+            readFileSync(html, "utf8")
+              .replace("<head>", `<head>\n    ${ahead}`)
+              .replace("</head>", `  ${tags}\n  </head>`),
+          );
         },
       },
     ],
     server: { port: 5173, strictPort: true, proxy: { "/api": "http://127.0.0.1:8787" } },
     preview: { port: 5173, strictPort: true, proxy: { "/api": "http://127.0.0.1:8787" } },
-    build: { sourcemap: !demoOnly },
+    build: {
+      sourcemap: !demoOnly,
+      // the site's security rules allow fonts from our own address only, so a font is never packed into the CSS
+      assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+    },
   };
 });

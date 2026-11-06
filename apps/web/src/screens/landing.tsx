@@ -187,7 +187,7 @@ function LiveScreen({
         setNear(inView);
         if (inView) whenIdle(tryBoot);
       },
-      { rootMargin: "300px 0px" },
+      { rootMargin: "0px" },
     );
     window.addEventListener("scroll", onScroll, { passive: true });
     io.observe(el);
@@ -764,7 +764,7 @@ export function Landing() {
             data-heavy
             src="/img/market-hero.webp"
             srcSet="/img/market-hero-640.webp 640w, /img/market-hero-860.webp 860w, /img/market-hero.webp 1400w"
-            sizes="(max-width: 640px) 460px, 100vw"
+            sizes="(max-width: 640px) 280px, 100vw"
             alt="A crowded open-air market under red and white umbrellas, printed as a black and white halftone with the umbrellas in vermilion."
             width={2400}
             height={1400}

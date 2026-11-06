@@ -150,7 +150,11 @@ const signedWebhook = async (event: string, data: object) => {
 };
 const ps = new Hono();
 ps.use("*", async (c, next) => {
-  const open = c.req.path.startsWith("/checkout") || c.req.path.startsWith("/dev") || c.req.path === "/emails";
+  const open =
+    c.req.path.startsWith("/checkout") ||
+    c.req.path.startsWith("/dev") ||
+    c.req.path.startsWith("/google") ||
+    c.req.path === "/emails";
   if (!open && c.req.header("authorization") !== `Bearer ${SECRET}`)
     return c.json({ status: false, message: "Invalid key" }, 401);
   await next();

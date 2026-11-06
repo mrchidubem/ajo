@@ -1,5 +1,6 @@
 // Things the browser does for itself: shrinking pictures, checking the book, speaking, and making the ring card.
-import { type BookDto, sealText } from "@ajo/shared";
+import type { BookDto } from "@ajo/shared";
+import { sealText } from "@ajo/shared/rules";
 
 /** A picture from the phone, made small enough to send, as base64. Throws if it can't be read as a picture. */
 export async function shrinkImage(file: File, maxSide: number, maxBytes: number) {

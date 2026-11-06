@@ -209,6 +209,42 @@ test.describe("comfort", () => {
   });
 });
 
+test.describe("the first paint", () => {
+  for (const width of [390, 820, 1440]) {
+    test(`the top of the website is there before the code, and doesn't move when the code arrives, at ${width}px`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({ baseURL: "http://localhost:5174", viewport: { width, height: 844 } });
+      const page = await context.newPage();
+      await page.route("**/assets/index-*.js", async (route) => {
+        await new Promise((r) => setTimeout(r, 1500));
+        await route.continue();
+      });
+      const box = async (selector: string) => {
+        const b = await page.locator(selector).first().boundingBox();
+        expect(b, selector).not.toBeNull();
+        return b!;
+      };
+      await page.goto("/", { waitUntil: "commit" });
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Ajo, without the wahala.");
+      // the real page hasn't arrived: this section only exists in it
+      await expect(page.locator("#how")).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready);
+      const parts = [".landing h1", ".landing h1 + p", ".landing section img[fetchpriority]", ".landing header a"];
+      const before = await Promise.all(parts.map(box));
+      await expect(page.locator("#how")).toHaveCount(1, { timeout: 20_000 });
+      await page.evaluate(() => document.fonts.ready);
+      const after = await Promise.all(parts.map(box));
+      for (const [i, part] of parts.entries()) {
+        for (const side of ["x", "y", "width", "height"] as const) {
+          expect(Math.abs(before[i]![side] - after[i]![side]), `${part} ${side}`).toBeLessThanOrEqual(1);
+        }
+      }
+      await context.close();
+    });
+  }
+});
+
 test.describe("a link pasted into WhatsApp", () => {
   test("the card's picture is there, the right size to show, and the website has its own", async ({ request }) => {
     for (const file of ["invite-card.png", "share-card.png"]) {

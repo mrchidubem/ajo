@@ -70,7 +70,7 @@ function OptionList({
   const [query, setQuery] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  const long = options.length > 8;
+  const long = options.length > 6;
   const shown = options.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase()));
   const [active, setActive] = useState(() =>
     Math.max(

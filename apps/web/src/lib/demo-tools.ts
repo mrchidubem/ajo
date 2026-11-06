@@ -1,17 +1,16 @@
-import {
-  type BookDto,
-  type CircleTurnsDto,
-  type DisputeDto,
-  genesisHash,
-  type GoalDto,
-  type MessageDto,
-  maskedName,
-  type PublicReceiptDto,
-  type ReceiptDto,
-  type RecordDto,
-  type RecordShareDto,
-  type WallPostDto,
+import type {
+  BookDto,
+  CircleTurnsDto,
+  DisputeDto,
+  GoalDto,
+  MessageDto,
+  PublicReceiptDto,
+  ReceiptDto,
+  RecordDto,
+  RecordShareDto,
+  WallPostDto,
 } from "@ajo/shared";
+import { genesisHash, maskedName } from "@ajo/shared/rules";
 import { ApiError } from "./api";
 import { sealHash } from "./media";
 

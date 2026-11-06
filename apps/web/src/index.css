@@ -1,28 +1,6 @@
 @import "tailwindcss";
-@import "@fontsource-variable/archivo/wdth.css";
-@import "@fontsource/courier-prime/400.css";
-@import "@fontsource/courier-prime/700.css";
+@import "./fonts.css";
 @import "@fontsource/reenie-beanie/400.css";
-
-/* ₦ alone: one small file, instead of downloading a whole extra alphabet for one letter on every page.
-   Courier Prime has no ₦ of its own, so each phone used to borrow a different one. */
-@font-face {
-  font-family: "Archivo Variable";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  src: url(./fonts/archivo-naira.woff2) format("woff2-variations");
-  unicode-range: U+20A6;
-}
-@font-face {
-  font-family: "Courier Prime";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400 700;
-  src: url(./fonts/archivo-naira.woff2) format("woff2-variations");
-  unicode-range: U+20A6;
-}
 
 /* The esusu collector's passbook, made digital: ruled lines, typewriter figures, rubber stamps.
    Vermilion is stamp ink. It only ever means "this needs you" or "this is done". */
@@ -97,6 +75,11 @@
 .landing {
   font-size: 15px;
 }
+/* what's far down the page isn't drawn, and its fonts aren't fetched, until someone is nearly there */
+.landing > section:nth-of-type(n + 3) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 800px;
+}
 /* a jump to a section stops below the top bar, not under it */
 .landing [id] {
   scroll-margin-top: 80px;
@@ -148,9 +131,10 @@ svg:has(> g.turning) {
     transform: translateY(0.3em);
   }
 }
+/* --elapsed: how long ago the first paint started this same movement, so the real page carries on from there */
 .line-up {
   animation: line-up 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: var(--d, 0ms);
+  animation-delay: calc(var(--d, 0ms) - var(--elapsed, 0ms));
 }
 .type {
   font-family: var(--font-mono);
@@ -223,6 +207,8 @@ svg:has(> g.turning) {
   --color-ink: #f2f2ee;
   --color-ink-2: #d0d0cc;
   --color-muted: #a3a3a7;
+  /* stamp ink has to be brighter to read on a dark page; filled buttons keep the deep red, in the rule below */
+  --color-hot: #ff7a52;
   --color-hot-tint: #3b1a10;
   --color-good: #7fe0b5;
   --color-good-tint: #11291f;
@@ -252,6 +238,7 @@ svg:has(> g.turning) {
   --color-ink: #0d0d0d;
   --color-ink-2: #36363a;
   --color-muted: #5f5f64;
+  --color-hot: #c9320f;
   --color-hot-tint: #fdeee9;
   --color-good: #0f6b4c;
   --color-good-tint: #e7f4ee;
@@ -273,11 +260,11 @@ svg:has(> g.turning) {
 :root[data-theme="dark"] .bg-white:not(.landing *) {
   background-color: var(--color-card);
 }
-:root[data-theme="dark"] .text-hot:not(.landing *) {
-  color: #ff7a52;
+:root[data-theme="dark"] .bg-hot:not(.landing *) {
+  background-color: #c9320f;
 }
-:root[data-theme="dark"] .border-hot:not(.landing *) {
-  border-color: #ff7a52;
+:root[data-theme="dark"] .bg-hot:hover:not(.landing *) {
+  background-color: #a82809;
 }
 :root[data-theme="dark"] .bg-ink.text-white:not(.landing *),
 :root[data-theme="dark"] .seg-on:not(.landing *),

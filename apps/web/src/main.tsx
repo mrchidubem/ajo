@@ -134,7 +134,7 @@ function Root() {
       </Shell>
     );
   if (checking && looksSignedIn()) return <CheckingSession />;
-  return <Landing />;
+  return ReadyLanding ? <ReadyLanding /> : <Landing />;
 }
 
 applyLowData();
@@ -143,7 +143,17 @@ if (import.meta.env.PROD && !isDemo && !inPreview && "serviceWorker" in navigato
   window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 
-void languageReady().finally(() =>
+// public/theme.js has already painted the top of the website. Don't replace it until the real one is ready to go up.
+let ReadyLanding: ComponentType | null = null;
+const firstHero = (window as Window & { __firstHero?: number }).__firstHero;
+const ready = firstHero
+  ? landing().then((m) => {
+      ReadyLanding = m.Landing;
+      document.documentElement.style.setProperty("--elapsed", `${performance.now() - firstHero}ms`);
+    })
+  : languageReady();
+
+void ready.finally(() =>
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <BrowserRouter basename={isDemo ? "/demo" : undefined}>

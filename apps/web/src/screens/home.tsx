@@ -7,7 +7,7 @@ import type {
   PaymentsDto,
   UpcomingRowDto,
 } from "@ajo/shared";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, lazy, Suspense, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { activityIcon, activityLink, activityTitle } from "../lib/activity";
@@ -18,7 +18,9 @@ import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
 import { Seal, SealMeter } from "../ui/seal";
 import { InstallBand } from "../ui/phone";
-import { DebtsBand, PotBand, ReadAloud, ReceiptProof } from "./tools";
+import { DebtsBand, PotBand, ReadAloud } from "./bits";
+
+const ReceiptProof = lazy(() => import("./tools").then((m) => ({ default: m.ReceiptProof })));
 import {
   Badge,
   Button,
@@ -576,7 +578,9 @@ function Receipt({ row, onClose }: { row: PaymentRowDto; onClose: () => void }) 
             </div>
           ))}
         </dl>
-        <ReceiptProof reference={row.reference} />
+        <Suspense fallback={null}>
+          <ReceiptProof reference={row.reference} />
+        </Suspense>
       </div>
       <div className="no-print mt-3 grid grid-cols-2 gap-2">
         <Button kind="line" className="bg-white" onClick={() => window.print()}>
