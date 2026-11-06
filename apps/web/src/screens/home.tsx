@@ -15,16 +15,19 @@ import { dayLong, dayOfMonth, dayFull, daysUntil, firstName, moment, monthName, 
 import { inked, useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
+import { Seal } from "../ui/seal";
 import { DebtsBand, ReadAloud, ReceiptProof } from "./tools";
 import {
   Badge,
   Button,
   Card,
+  Cover,
   Dialog,
   Icon,
   Loaded,
   LinkButton,
   Page,
+  Paper,
   Scroll,
   Seats,
   Stamp,
@@ -96,116 +99,191 @@ export function Home() {
         const owed = h.owed[0];
         if (!h.circles.length) {
           return (
-            <div className="rise mx-auto max-w-[1240px]">
-              <h1 className="display max-w-[15ch] text-[44px] md:text-[96px]">
-                {t("{name}, start your first circle.", { name: firstName(me.name) })}
-              </h1>
-              <p className="mt-5 max-w-[46ch] text-[17px] text-ink-2">
-                {t("Create one and invite your people, or open an invite link someone sent you.")}
-              </p>
-              <div className="mt-6">
-                <Seats total={5} paid={0} />
-              </div>
-              <LinkButton to="/circles/new" kind="hot" size="l" className="mt-6">
-                {t("Create a circle")} <Icon name="arrow" />
-              </LinkButton>
+            <div className="rise desk">
+              <Cover top>
+                <Seal
+                  seed={me.name}
+                  fine
+                  className="pointer-events-none absolute -top-24 -right-40 w-[520px] max-w-none opacity-30 md:-right-10 md:w-[680px]"
+                />
+                <div className="relative py-12 md:py-24">
+                  <h1 className="display max-w-[15ch] text-[44px] md:text-[88px]">
+                    {t("{name}, start your first circle.", { name: firstName(me.name) })}
+                  </h1>
+                  <p className="mt-5 max-w-[46ch] text-[17px] text-ink-2">
+                    {t("Create one and invite your people, or open an invite link someone sent you.")}
+                  </p>
+                  <LinkButton to="/circles/new" kind="hot" size="l" className="mt-7">
+                    {t("Create a circle")} <Icon name="arrow" />
+                  </LinkButton>
+                </div>
+              </Cover>
             </div>
           );
         }
+        const seal = owed?.circleId ?? h.circles[0]?.id ?? me.name;
         return (
-          <div className="rise mx-auto max-w-[1240px]">
-            <h1 className="display max-w-[15ch] text-[44px] md:text-[96px]">
-              <Headline owed={owed} first={firstName(me.name)} />
-            </h1>
-            {owed && (
-              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-9">
-                <LinkButton to={`/circles/${owed.circleId}`} kind="hot" size="l">
-                  {t("Pay {name}", { name: owed.circle })} <Icon name="arrow" />
-                </LinkButton>
-                <p className="max-w-[46ch] text-[16px] text-ink-2 leading-snug">{ownedSentence(owed, t)}</p>
-                <ReadAloud text={ownedSentence(owed, t)} />
-              </div>
-            )}
-            <DebtsBand debts={h.debts} />
-            <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-ink border-y-2 py-5 md:mt-16 md:grid-cols-3 md:py-7">
-              <Stat
-                label={t("Saved this year")}
-                value={naira(h.savedThisYearMinor)}
-                note={t("Across {n} circles", { n: h.savedCircles })}
+          <div className="rise desk">
+            <Cover top>
+              <Seal
+                seed={seal}
+                fine
+                className="pointer-events-none absolute -top-16 -right-52 w-[460px] max-w-none opacity-15 lg:hidden"
               />
-              <Stat
-                label={t("Your next pot")}
-                value={h.nextPot ? naira(h.nextPot.amountMinor) : "₦0"}
-                note={h.nextPot ? `${h.nextPot.circle}, ${dayLong(h.nextPot.date)}` : t("None coming up")}
-              />
-              <Stat
-                label={t("Received so far")}
-                value={naira(h.receivedMinor)}
-                note={t("{n} pots", { n: h.receivedCount })}
-              />
-            </div>
-            <div className="mt-10 grid gap-10 md:mt-16 lg:grid-cols-[1.7fr_1fr] lg:gap-16">
-              <div>
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-[22px]">{t("Your circles")}</h2>
-                  <span className="flex flex-wrap gap-4">
-                    <TextLink to="/goals">{t("What are you saving for?")}</TextLink>
-                    <TextLink to="/circles/new">{t("Start a new one")}</TextLink>
-                  </span>
-                </div>
-                <ul className="mt-3 border-ink border-t-2">
-                  {h.circles.slice(0, 4).map((c) => {
-                    const state = circleState(c, t);
-                    return (
-                      <li key={c.id} className="border-line border-b">
-                        <Link
-                          to={`/circles/${c.id}`}
-                          className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 py-4"
+              <div className="relative grid items-center gap-10 py-8 md:py-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14">
+                <div className="min-w-0">
+                  {owed && <p className="tiny-caps text-muted">{owed.circle}</p>}
+                  <h1 className="display mt-3 max-w-[15ch] text-[42px] md:text-[clamp(60px,6.4vw,92px)]">
+                    <Headline owed={owed} first={firstName(me.name)} />
+                  </h1>
+                  {owed && (
+                    <>
+                      <p className="mt-5 max-w-[46ch] text-[16px] text-ink-2 leading-snug md:text-[18px]">
+                        {ownedSentence(owed, t)}
+                      </p>
+                      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-8">
+                        <LinkButton
+                          to={`/circles/${owed.circleId}`}
+                          kind="hot"
+                          size="l"
+                          className="w-full sm:w-auto sm:px-9"
                         >
-                          <span>
-                            <span className="block font-bold text-[19px] [font-stretch:112%] group-hover:text-hot">
-                              {c.name}
-                            </span>
-                            <span className="block text-[14px] text-muted">
-                              {c.cycle
-                                ? t("{name} receives this cycle", { name: c.cycle.recipientName })
-                                : c.status === "forming"
-                                  ? t("{a} of {b} joined", { a: c.members, b: c.maxMembers })
-                                  : t("Every member has received")}
-                            </span>
-                          </span>
-                          <span className="num text-right font-bold text-[18px]">
-                            {naira(c.contributionMinor)}
-                            <span className="block font-normal text-[12.5px] text-muted">
-                              {c.frequency === "weekly" ? t("Weekly") : t("Monthly")}
-                            </span>
-                          </span>
-                          <span className="col-span-2 flex items-center justify-between gap-3">
-                            <Seats total={seatTotal(c)} paid={paidBoxes(c)} hot={hotBox(c)} />
-                            <Badge tone={state.tone}>{state.label}</Badge>
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-              <div>
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-[22px]">{t("Lately")}</h2>
-                  <TextLink to="/activity">{t("Everything")}</TextLink>
-                </div>
-                <ul className="mt-3 border-ink border-t-2">
-                  {(activity.data?.rows ?? []).slice(0, 4).map((a) => (
-                    <li key={a.at + a.title} className="border-line border-b py-3">
-                      <span className="block text-[14.5px] leading-snug">{activityTitle(a, t)}</span>
-                      <span className="type block text-[13px] text-muted">{moment(a.at)}</span>
-                    </li>
-                  ))}
-                  {activity.data && !activity.data.rows.length && (
-                    <li className="py-3 text-[14.5px] text-muted">{t("Nothing yet.")}</li>
+                          {t("Pay {name}", { name: owed.circle })} <Icon name="arrow" />
+                        </LinkButton>
+                        <ReadAloud text={ownedSentence(owed, t)} />
+                      </div>
+                    </>
                   )}
-                </ul>
+                </div>
+                <div className="relative mx-auto hidden aspect-square w-full max-w-[440px] [container-type:inline-size] lg:block">
+                  <Seal seed={seal} fine className="seal-in absolute inset-0 size-full opacity-55" />
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    {owed ? (
+                      <>
+                        <p className="tiny-caps text-muted">
+                          {owed.recipientIsMe
+                            ? t("You receive")
+                            : t("{name} receives", { name: firstName(owed.recipientName) })}
+                        </p>
+                        <p className="display my-2 text-[length:min(10.5cqi,56px)]">{naira(owed.potMinor)}</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="tiny-caps text-muted">{t("Your next pot")}</p>
+                        <p className="display my-2 text-[length:min(10.5cqi,56px)]">
+                          {h.nextPot ? naira(h.nextPot.amountMinor) : "₦0"}
+                        </p>
+                        {h.nextPot && <p className="text-[14px] text-muted">{dayLong(h.nextPot.date)}</p>}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </Cover>
+            <div className="mx-auto mt-5 max-w-[1240px] md:mt-8">
+              <DebtsBand debts={h.debts} />
+              <div className="grid items-start gap-5 lg:grid-cols-[1.7fr_1fr] lg:gap-6">
+                <Paper
+                  title={t("Your circles")}
+                  right={
+                    <span className="flex flex-wrap gap-4">
+                      <TextLink to="/goals">{t("What are you saving for?")}</TextLink>
+                      <TextLink to="/circles/new">{t("Start a new one")}</TextLink>
+                    </span>
+                  }
+                >
+                  <ul>
+                    {h.circles.slice(0, 4).map((c) => {
+                      const state = circleState(c, t);
+                      return (
+                        <li key={c.id} className="border-line border-b last:border-b-0">
+                          <Link
+                            to={`/circles/${c.id}`}
+                            className="group grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-4 transition-colors hover:bg-sunk md:grid-cols-[64px_minmax(0,1fr)_auto] md:gap-x-5 md:px-6 md:py-5"
+                          >
+                            <Seal
+                              seed={c.id}
+                              color={state.tone === "hot" ? "#c9320f" : "#0d0d0d"}
+                              className="size-12 md:size-16"
+                            />
+                            <span className="min-w-0">
+                              <span className="block truncate font-bold text-[18px] [font-stretch:112%] group-hover:text-hot md:text-[20px]">
+                                {c.name}
+                              </span>
+                              <span className="block truncate text-[14px] text-muted">
+                                {c.cycle
+                                  ? t("{name} receives this cycle", { name: c.cycle.recipientName })
+                                  : c.status === "forming"
+                                    ? t("{a} of {b} joined", { a: c.members, b: c.maxMembers })
+                                    : t("Every member has received")}
+                              </span>
+                              <span className="mt-2 block">
+                                <Seats total={seatTotal(c)} paid={paidBoxes(c)} hot={hotBox(c)} />
+                              </span>
+                            </span>
+                            <span className="text-right">
+                              <span className="num block font-bold text-[17px] md:text-[20px]">
+                                {naira(c.contributionMinor)}
+                              </span>
+                              <span className="block text-[13px] text-muted">
+                                {c.frequency === "weekly" ? t("Weekly") : t("Monthly")}
+                              </span>
+                              <span className="mt-2 block">
+                                <Badge tone={state.tone}>{state.label}</Badge>
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Paper>
+                <div className="grid gap-5 lg:gap-6">
+                  <Paper>
+                    <dl>
+                      {(
+                        [
+                          [
+                            t("Saved this year"),
+                            naira(h.savedThisYearMinor),
+                            h.savedCircles === 1
+                              ? t("Across 1 circle")
+                              : t("Across {n} circles", { n: h.savedCircles }),
+                          ],
+                          [
+                            t("Your next pot"),
+                            h.nextPot ? naira(h.nextPot.amountMinor) : "₦0",
+                            h.nextPot ? `${h.nextPot.circle}, ${dayLong(h.nextPot.date)}` : t("None coming up"),
+                          ],
+                          [
+                            t("Received so far"),
+                            naira(h.receivedMinor),
+                            h.receivedCount === 1 ? t("1 pot") : t("{n} pots", { n: h.receivedCount }),
+                          ],
+                        ] as const
+                      ).map(([label, value, note]) => (
+                        <div key={label} className="border-line border-b px-4 py-4 last:border-b-0 md:px-6 md:py-5">
+                          <dt className="tiny-caps text-muted">{label}</dt>
+                          <dd className="display mt-1.5 text-[30px] md:text-[34px]">{value}</dd>
+                          <dd className="mt-1 text-[14px] text-muted">{note}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </Paper>
+                  <Paper title={t("Lately")} right={<TextLink to="/activity">{t("Everything")}</TextLink>}>
+                    <ul>
+                      {(activity.data?.rows ?? []).slice(0, 4).map((a) => (
+                        <li key={a.at + a.title} className="border-line border-b px-4 py-3.5 last:border-b-0 md:px-6">
+                          <span className="block text-[15px] leading-snug">{activityTitle(a, t)}</span>
+                          <span className="mt-0.5 block text-[13px] text-muted">{moment(a.at)}</span>
+                        </li>
+                      ))}
+                      {activity.data && !activity.data.rows.length && (
+                        <li className="px-4 py-4 text-[15px] text-muted md:px-6">{t("Nothing yet.")}</li>
+                      )}
+                    </ul>
+                  </Paper>
+                </div>
               </div>
             </div>
           </div>

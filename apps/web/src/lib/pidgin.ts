@@ -901,4 +901,6 @@ export const PIDGIN: Record<string, string> = {
   Product: "Product",
   "Your account": "Your account",
   Support: "Help desk",
+  "Across 1 circle": "For 1 ajo",
+  "1 pot": "1 pot",
 };

@@ -15,3 +15,5 @@ dist-e2e
 test-results-*
 .env.live
 apps/api/.env.live
+dist-next
+wrangler.preview.jsonc

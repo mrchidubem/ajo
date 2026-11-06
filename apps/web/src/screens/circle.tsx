@@ -14,9 +14,9 @@ import {
   type StartPaymentDto,
   type StatementDto,
 } from "@ajo/shared";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, NavLink, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import {
   dayFull,
@@ -39,6 +39,7 @@ import {
   Badge,
   Button,
   Card,
+  Cover,
   CardHead,
   Dialog,
   errorText,
@@ -51,6 +52,7 @@ import {
   NameRing,
   Notice,
   Page,
+  Paper,
   Scroll,
   Seats,
   Spinner,
@@ -60,6 +62,7 @@ import {
   td,
   th,
 } from "../ui";
+import { Seal } from "../ui/seal";
 import { Brand } from "../ui/shell";
 import { wantsAutopay } from "./account";
 import { check, useSubmit } from "./auth";
@@ -385,41 +388,69 @@ export function CircleDetail() {
           return !!name && me.featuresOff.includes(name);
         };
         return (
-          <Page title={c.name} sub={sub} right={<ShareRing d={d} />}>
+          <div className={`rise ${tab ? "" : "desk"}`}>
+            <Cover top>
+              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pt-6 pb-4 md:pt-10 md:pb-6">
+                <div className="min-w-0">
+                  <h1 className={`display ${tab ? "text-[28px] md:text-[40px]" : "text-[34px] md:text-[60px]"}`}>
+                    {c.name}
+                  </h1>
+                  <p className="mt-2 text-[14px] text-ink-2 md:text-[16px]">{sub}</p>
+                </div>
+                <ShareRing d={d} />
+              </div>
+              <CircleTabs label={c.name} tabs={tabs.filter(([path]) => !off(path))} id={id} />
+            </Cover>
             <PotDay d={d} />
-            <nav
-              aria-label={c.name}
-              className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-line border-b px-4 md:mx-0 md:px-0"
-            >
-              {tabs
-                .filter(([path]) => !off(path))
-                .map(([path, label]) => (
-                  <NavLink
-                    key={path}
-                    to={`/circles/${id}${path ? `/${path}` : ""}`}
-                    end
-                    className={({ isActive }) =>
-                      `-mb-px flex min-h-10 items-center whitespace-nowrap border-b-2 px-3 text-[14px] ${isActive ? "border-ink font-medium" : "border-transparent text-muted hover:text-ink"}`
-                    }
-                  >
-                    {label}
-                  </NavLink>
-                ))}
-            </nav>
             {!tab && <Overview d={d} id={id} />}
-            {tab === "members" && <MembersTab d={d} id={id} />}
-            {tab === "schedule" && <ScheduleTab d={d} />}
-            {tab === "statement" && <StatementTab id={id} />}
-            {tab === "book" && <BookTab id={id} />}
-            {tab === "turns" && <TurnsTab d={d} id={id} reload={detail.reload} />}
-            {tab === "cash" && <CashTab d={d} id={id} reload={detail.reload} />}
-            {tab === "messages" && <MessagesTab d={d} id={id} />}
-            {tab === "disputes" && <DisputesTab d={d} id={id} />}
-            {tab === "settings" && <SettingsTab d={d} id={id} reload={detail.reload} />}
-          </Page>
+            {tab && (
+              <div className="mx-auto mt-6 max-w-[1240px] md:mt-8">
+                {tab === "members" && <MembersTab d={d} id={id} />}
+                {tab === "schedule" && <ScheduleTab d={d} />}
+                {tab === "statement" && <StatementTab id={id} />}
+                {tab === "book" && <BookTab id={id} />}
+                {tab === "turns" && <TurnsTab d={d} id={id} reload={detail.reload} />}
+                {tab === "cash" && <CashTab d={d} id={id} reload={detail.reload} />}
+                {tab === "messages" && <MessagesTab d={d} id={id} />}
+                {tab === "disputes" && <DisputesTab d={d} id={id} />}
+                {tab === "settings" && <SettingsTab d={d} id={id} reload={detail.reload} />}
+              </div>
+            )}
+          </div>
         );
       }}
     </Loaded>
+  );
+}
+
+function CircleTabs({ label, tabs, id }: { label: string; tabs: readonly (readonly [string, string])[]; id: string }) {
+  const nav = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: run when the open tab changes
+  useEffect(() => {
+    const el = nav.current;
+    const open = el?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (el && open) el.scrollLeft = open.offsetLeft - (el.clientWidth - open.offsetWidth) / 2;
+  }, [pathname]);
+  return (
+    <nav
+      ref={nav}
+      aria-label={label}
+      className="no-bar -mx-4 flex overflow-x-auto border-white/15 border-t px-4 [mask-image:linear-gradient(to_right,#000_calc(100%-36px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
+    >
+      {tabs.map(([path, name]) => (
+        <NavLink
+          key={path}
+          to={`/circles/${id}${path ? `/${path}` : ""}`}
+          end
+          className={({ isActive }) =>
+            `flex min-h-12 items-center whitespace-nowrap border-b-[3px] px-3 font-semibold text-[14px] transition-colors first:pl-0 md:px-4 md:first:pl-0 ${isActive ? "border-[#ff6a3d] text-white" : "border-transparent text-white/65 hover:text-white"}`
+          }
+        >
+          {name}
+        </NavLink>
+      ))}
+    </nav>
   );
 }
 
@@ -442,32 +473,40 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
 
   if (!cur) {
     return (
-      <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-        <NameRing names={names} label={t("Every name is solid. This circle is finished.")}>
-          <p className="tiny-caps text-muted">{t("Finished")}</p>
-          <div className="mt-2">
-            <Stamp size="m" r={-9}>
-              DONE
-            </Stamp>
+      <>
+        <Cover>
+          <div className="grid items-center gap-8 border-white/15 border-t py-8 md:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16">
+            <div>
+              <p className="display text-[34px] md:text-[48px]">
+                {t("Every member has received. The ring is closed.")}
+              </p>
+              <p className="mt-5 text-[15px]">
+                {t("In the pool")}: <b className="num font-bold">{naira(d.circle.poolBalanceMinor)}</b>
+              </p>
+              <Link
+                to={`/circles/${id}/statement`}
+                className="mt-2 inline-block font-semibold text-[14px] underline underline-offset-4"
+              >
+                {t("See every kobo")}
+              </Link>
+            </div>
+            <SealedRing seed={d.circle.id}>
+              <NameRing names={names} light label={t("Every name is solid. This circle is finished.")}>
+                <p className="tiny-caps text-muted">{t("Finished")}</p>
+                <div className="mt-2">
+                  <Stamp size="m" r={-9}>
+                    DONE
+                  </Stamp>
+                </div>
+              </NameRing>
+            </SealedRing>
           </div>
-        </NameRing>
-        <div>
-          <p className="display text-[34px] md:text-[48px]">{t("Every member has received. The ring is closed.")}</p>
-          <p className="mt-5 text-[15px]">
-            {t("In the pool")}: <b className="num font-bold">{naira(d.circle.poolBalanceMinor)}</b>
-          </p>
-          <Link
-            to={`/circles/${id}/statement`}
-            className="mt-2 inline-block font-semibold text-[14px] underline underline-offset-4 hover:text-hot"
-          >
-            {t("See every kobo")}
-          </Link>
-          <div className="mt-8">
-            <ProtectionPanel d={d} onPay={payDebt} />
-          </div>
+        </Cover>
+        <div className="mx-auto mt-5 max-w-[1240px] md:mt-8">
+          <ProtectionPanel d={d} onPay={payDebt} />
         </div>
         {debtSheet}
-      </div>
+      </>
     );
   }
 
@@ -477,118 +516,150 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
   const iReceive = cur.recipientId === me.id;
   const days = daysUntil(cur.dueOn);
   return (
-    <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-      <NameRing
-        names={names}
-        unpaid={unpaid}
-        label={t("{a} of {b} have paid. Names not yet paid are shown as an outline.", {
-          a: cur.paidCount,
-          b: cur.memberCount,
-        })}
-      >
-        <p className="tiny-caps text-muted">
-          {iReceive ? t("You receive") : t("{name} receives", { name: firstName(cur.recipientName) })}
-        </p>
-        <p className="display my-2 text-[44px] sm:text-[60px] lg:text-[72px]">{naira(cur.potMinor)}</p>
-        <p className="tiny-caps text-muted">{t("Cycle {a} of {b}", { a: cur.number, b: d.cycles.length })}</p>
-      </NameRing>
-      <div>
-        {iOwe ? (
-          <>
-            <h2 className="display text-[38px] md:text-[56px]">
-              {inked(
-                unpaid.length === 1 ? t("Your name is the only one *missing.*") : t("Your name is still *missing.*"),
-              )}
-            </h2>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-              {d.circle.moneyMode === "cash" ? (
-                <LinkButton to={`/circles/${id}/cash`} kind="hot" size="l" className="w-full sm:w-auto sm:px-12">
-                  {t("Record your cash")}
-                </LinkButton>
-              ) : (
-                <Button kind="hot" size="l" className="w-full sm:w-auto sm:px-12" onClick={() => setSheet(true)}>
-                  {t("Pay {amount}", { amount: naira(d.circle.contributionMinor) })}
-                </Button>
-              )}
-              <ReadAloud
-                text={t("You owe {amount} to {circle}. It is due on {date}.", {
-                  amount: naira(d.circle.contributionMinor),
-                  circle: d.circle.name,
-                  date: dayFull(cur.dueOn),
-                })}
-              />
-            </div>
-            <p className={`type mt-3 text-[14px] ${days < 0 ? "font-bold text-hot" : "text-muted"}`}>
-              {days < 0
-                ? t("{n} days late. {name} is waiting.", { n: -days, name: firstName(cur.recipientName) })
-                : t("Due {date}", { date: dayFull(cur.dueOn) })}
-            </p>
-            {d.circle.moneyMode === "online" && (
-              <Link
-                to={`/circles/${id}/disputes`}
-                className="mt-2 inline-block font-semibold text-[14px] underline underline-offset-4 hover:text-hot"
-              >
-                {t("I paid but it doesn't show")}
-              </Link>
-            )}
-          </>
-        ) : everyonePaid ? (
-          <EveryonePaid d={d} iReceive={iReceive} hasAccount={!!me.payoutAccount} />
-        ) : (
-          <h2 className="display text-[34px] md:text-[48px]">
-            {t("You've paid. Waiting on {n} more.", { n: unpaid.length })}
-          </h2>
-        )}
-        <ol className="mt-8 border-ink border-t-2">
-          {d.members.map((m, i) => (
-            <li
-              key={m.userId}
-              className="grid min-h-[58px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2 border-line border-b py-2"
-            >
-              <span className="type text-[14px] text-muted">{m.position}.</span>
-              <span className="min-w-0">
-                <span className="block truncate font-semibold text-[16px]">
-                  <Link to={`/people/${id}/${m.userId}`} className="underline-offset-4 hover:text-hot hover:underline">
-                    {m.name}
-                  </Link>
-                  {m.isMe && <span className="font-normal text-muted"> ({t("you")})</span>}
-                  {m.userId === cur.recipientId && (
-                    <span className="tiny-caps ml-2 font-normal text-muted">{t("Receives")}</span>
+    <>
+      <Cover>
+        <div className="grid items-center gap-8 border-white/15 border-t py-7 md:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16">
+          {/* what you have to do comes first, on a phone as well: the ring follows it */}
+          <div className="min-w-0">
+            {iOwe ? (
+              <>
+                <h2 className="display text-[34px] md:text-[clamp(44px,4.6vw,64px)]">
+                  {inked(
+                    unpaid.length === 1
+                      ? t("Your name is the only one *missing.*")
+                      : t("Your name is still *missing.*"),
                   )}
-                </span>
-                <span className="type block text-[13px] text-muted">
-                  {m.paidAt ? moment(m.paidAt) : m.status === "pending" ? t("Payment under way") : t("Not paid yet")}
-                </span>
-              </span>
-              {m.status === "paid" ? (
-                <Stamp r={stampLean(i)}>PAID</Stamp>
-              ) : (
-                <span
-                  className={`tiny-caps border border-dashed px-2 py-1 ${m.overdue ? "border-hot bg-hot-tint text-hot" : "border-hot text-hot"}`}
-                >
-                  {m.overdue ? t("Late") : t("Due")}
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
-        <div className="mt-5 flex flex-wrap items-baseline justify-between gap-3">
-          <p className="text-[15px]">
-            {t("In the pool")}: <b className="num font-bold">{naira(d.circle.poolBalanceMinor)}</b>
-          </p>
-          <Link
-            to={`/circles/${id}/statement`}
-            className="font-semibold text-[14px] underline underline-offset-4 hover:text-hot"
-          >
-            {t("See every kobo")}
-          </Link>
+                </h2>
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 md:mt-8">
+                  {d.circle.moneyMode === "cash" ? (
+                    <LinkButton to={`/circles/${id}/cash`} kind="hot" size="l" className="w-full sm:w-auto sm:px-12">
+                      {t("Record your cash")}
+                    </LinkButton>
+                  ) : (
+                    <Button kind="hot" size="l" className="w-full sm:w-auto sm:px-12" onClick={() => setSheet(true)}>
+                      {t("Pay {amount}", { amount: naira(d.circle.contributionMinor) })}
+                    </Button>
+                  )}
+                  <ReadAloud
+                    text={t("You owe {amount} to {circle}. It is due on {date}.", {
+                      amount: naira(d.circle.contributionMinor),
+                      circle: d.circle.name,
+                      date: dayFull(cur.dueOn),
+                    })}
+                  />
+                </div>
+                <p className={`mt-4 text-[15px] ${days < 0 ? "font-bold text-hot" : "text-ink-2"}`}>
+                  {days < 0
+                    ? t("{n} days late. {name} is waiting.", { n: -days, name: firstName(cur.recipientName) })
+                    : t("Due {date}", { date: dayFull(cur.dueOn) })}
+                </p>
+                {d.circle.moneyMode === "online" && (
+                  <Link
+                    to={`/circles/${id}/disputes`}
+                    className="mt-2 inline-block font-semibold text-[14px] underline underline-offset-4"
+                  >
+                    {t("I paid but it doesn't show")}
+                  </Link>
+                )}
+              </>
+            ) : everyonePaid ? (
+              <EveryonePaid d={d} iReceive={iReceive} hasAccount={!!me.payoutAccount} />
+            ) : (
+              <h2 className="display text-[32px] md:text-[clamp(40px,4.2vw,56px)]">
+                {t("You've paid. Waiting on {n} more.", { n: unpaid.length })}
+              </h2>
+            )}
+          </div>
+          <SealedRing seed={d.circle.id}>
+            <NameRing
+              names={names}
+              light
+              unpaid={unpaid}
+              label={t("{a} of {b} have paid. Names not yet paid are shown as an outline.", {
+                a: cur.paidCount,
+                b: cur.memberCount,
+              })}
+            >
+              <p className="tiny-caps text-muted">
+                {iReceive ? t("You receive") : t("{name} receives", { name: firstName(cur.recipientName) })}
+              </p>
+              <p className="display my-2 text-[length:min(10.5cqi,56px)]">{naira(cur.potMinor)}</p>
+              <p className="tiny-caps text-muted">{t("Cycle {a} of {b}", { a: cur.number, b: d.cycles.length })}</p>
+            </NameRing>
+          </SealedRing>
         </div>
-        <div className="mt-8">
-          <ProtectionPanel d={d} onPay={payDebt} />
+      </Cover>
+      <div className="mx-auto mt-5 grid max-w-[1240px] items-start gap-5 md:mt-8 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
+        <Paper>
+          <ol>
+            {d.members.map((m, i) => (
+              <li
+                key={m.userId}
+                className="grid min-h-[68px] grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-2 border-line border-b px-4 py-2.5 last:border-b-0 md:px-6"
+              >
+                <span className="num text-[14px] text-muted">{m.position}.</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-[16.5px]">
+                    <Link
+                      to={`/people/${id}/${m.userId}`}
+                      className="underline-offset-4 hover:text-hot hover:underline"
+                    >
+                      {m.name}
+                    </Link>
+                    {m.isMe && <span className="font-normal text-muted"> ({t("you")})</span>}
+                    {m.userId === cur.recipientId && (
+                      <span className="tiny-caps ml-2 font-semibold text-muted">{t("Receives")}</span>
+                    )}
+                  </span>
+                  <span className="block text-[13.5px] text-muted">
+                    {m.paidAt ? moment(m.paidAt) : m.status === "pending" ? t("Payment under way") : t("Not paid yet")}
+                  </span>
+                </span>
+                {m.status === "paid" ? (
+                  <Stamp r={stampLean(i)}>PAID</Stamp>
+                ) : (
+                  <span
+                    className={`tiny-caps border border-dashed px-2 py-1 ${m.overdue ? "border-hot bg-hot-tint text-hot" : "border-hot text-hot"}`}
+                  >
+                    {m.overdue ? t("Late") : t("Due")}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </Paper>
+        <div className="grid gap-5 lg:gap-6">
+          <Paper className="px-4 py-5 md:px-6">
+            <p className="tiny-caps text-muted">
+              {t("In the pool")}:{" "}
+              <b className="display mt-1.5 block text-[34px] text-ink normal-case tracking-[-0.035em]">
+                {naira(d.circle.poolBalanceMinor)}
+              </b>
+            </p>
+            <Link
+              to={`/circles/${id}/statement`}
+              className="mt-3 inline-block font-semibold text-[14px] underline underline-offset-4 hover:text-hot"
+            >
+              {t("See every kobo")}
+            </Link>
+          </Paper>
+          <Paper className="px-4 py-5 md:px-6 [&_details]:border-t-0 [&_details]:pt-0">
+            <ProtectionPanel d={d} onPay={payDebt} />
+          </Paper>
         </div>
       </div>
       {sheet && <PaySheet d={d} onClose={() => setSheet(false)} />}
       {debtSheet}
+    </>
+  );
+}
+
+/** The ring of names, lying on the circle's own seal. */
+function SealedRing({ seed, children }: { seed: string; children: ReactNode }) {
+  return (
+    <div className="relative mx-auto w-full max-w-[min(100%,320px)] [container-type:inline-size] sm:max-w-[420px] lg:max-w-[520px]">
+      <Seal seed={seed} ring className="seal-in absolute inset-[-4%] size-[108%] max-w-none opacity-50" />
+      <div className="relative">{children}</div>
     </div>
   );
 }
@@ -665,26 +736,33 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
       label={t("Confirm your payment")}
       onClose={onClose}
       className="flex items-end justify-end bg-ink/60 md:items-stretch"
-      panelClass="sheet flex max-h-[92svh] w-full flex-col overflow-y-auto bg-white md:max-h-none md:w-[440px]"
+      panelClass="sheet flex max-h-[92svh] w-full flex-col overflow-y-auto bg-white md:max-h-none md:w-[460px]"
     >
-      <div className="flex items-center justify-between border-line border-b px-5 py-3.5">
-        <h2 className="text-[16px]">{t("Confirm your payment")}</h2>
-        <button
-          type="button"
-          aria-label={t("Close")}
-          onClick={onClose}
-          className="grid size-10 place-items-center hover:bg-sunk"
-        >
-          <Icon name="x" />
-        </button>
-      </div>
-      <div className="flex-1 p-5">
-        <p className="text-[13px] text-muted">{t("You pay")}</p>
-        <p className="num font-medium text-[44px] leading-tight tracking-[-0.04em]">
+      <div className="cover torn relative shrink-0 overflow-hidden px-5 pt-4 md:px-7 md:pt-6">
+        <Seal
+          seed={d.circle.id}
+          fine
+          className="pointer-events-none absolute -top-16 -right-28 w-[340px] max-w-none opacity-20"
+        />
+        <div className="relative flex items-center justify-between gap-3">
+          <h2 className="text-[17px]">{t("Confirm your payment")}</h2>
+          <button
+            type="button"
+            aria-label={t("Close")}
+            onClick={onClose}
+            className="-mr-2 grid size-11 place-items-center hover:bg-white/10"
+          >
+            <Icon name="x" />
+          </button>
+        </div>
+        <p className="tiny-caps relative mt-6 text-muted md:mt-8">{t("You pay")}</p>
+        <p className="display relative mt-2 mb-5 text-[46px] md:mb-7 md:text-[56px]">
           {naira(d.circle.contributionMinor + paymentFeeMinor(d.circle.contributionMinor))}
         </p>
+      </div>
+      <div className="flex-1 px-5 pb-5 md:px-7">
         <FeeLines amountMinor={d.circle.contributionMinor} />
-        <dl className="mt-5 divide-y divide-line border-line border-y text-[14px]">
+        <dl className="mt-5 divide-y divide-line border-line border-y text-[14.5px]">
           {[
             [t("Circle"), d.circle.name],
             [t("Cycle"), t("{a} of {b}", { a: cur.number, b: d.cycles.length })],
@@ -728,7 +806,7 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
           </div>
         )}
       </div>
-      <div className="border-line border-t p-5">
+      <div className="sticky bottom-0 border-line border-t bg-white p-5 md:px-7">
         <Button kind="hot" size="l" className="w-full" disabled={f.busy} onClick={go}>
           {f.busy ? (
             <>

@@ -80,20 +80,20 @@
 }
 /* The ring keeps its slow turn, but as one layer the graphics card spins: turning the letters inside the
    drawing made the browser repaint the whole ring on every frame of a scroll. */
-.landing .turning,
-.framed .turning {
-  animation: none;
-}
-.landing svg:has(> g.turning),
-.framed svg:has(> g.turning) {
+svg:has(> g.turning) {
   animation: turn 150s linear infinite;
   transform-origin: 50% 50%;
   will-change: transform;
 }
-/* a stamp lands on its own layer, so its ink texture is drawn once, not on every frame of the landing */
-.landing .stamp-land,
-.framed .stamp-land {
+/* a stamp lands on its own layer, so its ink texture is drawn once, not on every frame */
+.stamp-land {
   will-change: transform, opacity;
+}
+.landing .tiny-caps {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
 }
 .landing .display {
   font-weight: 800;
@@ -141,11 +141,69 @@
 .grid > * {
   min-width: 0;
 }
+/* Labels are for reading. The typewriter is kept for money and receipts. */
 .tiny-caps {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 12px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
+}
+
+/* The passbook's cover: solid ink across the top of a screen. Everything inside reads as light on dark,
+   because the colours it uses are redefined here, not because each piece has a dark version. */
+.cover {
+  --color-ink: #ffffff;
+  --color-ink-2: rgb(255 255 255 / 0.84);
+  --color-muted: rgb(255 255 255 / 0.68);
+  --color-line: rgb(255 255 255 / 0.16);
+  --color-warn: #f2b544;
+  --color-good: #7fe0b5;
+  background: #0d0d0d;
+  color: #fff;
+}
+.cover .text-hot {
+  color: #ff6a3d;
+}
+.cover :focus-visible {
+  outline-color: #fff;
+}
+.cover .btn-line {
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.55);
+  color: #fff;
+}
+.cover .btn-line:hover {
+  background: #fff;
+  border-color: #fff;
+  color: #0d0d0d;
+}
+.cover .stamp {
+  color: #ff6a3d;
+  mix-blend-mode: normal;
+}
+/* The seal settles into place when a screen opens, once */
+@keyframes seal-in {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(0.97);
+  }
+}
+.seal-in {
+  animation: seal-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+/* A page of the book: paper lying on the desk */
+.paper {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(13 13 13 / 0.08), 0 1px 2px rgb(13 13 13 / 0.05), 0 18px 40px -28px rgb(13 13 13 / 0.35);
+}
+.app:has(.desk) {
+  background: var(--color-sunk);
+}
+.no-bar {
+  scrollbar-width: none;
+}
+.no-bar::-webkit-scrollbar {
+  display: none;
 }
 
 /* The name ring turns slowly, like someone reading it round the table */
@@ -153,11 +211,6 @@
   to {
     transform: rotate(360deg);
   }
-}
-.turning {
-  animation: turn 150s linear infinite;
-  transform-origin: center;
-  transform-box: fill-box;
 }
 .name-seg {
   transition: fill 700ms ease, stroke 700ms ease;
@@ -278,9 +331,9 @@
   transform: none;
 }
 @media (prefers-reduced-motion: reduce) {
+  .seal-in,
   .rise,
   .sheet,
-  .turning,
   .stamp-land,
   .line-up {
     animation: none;
@@ -290,8 +343,7 @@
     transform: none;
     transition: none;
   }
-  .landing svg:has(> g.turning),
-  .framed svg:has(> g.turning) {
+  svg:has(> g.turning) {
     animation: none;
   }
   .name-seg {

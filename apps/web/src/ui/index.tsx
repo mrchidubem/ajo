@@ -75,7 +75,7 @@ export function NameRing({
                 style={{ fontSize: font, fontWeight: 800, fontStretch: "125%", letterSpacing: "0.01em" }}
                 className="name-seg"
                 fill={out ? "transparent" : ink}
-                stroke={out ? "#c9320f" : "none"}
+                stroke={out ? (light ? "#ff6a3d" : "#c9320f") : "none"}
                 strokeWidth={out ? 1.4 : 0}
               >
                 <textPath
@@ -136,7 +136,7 @@ const btnClass = (kind: BtnKind = "ink", size: BtnSize = "m") =>
     {
       hot: "bg-hot text-white hover:bg-hot-2",
       ink: "bg-ink text-white hover:bg-hot",
-      line: "border-2 border-ink bg-white text-ink hover:bg-ink hover:text-white",
+      line: "btn-line border-2 border-ink bg-white text-ink hover:bg-ink hover:text-white",
       ghost: "text-ink underline-offset-4 hover:underline",
     }[kind]
   }`;
@@ -163,6 +163,34 @@ export const TextLink = ({ to, children }: { to: string; children: ReactNode }) 
   <Link to={to} className="font-semibold text-[14px] underline underline-offset-4 hover:text-hot">
     {children}
   </Link>
+);
+
+/** The cover: solid ink, edge to edge, under the top bar. `top` is for the first one on a screen. */
+export const Cover = ({
+  children,
+  top,
+  className = "",
+}: { children: ReactNode; top?: boolean; className?: string }) => (
+  <div className={`cover -mx-4 overflow-x-clip md:-mx-10 ${top ? "-mt-7 md:-mt-12" : ""} ${className}`}>
+    <div className="relative mx-auto max-w-[1320px] px-4 md:px-10">{children}</div>
+  </div>
+);
+/** A page of the book, with its heading. */
+export const Paper = ({
+  title,
+  right,
+  children,
+  className = "",
+}: { title?: string; right?: ReactNode; children: ReactNode; className?: string }) => (
+  <section className={`paper ${className}`}>
+    {title && (
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-line border-b px-4 py-4 md:px-6">
+        <h2 className="text-[20px]">{title}</h2>
+        {right}
+      </div>
+    )}
+    {children}
+  </section>
 );
 
 /** A ruled section of the book: a heavy line on top, no box around it. */

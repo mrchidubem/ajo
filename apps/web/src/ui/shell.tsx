@@ -56,26 +56,26 @@ export function Shell({ children }: { children: ReactNode }) {
     { to: "/activity", label: t("Activity") },
   ];
   const link = ({ isActive }: { isActive: boolean }) =>
-    `flex h-16 items-center border-b-[3px] font-semibold text-[14px] lg:text-[15px] transition-colors [font-stretch:112%] ${isActive ? "border-ink" : "border-transparent text-ink-2 hover:text-hot"}`;
+    `flex h-16 items-center border-b-[3px] font-semibold text-[14px] lg:text-[15px] transition-colors [font-stretch:112%] ${isActive ? "border-[#ff6a3d] text-white" : "border-transparent text-white/70 hover:text-white"}`;
 
   return (
-    <div className="min-h-svh bg-white pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="app min-h-svh bg-white pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">
         {t("Skip to the page")}
       </a>
       <OfflineLine />
       {isDemo && !inPreview && (
-        <p className="tiny-caps flex flex-wrap items-center justify-center gap-x-3 bg-hot px-4 py-2 text-center text-white">
+        <p className="flex flex-wrap items-center justify-center gap-x-2 bg-hot px-3 py-1.5 text-center font-medium text-[12px] text-white">
           {t("Demo: sample data, and nothing is saved.")}
           <a href="/signup" className="font-bold underline underline-offset-2">
             {t("Start a real circle")}
           </a>
         </p>
       )}
-      <header className="sticky top-0 z-30 border-ink border-b-2 bg-white">
+      <header className="cover sticky top-0 z-30 border-white/15 border-b">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-4 px-4 md:px-5 lg:gap-8 lg:px-10">
           <Link to="/" aria-label="Ajo home">
-            <Brand />
+            <Brand light />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-3 md:flex lg:gap-7">
             {nav.map((n) => (
@@ -87,21 +87,21 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-3 text-[14px] lg:gap-4">
             <span className="tiny-caps hidden text-warn lg:inline">{t("Test mode")}</span>
             {owed > 0 && (
-              <Link to="/activity" className="tiny-caps font-bold text-hot">
+              <Link to="/activity" className="tiny-caps bg-hot px-2 py-1 font-bold text-white">
                 {t("{n} needs you", { n: owed })}
               </Link>
             )}
-            <NavLink to="/help" className="hidden font-medium hover:text-hot md:inline">
+            <NavLink to="/help" className="hidden font-medium text-white/80 hover:text-white md:inline">
               {t("Help")}
             </NavLink>
             {me.isAdmin && (
-              <NavLink to="/admin" className="hidden font-medium hover:text-hot md:inline">
+              <NavLink to="/admin" className="hidden font-medium text-white/80 hover:text-white md:inline">
                 {t("Admin")}
               </NavLink>
             )}
             <NavLink
               to="/settings"
-              className="hidden max-w-[84px] truncate lg:max-w-[180px] font-medium hover:text-hot md:inline"
+              className="hidden max-w-[84px] truncate font-medium text-white/80 hover:text-white md:inline lg:max-w-[180px]"
             >
               {me.name}
             </NavLink>
