@@ -28,7 +28,12 @@ function worker(open: { url: string; focus: () => Promise<any>; navigate: (u: st
   vm.runInNewContext(code, { self, caches: {}, fetch: () => {}, URL, Response, Promise, console });
   const fire = async (type: string, event: any) => {
     let waited: Promise<unknown> = Promise.resolve();
-    handlers[type]!({ ...event, waitUntil: (p: Promise<unknown>) => (waited = p) });
+    handlers[type]!({
+      ...event,
+      waitUntil: (p: Promise<unknown>) => {
+        waited = p;
+      },
+    });
     await waited;
   };
   return { fire, shown, opened };
