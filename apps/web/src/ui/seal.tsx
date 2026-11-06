@@ -1,8 +1,8 @@
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 
 // Every circle's own seal: fine line-work like the security print on a banknote, drawn from the circle's id.
-// The same circle always gets the same seal, and two circles almost never match. Vector, so it stays razor sharp at
-// any size, and drawn as an image, so the browser paints it once instead of on every frame of a scroll.
+// The same circle always gets the same seal, out of thousands of patterns, so two circles rarely match. Vector, so it
+// stays razor sharp at any size, and drawn as an image, so the browser paints it once on a scroll, not on every frame.
 
 const hash = (text: string) => {
   let h = 2166136261;
@@ -34,15 +34,19 @@ const SHAPES: Record<Shape, { centre: number; swing: number; rule: number; edge:
 
 function sealImage(seed: string, color: string, shape: Shape) {
   const h = hash(seed);
-  const petals = 7 + (h % 6); // 7 to 12
-  const ripple = petals * (2 + ((h >>> 5) % 2)); // twice or three times the petals
-  const lift = 0.5 + ((h >>> 9) % 40) / 100; // how strongly the ripple shows
-  const { centre, swing, rule, edge: at, width } = SHAPES[shape];
+  const petals = 6 + (h % 8); // 6 to 13
+  const ripple = petals * (2 + ((h >>> 3) % 2)); // twice or three times the petals
+  const lift = 0.5 + ((h >>> 4) % 20) / 25; // how strongly the ripple shows
+  const reach = 0.85 + ((h >>> 9) % 4) * 0.1; // how far the petals swing
+  const twist = ((h >>> 11) % 60) * (Math.PI / 180); // where the pattern starts
+  const { centre, swing: base, rule, edge: at, width } = SHAPES[shape];
+  const swing = base * reach;
   const small = shape === "small";
   const rosette = band(
-    small ? 6 : 18,
-    small ? 160 : 420,
-    (t, s) => centre + swing * Math.sin(petals * t + s) + swing * 0.3 * lift * Math.sin(ripple * t - s),
+    small ? 6 : 14 + ((h >>> 17) % 4) * 2,
+    small ? 160 : 460,
+    (t, s) =>
+      centre + swing * Math.sin(petals * (t + twist) + s) + swing * 0.3 * lift * Math.sin(ripple * (t + twist) - s),
   );
   const edge = band(small ? 2 : 4, small ? 140 : 360, (t, s) => at + 7 * Math.sin(petals * 4 * t + s));
   const rules = small
@@ -63,4 +67,14 @@ export function Seal({
   const shape: Shape = ring ? "ring" : fine ? "fine" : "small";
   const src = useMemo(() => sealImage(seed, color, shape), [seed, color, shape]);
   return <img src={src} alt="" aria-hidden width={600} height={600} decoding="async" className={className} />;
+}
+
+/** The ring of names, lying on the circle's own seal. The amount inside sizes itself to the ring. */
+export function SealedRing({ seed, children }: { seed: string; children: ReactNode }) {
+  return (
+    <div className="relative mx-auto w-full max-w-[min(100%,320px)] [container-type:inline-size] sm:max-w-[420px] lg:max-w-[520px]">
+      <Seal seed={seed} ring className="seal-in absolute inset-[-4%] size-[108%] max-w-none opacity-50" />
+      <div className="relative">{children}</div>
+    </div>
+  );
 }

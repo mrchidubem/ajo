@@ -43,6 +43,7 @@ const Status = page(tools, "Status");
 
 import { Shell } from "./ui/shell";
 import "./index.css";
+import { Seal } from "./ui/seal";
 
 const signedIn = (screen: ReactElement) => (
   <RequireSession fallback={<CheckingSession />}>
@@ -95,21 +96,28 @@ class ScreenFailed extends Component<{ children: ReactNode }, { failed: boolean 
 /** On the public demo, everything that would need a real account lands here. */
 function NotOpenYet() {
   return (
-    <main className="mx-auto max-w-[720px] p-6 md:p-12">
-      <a href="/" className="display text-[26px] tracking-[-0.05em]">
-        ajo<span className="text-hot">.</span>
-      </a>
-      <h1 className="display mt-8 text-[44px] md:text-[72px]">Real accounts aren't open yet.</h1>
-      <p className="mt-4 max-w-[46ch] text-[17px] text-ink-2">
-        This is a demo. Every screen works, with sample people and no real money. Accounts open when Ajo has a licensed
-        payments partner.
-      </p>
-      <a
-        href="/demo"
-        className="mt-6 inline-flex min-h-14 items-center bg-hot px-7 font-semibold text-[17px] text-white"
-      >
-        Try the live demo
-      </a>
+    <main className="cover relative grid min-h-svh place-items-center overflow-hidden p-6">
+      <Seal
+        seed="not open yet"
+        fine
+        className="seal-in pointer-events-none absolute top-1/2 left-1/2 w-[max(120vw,900px)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 md:w-[1100px]"
+      />
+      <div className="relative max-w-[720px]">
+        <a href="/" className="display text-[26px] tracking-[-0.05em]">
+          ajo<span className="text-hot">.</span>
+        </a>
+        <h1 className="display mt-8 text-[44px] md:text-[72px]">Real accounts aren't open yet.</h1>
+        <p className="mt-4 max-w-[46ch] text-[17px] text-ink-2">
+          This is a demo. Every screen works, with sample people and no real money. Accounts open when Ajo has a
+          licensed payments partner.
+        </p>
+        <a
+          href="/demo"
+          className="mt-6 inline-flex min-h-14 items-center bg-hot px-7 font-semibold text-[17px] text-white"
+        >
+          Try the live demo
+        </a>
+      </div>
     </main>
   );
 }

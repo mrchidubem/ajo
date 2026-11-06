@@ -48,6 +48,7 @@ import {
   errorText,
   Failed,
   Field,
+  fieldClass,
   Icon,
   LinkButton,
   Loaded,
@@ -63,6 +64,7 @@ import {
   td,
   th,
 } from "../ui";
+import { Seal, SealedRing } from "../ui/seal";
 import { Brand } from "../ui/shell";
 import { check, useSubmit } from "./auth";
 
@@ -79,7 +81,7 @@ export function PayMethodPicker({ value, onChange }: { value: PayMethod; onChang
   const { t } = useLang();
   return (
     <fieldset>
-      <legend className="tiny-caps">{t("How you'll pay")}</legend>
+      <legend className="font-semibold text-[14px]">{t("How you'll pay")}</legend>
       <div className="mt-1.5 grid grid-cols-3 gap-1 bg-sunk p-1">
         {METHODS.map(([id, label]) => (
           <button
@@ -185,7 +187,7 @@ export function ProtectionPanel({
         <div className="border-ink border-t-2 pt-3">
           <h3 className="text-[15px]">{t("Missed payments in this circle")}</h3>
           <Scroll>
-            <table className="mt-1 w-full min-w-[520px] text-[14px]">
+            <table className="ledger mt-1 w-full min-w-[520px] text-[14px]">
               <thead>
                 <tr className="border-line border-b">
                   <th className={th}>{t("Member")}</th>
@@ -197,10 +199,16 @@ export function ProtectionPanel({
               <tbody className="divide-y divide-line">
                 {p.missed.map((m) => (
                   <tr key={m.id}>
-                    <td className={td}>{m.name}</td>
-                    <td className={`${td} num`}>{m.number}</td>
-                    <td className={`${td} num text-right`}>{m.owedMinor ? naira(m.owedMinor) : "-"}</td>
-                    <td className={`${td} text-ink-2`}>
+                    <td className={td} data-c="lead">
+                      {m.name}
+                    </td>
+                    <td className={`${td} num`} data-c="sub" data-label={t("Cycle")}>
+                      {m.number}
+                    </td>
+                    <td className={`${td} num text-right`} data-c="end">
+                      {m.owedMinor ? naira(m.owedMinor) : "-"}
+                    </td>
+                    <td className={`${td} text-ink-2`} data-c="sub">
                       {m.how ? t(HOW[m.how] ?? m.how) : t("Owes {name}", { name: m.creditorName })}
                     </td>
                   </tr>
@@ -324,7 +332,7 @@ export function BookTab({ id }: { id: string }) {
                 </p>
               ) : (
                 <Scroll>
-                  <table className="w-full min-w-[680px] text-[13.5px]">
+                  <table className="ledger w-full min-w-[680px] text-[13.5px]">
                     <thead>
                       <tr className="border-line border-b">
                         <th className={th}>{t("Line")}</th>
@@ -339,13 +347,19 @@ export function BookTab({ id }: { id: string }) {
                         const c = JSON.parse(l.canon) as { at: string; memo: string; pool: number };
                         return (
                           <tr key={l.seq}>
-                            <td className={`${td} num`}>{l.seq}</td>
-                            <td className={`${td} whitespace-nowrap text-ink-2`}>{moment(c.at)}</td>
-                            <td className={td}>{c.memo}</td>
-                            <td className={`${td} num text-right ${c.pool > 0 ? "text-good" : ""}`}>
+                            <td className={`${td} num`} data-c="sub" data-label={t("Line")}>
+                              {l.seq}
+                            </td>
+                            <td className={`${td} whitespace-nowrap text-ink-2`} data-c="sub">
+                              {moment(c.at)}
+                            </td>
+                            <td className={td} data-c="lead">
+                              {c.memo}
+                            </td>
+                            <td className={`${td} num text-right ${c.pool > 0 ? "text-good" : ""}`} data-c="end">
                               {c.pool === 0 ? "-" : `${c.pool > 0 ? "+" : "−"}${naira(Math.abs(c.pool))}`}
                             </td>
-                            <td className={`${td} font-mono text-[12.5px] text-muted`} title={l.hash}>
+                            <td className={`${td} font-mono text-[12.5px] text-muted`} title={l.hash} data-c="sub">
                               {short(l.hash)}
                             </td>
                           </tr>
@@ -374,15 +388,10 @@ function MemberSelect({
   const { t } = useLang();
   return (
     <div>
-      <label htmlFor={`pick-${label}`} className="tiny-caps text-ink">
+      <label htmlFor={`pick-${label}`} className="font-semibold text-[14px] text-ink">
         {label}
       </label>
-      <select
-        id={`pick-${label}`}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="mt-1 block min-h-12 w-full border-0 border-ink border-b-2 bg-transparent px-0 text-[17px] outline-none focus:border-hot"
-      >
+      <select id={`pick-${label}`} value={value} onChange={(e) => onChange(e.target.value)} className={fieldClass}>
         <option value="">{t("Choose a member")}</option>
         {people.map((p) => (
           <option key={p.userId} value={p.userId}>
@@ -432,7 +441,7 @@ export function TurnsTab({ d, id, reload }: { d: CircleDetailDto; id: string; re
       {(v) => {
         const open = v.votes.find((x) => x.status === "open");
         return (
-          <div className="grid max-w-[820px] gap-7">
+          <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-6 [&>[role=alert]]:lg:col-span-2">
             {f.error && <Notice tone="hot">{f.error}</Notice>}
 
             {open && v.openVote && (
@@ -763,7 +772,7 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
     });
   };
   return (
-    <div className="grid max-w-[720px] gap-5">
+    <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
       <Card>
         <CardHead
           title={isOwner ? t("Messages from your members") : t("Message the owner")}
@@ -788,7 +797,7 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
           }
         </Loaded>
       </Card>
-      <form className="grid gap-3" onSubmit={send} noValidate>
+      <form className="paper grid gap-3 p-4 md:p-6" onSubmit={send} noValidate>
         {isOwner && (
           <MemberSelect label={t("Write to")} value={to} onChange={setTo} people={d.members.filter((m) => !m.isMe)} />
         )}
@@ -840,7 +849,7 @@ export function CashTab({ d, id, reload }: { d: CircleDetailDto; id: string; rel
   const STATE: Record<string, string> = { waiting: "Waiting for an answer", confirmed: "Confirmed", denied: "Said no" };
   const unpaid = d.members.filter((m) => m.status !== "paid");
   return (
-    <div className="grid max-w-[820px] gap-6">
+    <div className="grid gap-5 lg:gap-6">
       <p className="max-w-[60ch] text-[15px] text-ink-2">
         {t(
           "Ajo never holds this cash. It keeps the record, and nothing goes in the book until the other person says it happened.",
@@ -991,7 +1000,7 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
     not_found: ["Not found", "hot"],
   };
   return (
-    <div className="grid max-w-[720px] gap-6">
+    <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-6">
       <Loaded query={list}>
         {({ disputes }) => (
           <Card>
@@ -1038,7 +1047,7 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
         )}
       </Loaded>
       {unpaid ? (
-        <form className="grid gap-4" onSubmit={submit} noValidate>
+        <form className="paper grid gap-4 p-4 md:p-6" onSubmit={submit} noValidate>
           <h2 className="text-[19px]">{t("Tell us what happened")}</h2>
           <p className="text-[14px] text-ink-2">
             {t("While we check, nobody can mark this payment as missed. We answer within 48 hours.")}
@@ -1057,7 +1066,7 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
             error={f.fields.message}
           />
           <div>
-            <label htmlFor="proof" className="tiny-caps text-ink">
+            <label htmlFor="proof" className="font-semibold text-[14px] text-ink">
               {t("A screenshot, if you have one")}
             </label>
             <input
@@ -1065,7 +1074,7 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => void pick(e.target.files?.[0])}
-              className="mt-1 block min-h-12 w-full text-[15px]"
+              className="mt-1.5 block w-full text-[14px] text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:border-2 file:border-ink file:bg-white file:px-4 file:font-semibold file:text-[14px] file:text-ink"
             />
             {proofError && <p className="mt-1 text-[13px] text-hot">{proofError}</p>}
             {proof && <p className="mt-1 text-[13px] text-good">{t("Picture ready.")}</p>}
@@ -1078,7 +1087,9 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
           </div>
         </form>
       ) : (
-        <p className="text-[14px] text-muted">{t("You've paid this cycle, so there's nothing to report.")}</p>
+        <p className="paper p-4 text-[14px] text-muted md:p-6">
+          {t("You've paid this cycle, so there's nothing to report.")}
+        </p>
       )}
     </div>
   );
@@ -1111,21 +1122,31 @@ export function PayDebtSheet({
       label={t("Pay what you owe")}
       onClose={onClose}
       className="flex items-end justify-end bg-ink/60 md:items-stretch"
-      panelClass="sheet flex max-h-[92svh] w-full flex-col overflow-y-auto bg-white md:max-h-none md:w-[440px]"
+      panelClass="sheet flex max-h-[92svh] w-full flex-col overflow-y-auto bg-white md:max-h-none md:w-[460px]"
     >
-      <div className="flex items-center justify-between border-line border-b px-5 py-3.5">
-        <h2 className="text-[16px]">{t("Pay what you owe")}</h2>
-        <button
-          type="button"
-          aria-label={t("Close")}
-          onClick={onClose}
-          className="grid size-10 place-items-center hover:bg-sunk"
-        >
-          <Icon name="x" />
-        </button>
+      <div className="cover torn relative shrink-0 overflow-hidden px-5 pt-4 md:px-7 md:pt-6">
+        <Seal
+          seed={circleName}
+          fine
+          className="pointer-events-none absolute -top-16 -right-28 w-[340px] max-w-none opacity-20"
+        />
+        <div className="relative flex items-center justify-between gap-3">
+          <h2 className="text-[17px]">{t("Pay what you owe")}</h2>
+          <button
+            type="button"
+            aria-label={t("Close")}
+            onClick={onClose}
+            className="-mr-2 grid size-11 place-items-center hover:bg-white/10"
+          >
+            <Icon name="x" />
+          </button>
+        </div>
+        <p className="tiny-caps relative mt-6 text-muted md:mt-8">{circleName}</p>
+        <p className="display relative mt-2 mb-5 text-[46px] md:mb-7 md:text-[56px]">
+          {naira(amountMinor + paymentFeeMinor(amountMinor))}
+        </p>
       </div>
-      <div className="grid flex-1 gap-4 p-5">
-        <p className="text-[15px] text-ink-2">{circleName}</p>
+      <div className="grid flex-1 gap-4 px-5 pb-5 md:px-7">
         <FeeLines amountMinor={amountMinor} />
         <PayMethodPicker value={method} onChange={setMethod} />
         {f.error && <Notice tone="hot">{f.error}</Notice>}
@@ -1252,8 +1273,13 @@ export function ReceiptCheck() {
   const notFound = q.error instanceof ApiError && q.error.status === 404;
   return (
     // clipped sideways: the stamp lands at 2.4x its size and would widen the page while it settles
-    <main className="grid min-h-svh place-items-center overflow-x-clip bg-ink px-4 py-8">
-      <div className="rise w-full max-w-[460px]">
+    <main className="relative grid min-h-svh place-items-center overflow-hidden bg-ink px-4 py-8">
+      <Seal
+        seed={token}
+        fine
+        className="seal-in pointer-events-none absolute top-1/2 left-1/2 w-[max(120vw,900px)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 md:w-[1100px]"
+      />
+      <div className="rise relative w-full max-w-[460px]">
         <div className="torn bg-white p-6 md:p-8">
           <Brand />
           {q.loading && !q.data && !q.error && (
@@ -1338,9 +1364,11 @@ export function SharedRecord() {
   const q = useQuery<RecordDto>(`/records/${encodeURIComponent(token)}`);
   const notFound = q.error instanceof ApiError && q.error.status === 404;
   return (
-    <main className="min-h-svh bg-white px-4 py-8 md:px-10">
-      <div className="rise mx-auto max-w-[760px]">
-        <Brand />
+    <main className="flex min-h-svh flex-col bg-sunk">
+      <div className="cover flex h-16 shrink-0 items-center px-4 md:px-10">
+        <Brand light />
+      </div>
+      <div className="rise paper mx-auto my-6 w-[calc(100%-32px)] max-w-[760px] p-5 md:my-10 md:p-10">
         {q.loading && !q.data && !q.error && (
           <div className="mt-8">
             <Loading />
@@ -1408,20 +1436,18 @@ export function Goals() {
       title={t("What are you saving for?")}
       sub={t("Rent, school fees, a shop. Name it, and see which pots get you there in time.")}
     >
-      <div className="grid items-start gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-14">
+      <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_1fr] lg:gap-6">
         <div className="grid gap-5">
           <Loaded query={goals}>
             {({ goals: list }) =>
               !list.length ? (
-                <p className="border-ink border-t-2 py-5 text-[15px] text-muted">
-                  {t("Nothing yet. Add your first one.")}
-                </p>
+                <p className="paper p-4 text-[15px] text-muted md:p-6">{t("Nothing yet. Add your first one.")}</p>
               ) : (
-                <ul className="border-ink border-t-2">
+                <ul className="paper px-4 md:px-6">
                   {list.map((g) => {
                     const short2 = Math.max(0, g.targetMinor - g.expectedMinor);
                     return (
-                      <li key={g.id} className="border-line border-b py-5">
+                      <li key={g.id} className="border-line border-b py-5 last:border-b-0">
                         <div className="flex flex-wrap items-baseline justify-between gap-3">
                           <h2 className="display text-[26px] md:text-[34px]">{g.name}</h2>
                           <p className="type text-[14px] text-muted">
@@ -1673,18 +1699,18 @@ export function PotDay({ d }: { d: CircleDetailDto }) {
     <Dialog
       label={t("Your pot has landed")}
       onClose={close}
-      className="overflow-y-auto bg-ink"
+      className="cover overflow-y-auto"
       panelClass="flex min-h-svh flex-col items-center justify-center px-5 py-8 text-white"
     >
-      <div className="w-full max-w-[560px]">
+      <SealedRing seed={d.circle.id}>
         <NameRing names={names} light label={t("Every name is solid. Your pot has been sent.")}>
           <p className="tiny-caps text-white/70">{t("Your pot")}</p>
-          <p className="display my-2 text-[44px] text-white sm:text-[64px]">{amount}</p>
+          <p className="display my-2 text-[length:min(10.5cqi,56px)] text-white">{amount}</p>
           <Stamp size="m" r={-9} land>
             {t("SENT")}
           </Stamp>
         </NameRing>
-      </div>
+      </SealedRing>
       <h2 className="display mt-6 text-center text-[38px] text-white md:text-[64px]">
         {t("Your turn came. It's on its way.")}
       </h2>
@@ -1741,10 +1767,12 @@ export function Status() {
       ]
     : [];
   return (
-    <main className="min-h-svh bg-white px-4 py-8 md:px-10">
-      <div className="rise mx-auto max-w-[760px]">
-        <Brand />
-        <h1 className="display mt-8 text-[44px] md:text-[72px]">
+    <main className="flex min-h-svh flex-col bg-sunk">
+      <div className="cover flex h-16 shrink-0 items-center px-4 md:px-10">
+        <Brand light />
+      </div>
+      <div className="rise paper mx-auto my-6 w-[calc(100%-32px)] max-w-[760px] p-5 md:my-10 md:p-10">
+        <h1 className="display text-[40px] md:text-[60px]">
           {q.error ? "We can't reach Ajo." : q.data?.status === "degraded" ? "Something is slow." : "Ajo is working."}
         </h1>
         {q.error && <p className="mt-3 text-[16px] text-ink-2">Your money is safe. Try again in a few minutes.</p>}

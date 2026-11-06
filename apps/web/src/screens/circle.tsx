@@ -45,6 +45,7 @@ import {
   errorText,
   Failed,
   Field,
+  fieldClass,
   Icon,
   Loaded,
   LinkButton,
@@ -62,7 +63,7 @@ import {
   td,
   th,
 } from "../ui";
-import { Seal } from "../ui/seal";
+import { Seal, SealedRing } from "../ui/seal";
 import { Brand } from "../ui/shell";
 import { wantsAutopay } from "./account";
 import { check, useSubmit } from "./auth";
@@ -117,19 +118,24 @@ export function Circles() {
               </LinkButton>
             </Card>
           ) : (
-            <ul className="border-ink border-t-2">
+            <ul className="paper">
               {list.map((c) => {
                 const state = circleState(c, t);
                 const boxes =
                   c.status === "forming" ? c.members : c.status === "finished" ? c.members : (c.cycle?.paidCount ?? 0);
                 return (
-                  <li key={c.id} className="border-line border-b">
+                  <li key={c.id} className="border-line border-b last:border-b-0">
                     <Link
                       to={`/circles/${c.id}`}
-                      className="group grid items-center gap-x-8 gap-y-2 py-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto] md:py-7"
+                      className="group grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 py-5 transition-colors hover:bg-sunk md:grid-cols-[80px_minmax(0,1.5fr)_minmax(0,1fr)_auto] md:gap-x-7 md:px-6 md:py-6"
                     >
-                      <span>
-                        <span className="display block text-[28px] group-hover:text-hot md:text-[38px]">{c.name}</span>
+                      <Seal
+                        seed={c.id}
+                        color={state.tone === "hot" ? "#c9320f" : "#0d0d0d"}
+                        className="size-12 md:size-20"
+                      />
+                      <span className="min-w-0">
+                        <span className="display block text-[24px] group-hover:text-hot md:text-[34px]">{c.name}</span>
                         <span className="mt-1.5 block text-[14px] text-muted">
                           {c.status === "forming" && t("Not started. Starts {date}", { date: dayShort(c.startsOn) })}
                           {c.status === "finished" && t("Finished")}
@@ -138,12 +144,14 @@ export function Circles() {
                             `${t("Cycle {a} of {b}", { a: c.cycle.number, b: c.members })} · ${dayShort(c.cycle.dueOn)}`}
                         </span>
                       </span>
-                      <Seats
-                        total={c.status === "forming" ? c.maxMembers : c.members}
-                        paid={boxes}
-                        hot={c.status === "running" && !c.iPaid ? boxes : undefined}
-                      />
-                      <span className="flex items-center justify-between gap-5 md:block md:text-right">
+                      <span className="col-start-2 md:col-start-auto">
+                        <Seats
+                          total={c.status === "forming" ? c.maxMembers : c.members}
+                          paid={boxes}
+                          hot={c.status === "running" && !c.iPaid ? boxes : undefined}
+                        />
+                      </span>
+                      <span className="col-span-2 flex items-center justify-between gap-5 md:col-span-1 md:block md:text-right">
                         <span className="num font-bold text-[20px]">
                           {naira(c.contributionMinor)}{" "}
                           <span className="font-normal text-[13px] text-muted">
@@ -234,7 +242,7 @@ export function NewCircle() {
               />
             </div>
             <fieldset>
-              <legend className="tiny-caps">{t("How often")}</legend>
+              <legend className="font-semibold text-[14px]">{t("How often")}</legend>
               <div className="mt-1.5 grid grid-cols-2 gap-1 bg-sunk p-1">
                 {(["monthly", "weekly"] as const).map((x) => (
                   <button
@@ -258,7 +266,7 @@ export function NewCircle() {
               error={f.fields.startsOn}
             />
             <fieldset>
-              <legend className="tiny-caps">{t("How the money moves")}</legend>
+              <legend className="font-semibold text-[14px]">{t("How the money moves")}</legend>
               <div className="mt-1.5 grid grid-cols-2 gap-1 bg-sunk p-1">
                 {(["online", "cash"] as const).map((x) => (
                   <button
@@ -290,14 +298,14 @@ export function NewCircle() {
               />
               {moneyMode === "online" && (
                 <div>
-                  <label htmlFor="holdback" className="tiny-caps text-ink">
+                  <label htmlFor="holdback" className="font-semibold text-[14px] text-ink">
                     {t("Held back from early pots")}
                   </label>
                   <select
                     id="holdback"
                     value={holdbackPct}
                     onChange={(e) => setHoldback(Number(e.target.value))}
-                    className="mt-1 block min-h-12 w-full border-0 border-ink border-b-2 bg-transparent px-0 text-[17px] outline-none focus:border-hot"
+                    className={fieldClass}
                   >
                     {HOLDBACK_CHOICES.map((p) => (
                       <option key={p} value={p}>
@@ -388,7 +396,7 @@ export function CircleDetail() {
           return !!name && me.featuresOff.includes(name);
         };
         return (
-          <div className={`rise ${tab ? "" : "desk"}`}>
+          <div className="rise desk">
             <Cover top>
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pt-6 pb-4 md:pt-10 md:pb-6">
                 <div className="min-w-0">
@@ -436,7 +444,7 @@ function CircleTabs({ label, tabs, id }: { label: string; tabs: readonly (readon
     <nav
       ref={nav}
       aria-label={label}
-      className="no-bar -mx-4 flex overflow-x-auto border-white/15 border-t px-4 [mask-image:linear-gradient(to_right,#000_calc(100%-36px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
+      className="no-bar -mx-4 flex overflow-x-auto border-white/15 border-t px-4 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-36px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
     >
       {tabs.map(([path, name]) => (
         <NavLink
@@ -654,16 +662,6 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
   );
 }
 
-/** The ring of names, lying on the circle's own seal. */
-function SealedRing({ seed, children }: { seed: string; children: ReactNode }) {
-  return (
-    <div className="relative mx-auto w-full max-w-[min(100%,320px)] [container-type:inline-size] sm:max-w-[420px] lg:max-w-[520px]">
-      <Seal seed={seed} ring className="seal-in absolute inset-[-4%] size-[108%] max-w-none opacity-50" />
-      <div className="relative">{children}</div>
-    </div>
-  );
-}
-
 /** Everyone's in: either the pot is moving, it's waiting for an account, or a transfer failed and will retry. */
 function EveryonePaid({ d, iReceive, hasAccount }: { d: CircleDetailDto; iReceive: boolean; hasAccount: boolean }) {
   const { t } = useLang();
@@ -868,35 +866,42 @@ export function PaymentReturn() {
   if (state?.status === "paid") {
     const d = detail.data;
     return (
-      <div className="rise mx-auto grid max-w-[1240px] items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-        {d && (
-          <NameRing
-            names={ringNames(d.members.map((m) => m.name))}
-            unpaid={d.members.flatMap((m, i) => (m.status === "paid" ? [] : [i]))}
-            label={t("Your name is solid now. Your payment is confirmed.")}
-          >
-            <p className="tiny-caps text-muted">{t("Cycle {n}", { n: state.number })}</p>
-            <p className="display my-2 text-[44px] sm:text-[60px]">{naira(state.amountMinor)}</p>
-            <Stamp size="m" r={-11} land>
-              PAID
-            </Stamp>
-          </NameRing>
-        )}
-        <div>
-          <p role="status" className="display text-[38px] md:text-[56px]">
-            {t("Payment confirmed.")}
-          </p>
-          <p className="mt-4 text-[16px] text-ink-2">{t("Your receipt is on its way by email.")}</p>
-          <LinkButton to={`/circles/${id}`} kind="ink" size="l" className="mt-6">
-            {t("Back to the circle")}
-          </LinkButton>
-        </div>
+      <div className="rise desk">
+        <Cover top>
+          <div className="grid items-center gap-8 py-8 md:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16">
+            <div>
+              <p role="status" className="display text-[40px] md:text-[64px]">
+                {t("Payment confirmed.")}
+              </p>
+              <p className="mt-4 text-[16px] text-ink-2 md:text-[18px]">{t("Your receipt is on its way by email.")}</p>
+              <LinkButton to={`/circles/${id}`} kind="ink" size="l" className="mt-6 w-full sm:w-auto sm:px-9">
+                {t("Back to the circle")}
+              </LinkButton>
+            </div>
+            {d && (
+              <SealedRing seed={d.circle.id}>
+                <NameRing
+                  names={ringNames(d.members.map((m) => m.name))}
+                  light
+                  unpaid={d.members.flatMap((m, i) => (m.status === "paid" ? [] : [i]))}
+                  label={t("Your name is solid now. Your payment is confirmed.")}
+                >
+                  <p className="tiny-caps text-muted">{t("Cycle {n}", { n: state.number })}</p>
+                  <p className="display my-2 text-[length:min(10.5cqi,56px)]">{naira(state.amountMinor)}</p>
+                  <Stamp size="m" r={-11} land>
+                    PAID
+                  </Stamp>
+                </NameRing>
+              </SealedRing>
+            )}
+          </div>
+        </Cover>
       </div>
     );
   }
   if (state?.status === "failed") {
     return (
-      <div role="alert" className="rise mx-auto max-w-[640px] border-ink border-t-2 py-6">
+      <div role="alert" className="rise desk paper mx-auto max-w-[640px] p-6 md:p-8">
         <span className="grid size-10 place-items-center bg-hot-tint text-hot">
           <Icon name="alert" />
         </span>
@@ -909,7 +914,7 @@ export function PaymentReturn() {
     );
   }
   return (
-    <div role="status" className="rise mx-auto max-w-[640px] border-ink border-t-2 py-6">
+    <div role="status" className="rise desk paper mx-auto max-w-[640px] p-6 md:p-8">
       <span className="grid size-10 place-items-center bg-warn-tint text-warn">{!timedOut && <Spinner />}</span>
       <h1 className="mt-3 text-[28px]">{timedOut ? t("Still confirming") : t("Confirming with Paystack")}</h1>
       <p className="mt-1 text-[15px] text-ink-2">
@@ -935,7 +940,7 @@ function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
     <Card>
       <CardHead title={t("Members")} sub={t("{a} of {b} joined", { a: d.members.length, b: d.circle.maxMembers })} />
       <Scroll>
-        <table className="w-full min-w-[560px] text-[14px]">
+        <table className="ledger w-full min-w-[560px] text-[14px]">
           <thead>
             <tr className="border-line border-b">
               <th className={th}>{t("Member")}</th>
@@ -948,7 +953,7 @@ function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
           <tbody className="divide-y divide-line">
             {d.members.map((m) => (
               <tr key={m.userId}>
-                <td className={td}>
+                <td className={td} data-c="lead">
                   <Link
                     to={`/people/${id}/${m.userId}`}
                     className="flex items-center gap-2.5 underline-offset-4 hover:text-hot hover:underline"
@@ -957,16 +962,22 @@ function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
                     {m.name}
                   </Link>
                 </td>
-                <td className={`${td} num`}>{m.position}</td>
-                <td className={td}>
+                <td className={`${td} num`} data-c="sub" data-label={t("Turn")}>
+                  {m.position}
+                </td>
+                <td className={td} data-c="end">
                   {m.status === "paid" ? (
                     <Badge tone="good">{t("Paid")}</Badge>
                   ) : (
                     <Badge tone="hot">{m.overdue ? t("Late") : t("Due")}</Badge>
                   )}
                 </td>
-                <td className={`${td} text-ink-2`}>{m.receivedAt ? moment(m.receivedAt) : t("Not yet")}</td>
-                <td className={`${td} num text-ink-2`}>{t("{a} of {b}", { a: m.paidOnTime, b: m.paidTotal })}</td>
+                <td className={`${td} text-ink-2`} data-c="sub" data-label={t("Received")}>
+                  {m.receivedAt ? moment(m.receivedAt) : t("Not yet")}
+                </td>
+                <td className={`${td} num text-ink-2`} data-c="sub" data-label={t("On time")}>
+                  {t("{a} of {b}", { a: m.paidOnTime, b: m.paidTotal })}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -1035,7 +1046,7 @@ function StatementTab({ id }: { id: string }) {
     <Loaded query={statement}>
       {(s) => (
         <div className="grid gap-5">
-          <Card className="grid grid-cols-2 gap-5 border-b-2 py-5 md:grid-cols-4 md:py-7">
+          <Card className="grid grid-cols-2 gap-5 py-5 md:grid-cols-4 md:py-7">
             <Stat label={t("In the pool")} value={naira(s.balanceMinor)} />
             <Stat label={t("Paid in, all time")} value={naira(s.paidInMinor)} />
             <Stat label={t("Paid out, all time")} value={naira(s.paidOutMinor)} />
@@ -1068,7 +1079,7 @@ function StatementTab({ id }: { id: string }) {
               </p>
             ) : (
               <Scroll>
-                <table className="w-full min-w-[640px] text-[14px]">
+                <table className="ledger w-full min-w-[640px] text-[14px]">
                   <thead>
                     <tr className="border-line border-b">
                       <th className={th}>{t("Date")}</th>
@@ -1081,16 +1092,25 @@ function StatementTab({ id }: { id: string }) {
                   <tbody className="divide-y divide-line">
                     {[...s.lines].reverse().map((l) => (
                       <tr key={l.reference}>
-                        <td className={`${td} whitespace-nowrap text-ink-2`}>{moment(l.at)}</td>
-                        <td className={td}>{l.memo}</td>
-                        <td className={`${td} font-mono text-[12.5px] text-muted`} title={l.reference}>
+                        <td className={`${td} whitespace-nowrap text-ink-2`} data-c="sub">
+                          {moment(l.at)}
+                        </td>
+                        <td className={td} data-c="lead">
+                          {l.memo}
+                        </td>
+                        <td className={`${td} font-mono text-[12.5px] text-muted`} title={l.reference} data-c="sub">
                           {shortRef(l.reference)}
                         </td>
-                        <td className={`${td} num text-right font-medium ${l.amountMinor > 0 ? "text-good" : ""}`}>
+                        <td
+                          className={`${td} num text-right font-medium ${l.amountMinor > 0 ? "text-good" : ""}`}
+                          data-c="end"
+                        >
                           {l.amountMinor > 0 ? "+" : "−"}
                           {naira(Math.abs(l.amountMinor))}
                         </td>
-                        <td className={`${td} num text-right text-ink-2`}>{naira(l.balanceMinor)}</td>
+                        <td className={`${td} num text-right text-ink-2`} data-c="end2">
+                          {naira(l.balanceMinor)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1117,7 +1137,7 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
       .catch((e) => setError(t(errorText(e))));
   };
   return (
-    <div className="grid max-w-[720px] gap-5">
+    <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr] lg:gap-6">
       <Card>
         <CardHead title={t("Circle rules")} sub={t("Fixed after the start, so nobody can change them.")} />
         <dl className="divide-y divide-line">
@@ -1138,38 +1158,40 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
           ))}
         </dl>
       </Card>
-      {c.status === "running" && (
-        <Card className="py-4 md:py-6">
-          <h2 className="text-[15px]">{t("Autopay for this circle")}</h2>
-          {me.card ? (
-            <>
-              <p className="mt-1 text-[14px] text-ink-2">{me.card}</p>
-              <Button kind="line" size="s" className="mt-3" onClick={() => setAutopay(!c.myAutopay)}>
-                {c.myAutopay ? t("Turn off autopay") : t("Turn on autopay")}
-              </Button>
-            </>
-          ) : (
-            <p className="mt-1 text-[14px] text-ink-2">
-              {t('No card saved. When you next pay, tick "Pay automatically from next cycle" and we\'ll keep it.')}
-            </p>
-          )}
-          {error && <Notice tone="hot">{error}</Notice>}
-        </Card>
-      )}
-      <Card className="py-4 md:py-6">
-        <h2 className="text-[15px]">{t("Leaving this circle")}</h2>
-        <p className="mt-1 text-[14px] text-ink-2">
-          {t(
-            "A circle that has started can't be left until every member has received, because others are counting on your payments. If there's a problem, talk to the owner, {name}.",
-            { name: c.ownerName },
-          )}
-        </p>
-        {!c.isOwner && (
-          <LinkButton to={`/circles/${id}/messages`} kind="line" size="s" className="mt-3">
-            {t("Message the owner")}
-          </LinkButton>
+      <div className="grid gap-5 lg:gap-6">
+        {c.status === "running" && (
+          <Card className="py-4 md:py-6">
+            <h2 className="text-[17px]">{t("Autopay for this circle")}</h2>
+            {me.card ? (
+              <>
+                <p className="mt-1 text-[14px] text-ink-2">{me.card}</p>
+                <Button kind="line" size="s" className="mt-3" onClick={() => setAutopay(!c.myAutopay)}>
+                  {c.myAutopay ? t("Turn off autopay") : t("Turn on autopay")}
+                </Button>
+              </>
+            ) : (
+              <p className="mt-1 text-[14px] text-ink-2">
+                {t('No card saved. When you next pay, tick "Pay automatically from next cycle" and we\'ll keep it.')}
+              </p>
+            )}
+            {error && <Notice tone="hot">{error}</Notice>}
+          </Card>
         )}
-      </Card>
+        <Card className="py-4 md:py-6">
+          <h2 className="text-[17px]">{t("Leaving this circle")}</h2>
+          <p className="mt-1 text-[14px] text-ink-2">
+            {t(
+              "A circle that has started can't be left until every member has received, because others are counting on your payments. If there's a problem, talk to the owner, {name}.",
+              { name: c.ownerName },
+            )}
+          </p>
+          {!c.isOwner && (
+            <LinkButton to={`/circles/${id}/messages`} kind="line" size="s" className="mt-3">
+              {t("Message the owner")}
+            </LinkButton>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }
@@ -1386,54 +1408,62 @@ export function Person() {
   return (
     <Loaded query={record}>
       {(r) => (
-        <div className="rise mx-auto max-w-[1000px]">
-          <Link to={`/circles/${circleId}`} className="font-semibold text-[14px] underline underline-offset-4">
-            {r.circle}
-          </Link>
-          <div className="mt-6 flex flex-wrap items-center gap-5">
-            <Avatar name={r.name} size={92} />
-            <div>
-              <h1 className="display text-[44px] md:text-[72px]">{r.name}</h1>
-              <p className="mt-2 text-[15px] text-ink-2">{t("In your {name}.", { name: r.circle })}</p>
-            </div>
-          </div>
-          <section className="mt-10 border-ink border-t-2 pt-5">
-            <p className="tiny-caps text-muted">{t("Paid on time")}</p>
-            <p className="display mt-2 text-[64px] md:text-[96px]">{t("{a} of {b}", { a: r.onTime, b: r.total })}</p>
-            <div
-              className="mt-5 flex flex-wrap gap-1.5"
-              role="img"
-              aria-label={t("{a} of {b} payments on time", { a: r.onTime, b: r.total })}
-            >
-              {r.record.map((ok, i) => (
-                <span
-                  key={i}
-                  className={`block size-5 border md:size-7 ${ok ? "border-ink bg-ink" : "border-hot bg-hot"}`}
-                />
-              ))}
-            </div>
-            <p className="mt-3 text-[14px] text-muted">
-              {r.total ? t("One box per payment, oldest first. Red was late or unpaid.") : t("No payments due yet.")}
-            </p>
-          </section>
-          <dl className="mt-10 grid gap-x-8 border-ink border-t-2 sm:grid-cols-3">
-            {[
-              [t("Circles finished"), String(r.circlesFinished)],
-              [t("Pots received"), String(r.potsReceived)],
-              [t("With Ajo since"), monthYear(r.since)],
-            ].map(([k, v]) => (
-              <div key={k} className="border-line border-b py-4">
-                <dt className="tiny-caps text-muted">{k}</dt>
-                <dd className="mt-1 font-bold text-[22px] [font-stretch:112%]">{v}</dd>
+        <div className="rise desk">
+          <Cover top>
+            <div className="py-6 md:py-10">
+              <Link to={`/circles/${circleId}`} className="font-semibold text-[14px] underline underline-offset-4">
+                {r.circle}
+              </Link>
+              <div className="mt-5 flex flex-wrap items-center gap-5">
+                <Avatar name={r.name} size={84} />
+                <div className="min-w-0">
+                  <h1 className="display text-[38px] md:text-[60px]">{r.name}</h1>
+                  <p className="mt-2 text-[15px] text-ink-2">{t("In your {name}.", { name: r.circle })}</p>
+                </div>
               </div>
-            ))}
-          </dl>
-          <p className="mt-6 max-w-[60ch] text-[14px] text-muted leading-relaxed">
-            {t(
-              "Only people who share a circle with {name} can see this, and it only shows payment dates. Never bank details.",
-              { name: firstName(r.name) },
-            )}
-          </p>
+            </div>
+          </Cover>
+          <div className="mx-auto mt-5 grid max-w-[1240px] items-start gap-5 md:mt-8 lg:grid-cols-[1.6fr_1fr] lg:gap-6">
+            <Paper className="p-4 md:p-8">
+              <p className="tiny-caps text-muted">{t("Paid on time")}</p>
+              <p className="display mt-2 text-[56px] md:text-[88px]">{t("{a} of {b}", { a: r.onTime, b: r.total })}</p>
+              <div
+                className="mt-5 flex flex-wrap gap-1.5"
+                role="img"
+                aria-label={t("{a} of {b} payments on time", { a: r.onTime, b: r.total })}
+              >
+                {r.record.map((ok, i) => (
+                  <span
+                    key={i}
+                    className={`block size-5 border md:size-7 ${ok ? "border-ink bg-ink" : "border-hot bg-hot"}`}
+                  />
+                ))}
+              </div>
+              <p className="mt-3 text-[14px] text-muted">
+                {r.total ? t("One box per payment, oldest first. Red was late or unpaid.") : t("No payments due yet.")}
+              </p>
+            </Paper>
+            <Paper>
+              <dl>
+                {[
+                  [t("Circles finished"), String(r.circlesFinished)],
+                  [t("Pots received"), String(r.potsReceived)],
+                  [t("With Ajo since"), monthYear(r.since)],
+                ].map(([k, v]) => (
+                  <div key={k} className="border-line border-b px-4 py-4 md:px-6">
+                    <dt className="tiny-caps text-muted">{k}</dt>
+                    <dd className="display mt-1.5 text-[26px]">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="px-4 py-4 text-[14px] text-muted leading-relaxed md:px-6">
+                {t(
+                  "Only people who share a circle with {name} can see this, and it only shows payment dates. Never bank details.",
+                  { name: firstName(r.name) },
+                )}
+              </p>
+            </Paper>
+          </div>
         </div>
       )}
     </Loaded>
@@ -1455,8 +1485,13 @@ export function Invite() {
       nav(`/circles/${r.circleId}`, { replace: true });
     });
   return (
-    <main className="grid min-h-svh place-items-center bg-ink px-4 py-8">
-      <div className="rise w-full max-w-[480px]">
+    <main className="relative grid min-h-svh place-items-center overflow-hidden bg-ink px-4 py-8">
+      <Seal
+        seed={token}
+        fine
+        className="seal-in pointer-events-none absolute top-1/2 left-1/2 w-[max(120vw,900px)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 md:w-[1100px]"
+      />
+      <div className="rise relative w-full max-w-[480px]">
         <div className="torn bg-white p-6 md:p-8">
           <div className="flex items-center justify-between">
             <Brand />

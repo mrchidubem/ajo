@@ -135,7 +135,7 @@ const btnClass = (kind: BtnKind = "ink", size: BtnSize = "m") =>
   } ${
     {
       hot: "bg-hot text-white hover:bg-hot-2",
-      ink: "bg-ink text-white hover:bg-hot",
+      ink: "btn-ink bg-ink text-white hover:bg-hot",
       line: "btn-line border-2 border-ink bg-white text-ink hover:bg-ink hover:text-white",
       ghost: "text-ink underline-offset-4 hover:underline",
     }[kind]
@@ -193,15 +193,15 @@ export const Paper = ({
   </section>
 );
 
-/** A ruled section of the book: a heavy line on top, no box around it. */
+/** A section of the book: a sheet of paper on the desk. */
 export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <section className={`border-ink border-t-2 ${className}`}>{children}</section>
+  <section className={`paper px-4 md:px-6 ${className}`}>{children}</section>
 );
 export const CardHead = ({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) => (
-  <div className="flex flex-wrap items-baseline justify-between gap-3 border-line border-b py-3">
+  <div className="flex flex-wrap items-baseline justify-between gap-3 border-line border-b py-4">
     <div className="flex flex-wrap items-baseline gap-x-3">
-      <h2 className="text-[17px]">{title}</h2>
-      {sub && <p className="text-[13.5px] text-muted">{sub}</p>}
+      <h2 className="text-[19px]">{title}</h2>
+      {sub && <p className="text-[14px] text-muted">{sub}</p>}
     </div>
     {right}
   </div>
@@ -277,6 +277,10 @@ export const Stat = ({ label, value, note, hot }: { label: string; value: string
   </div>
 );
 
+/** The one look of every text box and list in the app. */
+export const fieldClass =
+  "mt-1.5 block min-h-[52px] w-full border border-ink/30 bg-white px-3.5 text-[17px] outline-none transition-shadow focus:border-ink focus:shadow-[0_0_0_3px_rgb(13_13_13/0.12)] disabled:bg-sunk disabled:text-muted";
+
 export function Field({
   label,
   hint,
@@ -289,7 +293,7 @@ export function Field({
   const note = `${fid}-note`;
   return (
     <div>
-      <label htmlFor={fid} className="tiny-caps text-ink">
+      <label htmlFor={fid} className="font-semibold text-[14px] text-ink">
         {label}
       </label>
       <input
@@ -297,10 +301,10 @@ export function Field({
         {...p}
         aria-invalid={!!error || undefined}
         aria-describedby={error || hint ? note : undefined}
-        className={`mt-1 block min-h-12 w-full border-0 border-b-2 bg-transparent px-0 text-[17px] outline-none focus:border-hot disabled:text-muted ${error ? "border-hot" : "border-ink"}`}
+        className={`${fieldClass} ${error ? "border-hot focus:border-hot" : ""}`}
       />
       {(error || hint) && (
-        <p id={note} className={`mt-1 text-[13px] ${error ? "text-hot" : "text-muted"}`}>
+        <p id={note} className={`mt-1.5 text-[13.5px] ${error ? "text-hot" : "text-muted"}`}>
           {error ?? hint}
         </p>
       )}
@@ -322,9 +326,11 @@ export function Toggle({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative h-8 w-14 shrink-0 transition-colors disabled:opacity-50 ${on ? "bg-hot" : "bg-line"}`}
+      className={`relative h-8 w-14 shrink-0 border-2 transition-colors disabled:opacity-50 ${on ? "border-hot bg-hot" : "border-ink bg-white"}`}
     >
-      <span className={`absolute top-1 size-6 bg-white transition-all ${on ? "left-7" : "left-1"}`} />
+      <span
+        className={`absolute top-[3px] size-[22px] transition-all ${on ? "left-[27px] bg-white" : "left-[3px] bg-ink"}`}
+      />
     </button>
   );
 }
@@ -335,15 +341,17 @@ export const Page = ({
   right,
   children,
 }: { title: string; sub?: string; right?: ReactNode; children: ReactNode }) => (
-  <div className="rise mx-auto max-w-[1240px]">
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4 md:mb-10">
-      <div className="min-w-0">
-        <h1 className="display text-[38px] md:text-[64px]">{title}</h1>
-        {sub && <p className="mt-3 text-[15px] text-ink-2 md:text-[17px]">{sub}</p>}
+  <div className="rise desk">
+    <Cover top>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 py-7 md:py-12">
+        <div className="min-w-0">
+          <h1 className="display text-[36px] md:text-[60px]">{title}</h1>
+          {sub && <p className="mt-3 max-w-[64ch] text-[15px] text-ink-2 md:text-[17px]">{sub}</p>}
+        </div>
+        {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
       </div>
-      {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
-    </div>
-    {children}
+    </Cover>
+    <div className="mx-auto mt-5 max-w-[1240px] md:mt-8">{children}</div>
   </div>
 );
 

@@ -12,7 +12,8 @@ import type { ZodTypeAny, z } from "zod";
 import { ApiError, api, type FieldErrors } from "../lib/api";
 import { useLang } from "../lib/lang";
 import { safeNext, useSession } from "../lib/session";
-import { Button, Field, Notice } from "../ui";
+import { Button, Field, fieldClass, Notice } from "../ui";
+import { Seal } from "../ui/seal";
 import { Brand } from "../ui/shell";
 
 /** The same rules the API uses, so the form says the same thing the server would. */
@@ -63,21 +64,31 @@ function AuthFrame({
   const { t } = useLang();
   return (
     <div className="grid min-h-svh bg-white md:grid-cols-[1fr_1fr]">
-      <div className="flex flex-col px-5 py-6 md:px-12 md:py-8">
-        <Link to="/" aria-label="Ajo home">
-          <Brand />
-        </Link>
-        <main className="rise mx-auto my-auto w-full max-w-[380px] py-10">
-          <h1 className="display text-[44px]">{title}</h1>
+      <div className="flex flex-col">
+        <div className="cover flex h-16 items-center px-5 md:hidden">
+          <Link to="/" aria-label="Ajo home">
+            <Brand light />
+          </Link>
+        </div>
+        <div className="hidden px-12 pt-8 md:block">
+          <Link to="/" aria-label="Ajo home">
+            <Brand />
+          </Link>
+        </div>
+        <main className="rise mx-auto my-auto w-full max-w-[400px] px-5 py-10 md:px-0">
+          <h1 className="display text-[40px] md:text-[48px]">{title}</h1>
           <p className="mt-3 mb-7 text-[16px] text-ink-2">{sub}</p>
           {children}
           {foot && <p className="mt-6 text-[14px] text-ink-2">{foot}</p>}
         </main>
       </div>
-      <div className="relative hidden overflow-hidden bg-ink p-12 text-white md:block">
-        <img src="/img/market-hero.webp" alt="" className="absolute inset-0 size-full object-cover object-[32%_30%]" />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/10 via-ink/30 to-ink/90" />
-        <p className="display relative max-w-[10ch] text-[64px]">{t("Every kobo, on one page.")}</p>
+      <div className="cover relative hidden overflow-hidden p-12 md:block">
+        <Seal
+          seed="ajo"
+          fine
+          className="seal-in absolute top-1/2 left-1/2 w-[min(118%,900px)] max-w-none -translate-x-1/3 -translate-y-1/3 opacity-45"
+        />
+        <p className="display relative max-w-[10ch] text-[clamp(48px,5vw,76px)]">{t("Every kobo, on one page.")}</p>
       </div>
     </div>
   );
@@ -106,7 +117,7 @@ const CodeField = ({
   inputMode?: "numeric" | "text";
 }) => (
   <div>
-    <label htmlFor="code" className="tiny-caps">
+    <label htmlFor="code" className="font-semibold text-[14px]">
       {label}
     </label>
     <input
@@ -115,9 +126,9 @@ const CodeField = ({
       onChange={(e) => onChange(e.target.value)}
       aria-invalid={!!error || undefined}
       {...rest}
-      className={`type mt-1 min-h-16 w-full min-w-0 border-0 border-b-2 bg-transparent px-0 text-[36px] tracking-[0.3em] outline-none focus:border-hot ${error ? "border-hot" : "border-ink"}`}
+      className={`${fieldClass} type min-h-16 min-w-0 text-center text-[32px] tracking-[0.25em] ${error ? "border-hot focus:border-hot" : ""}`}
     />
-    {error && <p className="mt-1 text-[13px] text-hot">{error}</p>}
+    {error && <p className="mt-1.5 text-[13.5px] text-hot">{error}</p>}
   </div>
 );
 

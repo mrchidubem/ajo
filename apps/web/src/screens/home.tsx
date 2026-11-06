@@ -310,23 +310,22 @@ export function Calendar() {
         {({ rows: all }) => {
           if (!all.length)
             return (
-              <p className="border-ink border-t-2 py-5 text-[15px] text-muted">
+              <p className="paper p-4 text-[15px] text-muted md:p-6">
                 {t("Nothing coming up. When a circle starts, its dates appear here.")}
               </p>
             );
           const months = new Map<string, UpcomingRowDto[]>();
           for (const r of all) months.set(monthName(r.date), [...(months.get(monthName(r.date)) ?? []), r]);
           return (
-            <div className="grid gap-10">
+            <div className="grid gap-5 lg:gap-6">
               {[...months].map(([month, list]) => (
-                <section key={month}>
-                  <h2 className="text-[22px]">{month}</h2>
-                  <ul className="mt-3 border-ink border-t-2">
+                <Paper key={month} title={month}>
+                  <ul>
                     {list.map((r) => (
                       <CalendarRow key={`${r.circleId}-${r.number}-${r.kind}`} r={r} />
                     ))}
                   </ul>
-                </section>
+                </Paper>
               ))}
             </div>
           );
@@ -347,10 +346,10 @@ function CalendarRow({ r }: { r: UpcomingRowDto }) {
     pot: t("Your turn. The pot comes to you."),
   }[r.kind];
   return (
-    <li className={`border-line border-b ${pot ? "bg-ink text-white" : ""}`}>
+    <li className={`border-line border-b last:border-b-0 ${pot ? "bg-ink text-white" : ""}`}>
       <Link
         to={`/circles/${r.circleId}`}
-        className={`grid grid-cols-[60px_minmax(0,1fr)_auto] items-center gap-3 py-3 md:grid-cols-[96px_minmax(0,1fr)_auto] ${pot ? "px-3 md:px-4" : ""}`}
+        className={`grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 transition-colors md:grid-cols-[96px_minmax(0,1fr)_auto] md:px-6 md:py-4 ${pot ? "" : "hover:bg-sunk"}`}
       >
         <span className={`display text-[34px] md:text-[52px] ${owes ? "text-hot" : ""}`}>{dayOfMonth(r.date)}</span>
         <span className="min-w-0">
@@ -404,7 +403,7 @@ export function Payments() {
             )
           }
         >
-          <Card className="mb-5 grid grid-cols-2 gap-5 border-b-2 py-5 md:grid-cols-3 md:py-7">
+          <Card className="mb-5 grid grid-cols-2 gap-5 py-5 md:grid-cols-3 md:py-7">
             <Stat label={t("Paid this year")} value={naira(p.paidThisYearMinor)} />
             <Stat label={t("Received this year")} value={naira(p.receivedThisYearMinor)} />
             <Stat
@@ -418,7 +417,7 @@ export function Payments() {
               <p className="py-5 text-[15px] text-muted">{t("No payments yet.")}</p>
             ) : (
               <Scroll>
-                <table className="w-full min-w-[640px] text-[14px]">
+                <table className="ledger w-full min-w-[640px] text-[14px]">
                   <thead>
                     <tr className="border-line border-b">
                       <th className={th}>{t("Date")}</th>
@@ -435,8 +434,10 @@ export function Payments() {
                         onClick={() => setOpen(r)}
                         className="cursor-pointer hover:bg-sunk"
                       >
-                        <td className={`${td} whitespace-nowrap text-ink-2`}>{moment(r.at)}</td>
-                        <td className={`${td} font-medium`}>
+                        <td className={`${td} whitespace-nowrap text-ink-2`} data-c="sub">
+                          {moment(r.at)}
+                        </td>
+                        <td className={`${td} font-medium`} data-c="lead">
                           <button
                             type="button"
                             className="text-left underline-offset-4 hover:underline"
@@ -445,17 +446,20 @@ export function Payments() {
                             {r.circle}
                           </button>
                         </td>
-                        <td className={`${td} text-ink-2`}>
+                        <td className={`${td} text-ink-2`} data-c="sub">
                           {r.kind === "paid" ? t("Cycle {n} contribution", { n: r.number }) : t("You received the pot")}
                         </td>
-                        <td className={td}>
+                        <td className={td} data-c="end2">
                           {r.kind === "paid" ? (
                             <Badge tone={r.onTime ? "good" : "warn"}>{r.onTime ? t("Paid") : t("Paid late")}</Badge>
                           ) : (
                             <Badge tone="good">{t("Received")}</Badge>
                           )}
                         </td>
-                        <td className={`${td} num text-right font-medium ${r.kind === "received" ? "text-good" : ""}`}>
+                        <td
+                          className={`${td} num text-right font-medium ${r.kind === "received" ? "text-good" : ""}`}
+                          data-c="end"
+                        >
                           {r.kind === "received" ? "+" : ""}
                           {naira(r.amountMinor)}
                         </td>
@@ -549,10 +553,10 @@ export function Activity() {
     >
       <Loaded query={activity}>
         {(a) => (
-          <div className="grid max-w-[780px] gap-8">
+          <div className={`grid items-start gap-5 lg:gap-6 ${a.needsYou.length ? "lg:grid-cols-[1fr_1.5fr]" : ""}`}>
             {a.needsYou.length > 0 && (
               <Card>
-                <h2 className="py-3 text-[17px]">{t("Needs you")}</h2>
+                <h2 className="py-4 text-[19px]">{t("Needs you")}</h2>
                 <ul className="divide-y divide-line border-line border-t">
                   {a.needsYou.map((o) => {
                     const days = daysUntil(o.dueOn);
@@ -587,7 +591,7 @@ export function Activity() {
               </Card>
             )}
             <Card>
-              <h2 className="py-3 text-[17px]">{t("What happened")}</h2>
+              <h2 className="py-4 text-[19px]">{t("What happened")}</h2>
               {!a.rows.length ? (
                 <p className="border-line border-t py-4 text-[15px] text-muted">{t("Nothing yet.")}</p>
               ) : (

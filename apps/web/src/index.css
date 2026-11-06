@@ -167,6 +167,14 @@ svg:has(> g.turning) {
 .cover :focus-visible {
   outline-color: #fff;
 }
+.cover .btn-ink {
+  background: #fff;
+  color: #0d0d0d;
+}
+.cover .btn-ink:hover {
+  background: #ff6a3d;
+  color: #0d0d0d;
+}
 .cover .btn-line {
   background: transparent;
   border-color: rgb(255 255 255 / 0.55);
@@ -198,6 +206,64 @@ svg:has(> g.turning) {
 }
 .app:has(.desk) {
   background: var(--color-sunk);
+}
+/* A table on a computer, readable rows on a phone: nothing is cut off and nothing has to be dragged sideways.
+   data-c says where a cell goes: lead (top left), end (top right), end2 (second line, right); the rest stack on the left. */
+@media (max-width: 639.98px) {
+  .ledger {
+    display: block;
+    min-width: 0 !important;
+  }
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ledger tbody {
+    display: block;
+  }
+  .ledger tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 14px;
+    row-gap: 2px;
+    padding: 12px 0;
+  }
+  .ledger td {
+    display: block;
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 0 !important;
+    text-align: left;
+    white-space: normal;
+  }
+  .ledger td[data-c="lead"] {
+    grid-column: 1;
+    grid-row: 1;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .ledger td[data-c="sub"] {
+    grid-column: 1;
+    font-size: 13.5px;
+  }
+  .ledger td[data-c="end"] {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  .ledger td[data-c="end2"] {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: right;
+    font-size: 13.5px;
+  }
+  .ledger td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--color-muted);
+  }
 }
 .no-bar {
   scrollbar-width: none;

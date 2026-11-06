@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 import { naira } from "../lib/format";
 import { LangSelect, LangToggle, useLang } from "../lib/lang";
 import { NameRing, Stamp, stampLean } from "../ui";
+import { Seal } from "../ui/seal";
 import { Brand } from "../ui/shell";
 
 const MEMBERS = ["Ada Obi", "Bola Ade", "Chi Eze", "Dayo Musa", "Efe Okon"];
@@ -777,13 +778,18 @@ export function Landing() {
 export function NotFound() {
   const { t } = useLang();
   return (
-    <div className="grid min-h-svh place-items-center bg-white p-6">
-      <div className="max-w-[640px]">
-        <Brand />
-        <h1 className="display mt-6 text-[52px] md:text-[88px]">{t("This page isn't in the book.")}</h1>
+    <div className="cover relative grid min-h-svh place-items-center overflow-hidden p-6">
+      <Seal
+        seed="not in the book"
+        fine
+        className="seal-in pointer-events-none absolute top-1/2 left-1/2 w-[max(120vw,900px)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 md:w-[1100px]"
+      />
+      <div className="relative max-w-[640px]">
+        <Brand light />
+        <h1 className="display mt-6 text-[48px] md:text-[80px]">{t("This page isn't in the book.")}</h1>
         <Link
           to="/"
-          className="mt-7 inline-flex min-h-14 items-center bg-ink px-6 font-semibold text-[16px] text-white [font-stretch:112%] hover:bg-hot"
+          className="mt-7 inline-flex min-h-14 items-center bg-hot px-7 font-semibold text-[16px] text-white [font-stretch:112%] hover:bg-white hover:text-[#0d0d0d]"
         >
           {t("Back to Ajo")}
         </Link>

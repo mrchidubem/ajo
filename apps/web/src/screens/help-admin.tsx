@@ -89,8 +89,8 @@ export function Help() {
   };
   return (
     <Page title={t("Ask anything.")} sub={t("Straight answers about your money.")}>
-      <div className="grid gap-10 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
-        <div className="border-ink border-t-2">
+      <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
+        <div className="paper px-4 md:px-6 [&>details:last-child]:border-b-0">
           {faqs.map(([q, a], i) => (
             <details key={q} open={i === 0} className="group border-line border-b">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-bold text-[18px] [font-stretch:112%] group-open:text-hot [&::-webkit-details-marker]:hidden">
@@ -101,7 +101,7 @@ export function Help() {
             </details>
           ))}
         </div>
-        <section className="border-ink border-t-2 pt-4">
+        <section className="paper p-4 md:p-6">
           <h2 className="text-[22px]">{t("Something wrong with a payment?")}</h2>
           {sent ? (
             <div className="mt-5" role="status">
@@ -266,7 +266,7 @@ export function Admin() {
             }
           >
             {error && <Notice tone="hot">{error}</Notice>}
-            <Card className="grid grid-cols-2 gap-5 border-b-2 py-5 md:grid-cols-4 md:py-7">
+            <Card className="grid grid-cols-2 gap-5 py-5 md:grid-cols-4 md:py-7">
               <Stat label="Circles" value={String(o.circles)} note={`${o.members} members`} />
               <Stat
                 label="In all pools"
@@ -383,7 +383,7 @@ export function Admin() {
                 }
               />
               <Scroll>
-                <table className="w-full min-w-[960px] text-[13.5px]">
+                <table className="ledger w-full min-w-[960px] text-[13.5px]">
                   <thead>
                     <tr className="border-line border-b">
                       <th className={th}>Time</th>

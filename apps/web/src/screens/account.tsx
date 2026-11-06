@@ -14,7 +14,21 @@ import { deviceName, moment } from "../lib/format";
 import { type Lang, LangToggle, useLang } from "../lib/lang";
 import { safeNext, useMe, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import { Badge, Button, Card, CardHead, errorText, Field, Icon, Loaded, Notice, Page, Seats, Toggle } from "../ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardHead,
+  errorText,
+  Field,
+  fieldClass,
+  Icon,
+  Loaded,
+  Notice,
+  Page,
+  Seats,
+  Toggle,
+} from "../ui";
 import { Brand } from "../ui/shell";
 import {
   AccountExtras,
@@ -46,7 +60,7 @@ export function BankSelect({
   const { t } = useLang();
   return (
     <div>
-      <label htmlFor="bank" className="tiny-caps text-ink">
+      <label htmlFor="bank" className="font-semibold text-[14px] text-ink">
         {t("Bank")}
       </label>
       <select
@@ -54,7 +68,7 @@ export function BankSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={!!error || undefined}
-        className={`mt-1 block min-h-12 w-full border-0 border-b-2 bg-transparent px-0 text-[17px] outline-none focus:border-hot ${error ? "border-hot" : "border-ink"}`}
+        className={`${fieldClass} ${error ? "border-hot focus:border-hot" : ""}`}
       >
         <option value="">{t("Choose a bank")}</option>
         {BANKS.map(([code, name]) => (
@@ -63,7 +77,7 @@ export function BankSelect({
           </option>
         ))}
       </select>
-      {error && <p className="mt-1 text-[13px] text-hot">{error}</p>}
+      {error && <p className="mt-1.5 text-[13.5px] text-hot">{error}</p>}
     </div>
   );
 }
@@ -157,14 +171,14 @@ export function Welcome() {
   };
   const advance = () => (step === 2 ? finish() : setStep(step + 1));
   return (
-    <div className="flex min-h-svh flex-col bg-white px-5 py-6 md:px-12 md:py-8">
-      <div className="flex items-center justify-between gap-3">
-        <Brand />
+    <div className="flex min-h-svh flex-col bg-sunk">
+      <div className="cover flex h-16 shrink-0 items-center justify-between gap-3 px-4 md:px-10">
+        <Brand light />
         <Seats total={3} paid={step + 1} />
       </div>
-      <main key={step} className="rise mx-auto my-auto w-full max-w-[640px] py-10">
+      <main key={step} className="rise paper mx-auto my-auto w-[calc(100%-32px)] max-w-[680px] p-5 md:my-12 md:p-10">
         <p className="tiny-caps text-muted">{t("Question {a} of {b}", { a: step + 1, b: 3 })}</p>
-        <h1 className="display mt-3 text-[44px] md:text-[72px]">{titles[step]}</h1>
+        <h1 className="display mt-3 text-[34px] md:text-[52px]">{titles[step]}</h1>
         <p className="mt-4 max-w-[46ch] text-[17px] text-ink-2 leading-relaxed">{subs[step]}</p>
         <div className="mt-8">
           {step === 0 && <PayoutForm onSaved={advance} saveLabel={t("Save and continue")} />}
@@ -205,7 +219,10 @@ export function Settings() {
   const tab = TABS.find((x) => x === params.get("tab")) ?? "Profile";
   return (
     <Page title={t("Settings")}>
-      <div role="tablist" className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-line border-b px-4 md:mx-0 md:px-0">
+      <div
+        role="tablist"
+        className="no-bar -mx-4 mb-5 flex overflow-x-auto border-ink/15 border-b px-4 [mask-image:linear-gradient(to_right,#000_calc(100%-36px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
+      >
         {TABS.map((name) => (
           <button
             key={name}
@@ -213,13 +230,13 @@ export function Settings() {
             type="button"
             aria-selected={tab === name}
             onClick={() => setParams({ tab: name }, { replace: true })}
-            className={`-mb-px min-h-10 whitespace-nowrap border-b-2 px-3 text-[14px] ${tab === name ? "border-ink font-medium" : "border-transparent text-muted hover:text-ink"}`}
+            className={`-mb-px min-h-12 whitespace-nowrap border-b-[3px] px-3 font-semibold text-[14px] transition-colors first:pl-0 md:px-4 md:first:pl-0 ${tab === name ? "border-hot" : "border-transparent text-muted hover:text-ink"}`}
           >
             {t(name)}
           </button>
         ))}
       </div>
-      <div className="grid max-w-[720px] gap-5">
+      <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-6">
         {tab === "Profile" && <ProfileTab />}
         {tab === "Payout account" && <PayoutTab />}
         {tab === "Payment methods" && <PaymentMethodsTab />}
@@ -261,7 +278,7 @@ function ProfileTab() {
           />
           <ChangeEmailCard />
           <div>
-            <p className="tiny-caps mb-2">{t("Language")}</p>
+            <p className="mb-2 font-semibold text-[14px]">{t("Language")}</p>
             <LangToggle onChange={(language: Lang) => void api.put("/users/me", { language })} />
           </div>
           {saved && <Notice>{t("Saved.")}</Notice>}
