@@ -253,7 +253,7 @@ function ProfileTab() {
             error={f.fields.name}
           />
           <ChangeEmailCard />
-          <LanguagePicker onChange={(language: Lang) => void api.put("/users/me", { language })} />
+          <LanguagePicker onChange={(language: Lang) => void api.putBeforeLeaving("/users/me", { language })} />
           {saved && <Notice>{t("Saved.")}</Notice>}
           {f.error && <Notice tone="hot">{f.error}</Notice>}
           <div>

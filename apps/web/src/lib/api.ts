@@ -41,12 +41,19 @@ function toError(status: number, p: Partial<ProblemDto> | null) {
   return new ApiError(status, p?.code ?? "INTERNAL", p?.detail ?? "Something went wrong", fields, p?.requestId);
 }
 
-async function send(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
+async function send(
+  method: string,
+  path: string,
+  body?: unknown,
+  headers: Record<string, string> = {},
+  keepalive = false,
+) {
   let res: Response;
   try {
     res = await fetch(BASE + path, {
       method,
       credentials: "include",
+      keepalive,
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
         ...(body !== undefined ? { "content-type": "application/json" } : {}),
@@ -65,18 +72,26 @@ async function send(method: string, path: string, body?: unknown, headers: Recor
   throw toError(res.status, problem);
 }
 
-async function call<T>(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
+async function call<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  headers?: Record<string, string>,
+  keepalive?: boolean,
+): Promise<T> {
   if (isDemo) {
     const { demoRequest } = await import("./demo");
     return demoRequest<T>(method, path, body);
   }
-  return (await send(method, path, body, headers)).json() as Promise<T>;
+  return (await send(method, path, body, headers, keepalive)).json() as Promise<T>;
 }
 
 export const api = {
   get: <T>(path: string) => call<T>("GET", path),
   post: <T>(path: string, body?: unknown, headers?: Record<string, string>) => call<T>("POST", path, body, headers),
   put: <T>(path: string, body?: unknown) => call<T>("PUT", path, body),
+  /** A small choice the person may leave straight after making: the browser finishes sending it even if the page goes. */
+  putBeforeLeaving: <T>(path: string, body?: unknown) => call<T>("PUT", path, body, undefined, true),
   /** A picture, as a URL only this page can use. Null in the demo, and for anyone without one. */
   async picture(path: string) {
     if (isDemo) return null;

@@ -277,8 +277,10 @@ test.describe
 
       await friendPage.goto("/settings");
       await friendPage.getByLabel("Language").click();
+      const saved = friendPage.waitForResponse((r) => r.url().endsWith("/users/me") && r.request().method() === "PUT");
       await friendPage.getByRole("option", { name: "Pidgin" }).click();
       await expect(friendPage.getByRole("link", { name: "Your ajo" }).first()).toBeVisible();
+      expect((await saved).ok()).toBe(true);
       await friendPage.reload();
       await expect(friendPage.getByRole("link", { name: "Your ajo" }).first()).toBeVisible();
       await friendPage.getByLabel("Language").click();
