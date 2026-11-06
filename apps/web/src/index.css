@@ -35,17 +35,16 @@
   body {
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 16px;
-    line-height: 1.55;
+    font-size: 15px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
   }
   h1,
   h2,
   h3 {
-    font-weight: 650;
-    font-stretch: 104%;
-    letter-spacing: -0.012em;
+    font-weight: 700;
+    font-stretch: 112%;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
   button:not(:disabled),
@@ -65,12 +64,70 @@
     color: #fff;
   }
 }
-/* Big type speaks once per screen. Wide and heavy enough to be Ajo's, calm enough to be trusted with money. */
 .display {
-  font-weight: 720;
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  line-height: 0.94;
+}
+/* Rules for the landing page only */
+.landing {
+  font-size: 15px;
+}
+/* a jump to a section stops below the top bar, not under it */
+.landing [id] {
+  scroll-margin-top: 80px;
+}
+/* The ring keeps its slow turn, but as one layer the graphics card spins: turning the letters inside the
+   drawing made the browser repaint the whole ring on every frame of a scroll. */
+.landing .turning,
+.framed .turning {
+  animation: none;
+}
+.landing svg:has(> g.turning),
+.framed svg:has(> g.turning) {
+  animation: turn 150s linear infinite;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+/* a stamp lands on its own layer, so its ink texture is drawn once, not on every frame of the landing */
+.landing .stamp-land,
+.framed .stamp-land {
+  will-change: transform, opacity;
+}
+.landing .display {
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  line-height: 0.94;
+}
+.landing h1,
+.landing h2,
+.landing h3 {
+  font-weight: 700;
   font-stretch: 112%;
-  letter-spacing: -0.03em;
-  line-height: 0.98;
+  letter-spacing: -0.015em;
+}
+/* Each part arrives as you reach it. Hidden only once the script is watching, so nothing is lost without it. */
+.watching .reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--d, 0ms);
+}
+.watching .reveal.in {
+  opacity: 1;
+  transform: none;
+}
+@keyframes line-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em);
+  }
+}
+.line-up {
+  animation: line-up 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
 }
 .type {
   font-family: var(--font-mono);
@@ -139,6 +196,7 @@
 }
 .stamp-land {
   animation: stamp-in 420ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+  animation-delay: var(--sd, 0ms);
 }
 
 /* A receipt torn from the book */
@@ -215,11 +273,25 @@
   display: none;
 }
 
+.low-data .watching .reveal {
+  opacity: 1;
+  transform: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .sheet,
   .turning,
-  .stamp-land {
+  .stamp-land,
+  .line-up {
+    animation: none;
+  }
+  .watching .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .landing svg:has(> g.turning),
+  .framed svg:has(> g.turning) {
     animation: none;
   }
   .name-seg {

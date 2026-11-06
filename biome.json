@@ -3,7 +3,7 @@
   "files": {
     "ignore": [
       "**/dist/**",
-      "**/dist-e2e/**",
+      "**/dist-*/**",
       "**/node_modules/**",
       "**/.pgdata*/**",
       "**/.wrangler/**",

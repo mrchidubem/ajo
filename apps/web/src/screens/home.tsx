@@ -97,7 +97,7 @@ export function Home() {
         if (!h.circles.length) {
           return (
             <div className="rise mx-auto max-w-[1240px]">
-              <h1 className="display max-w-[16ch] text-[38px] md:text-[68px]">
+              <h1 className="display max-w-[15ch] text-[44px] md:text-[96px]">
                 {t("{name}, start your first circle.", { name: firstName(me.name) })}
               </h1>
               <p className="mt-5 max-w-[46ch] text-[17px] text-ink-2">
@@ -114,7 +114,7 @@ export function Home() {
         }
         return (
           <div className="rise mx-auto max-w-[1240px]">
-            <h1 className="display max-w-[16ch] text-[38px] md:text-[68px]">
+            <h1 className="display max-w-[15ch] text-[44px] md:text-[96px]">
               <Headline owed={owed} first={firstName(me.name)} />
             </h1>
             {owed && (

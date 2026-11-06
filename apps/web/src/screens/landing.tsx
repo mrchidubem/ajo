@@ -1,12 +1,127 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router-dom";
 import { naira } from "../lib/format";
-import { LangToggle, useLang } from "../lib/lang";
+import { LangSelect, LangToggle, useLang } from "../lib/lang";
 import { NameRing, Stamp, stampLean } from "../ui";
 import { Brand } from "../ui/shell";
 
-const LIVE_AFTER_MS = 8000;
 const MEMBERS = ["Ada Obi", "Bola Ade", "Chi Eze", "Dayo Musa", "Efe Okon"];
+const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+
+/** True from the moment the element first comes into view. */
+function useSeen<T extends Element>(ref: RefObject<T | null>) {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || seen) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setSeen(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -12% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, seen]);
+  return seen;
+}
+
+/** A part of the page that rises in as you reach it. */
+function Reveal({ children, wait = 0, className = "" }: { children: ReactNode; wait?: number; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useSeen(ref);
+  return (
+    <div ref={ref} className={`reveal ${seen ? "in" : ""} ${className}`} style={delay(wait)}>
+      {children}
+    </div>
+  );
+}
+
+/** A number that counts its way to a new value instead of jumping. Jumps when motion is reduced. */
+function useTween(target: number, ms = 650) {
+  const [value, setValue] = useState(target);
+  const current = useRef(target);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      current.current = target;
+      setValue(target);
+      return;
+    }
+    const from = current.current;
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / ms);
+      const next = from + (target - from) * (1 - (1 - p) ** 3);
+      current.current = next;
+      setValue(next);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return value;
+}
+
+/** The pot, counting. Its own component, so each frame of the count redraws this number and nothing around it. */
+function CountTo({ value }: { value: number }) {
+  const shown = useTween(value);
+  return <>{naira(Math.round(shown / 10_000) * 10_000)}</>;
+}
+
+/** Once the hero has gone, the way in stays one tap away. */
+function TopBar({ shown }: { shown: boolean }) {
+  const { t } = useLang();
+  return (
+    <div
+      className={`fixed inset-x-0 top-0 z-40 border-ink border-b-2 bg-white transition-transform duration-300 ${shown ? "visible translate-y-0" : "invisible -translate-y-full"}`}
+    >
+      <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 md:px-10">
+        <Brand />
+        <nav
+          aria-label="Site"
+          className="hidden items-center gap-7 font-semibold text-[15px] [font-stretch:112%] lg:flex"
+        >
+          <a href="#how" className="hover:text-hot">
+            {t("How it works")}
+          </a>
+          <a href="#trust" className="hover:text-hot">
+            {t("Why trust it")}
+          </a>
+          <a href="/demo" className="hover:text-hot">
+            {t("Live demo")}
+          </a>
+        </nav>
+        <div className="flex items-center gap-5">
+          <Link to="/signin" className="hidden font-semibold text-[15px] hover:text-hot sm:block">
+            {t("Sign in")}
+          </Link>
+          <Link
+            to="/signup"
+            className="inline-flex min-h-11 items-center bg-hot px-5 font-semibold text-[15px] text-white transition-colors [font-stretch:112%] hover:bg-ink"
+          >
+            {t("Start a circle")}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /** The real app, running live inside a device on the website: the demo, at its own URL. */
 function LiveScreen({
@@ -19,16 +134,46 @@ function LiveScreen({
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   const [ready, setReady] = useState(false);
-  // a picture first, so a phone isn't running the whole app twice while the page loads. The real thing arrives
-  // at the first touch or scroll, or after a few seconds.
+  const [near, setNear] = useState(true);
+  // A picture first. The real app boots only when its frame is near the screen, the browser is idle and nobody
+  // is mid-scroll: booting a whole app at the moment someone starts scrolling is what made the page feel heavy.
+  // Off screen, the frame stops drawing.
   useEffect(() => {
-    const show = () => setReady(true);
-    const timer = window.setTimeout(show, LIVE_AFTER_MS);
-    const events = ["scroll", "pointerdown", "keydown"];
-    for (const e of events) window.addEventListener(e, show, { once: true, passive: true });
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setReady(true);
+      return;
+    }
+    let lastScroll = 0;
+    let timer = 0;
+    const onScroll = () => {
+      lastScroll = performance.now();
+    };
+    const whenIdle = (fn: () => void) =>
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(fn, { timeout: 3000 })
+        : window.setTimeout(fn, 800);
+    const tryBoot = () => {
+      if (performance.now() - lastScroll < 500) {
+        timer = window.setTimeout(() => whenIdle(tryBoot), 500);
+        return;
+      }
+      setReady(true);
+    };
+    const io = new IntersectionObserver(
+      ([e]) => {
+        const inView = !!e?.isIntersecting;
+        setNear(inView);
+        if (inView) whenIdle(tryBoot);
+      },
+      { rootMargin: "300px 0px" },
+    );
+    window.addEventListener("scroll", onScroll, { passive: true });
+    io.observe(el);
     return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
       window.clearTimeout(timer);
-      for (const e of events) window.removeEventListener(e, show);
     };
   }, []);
   useLayoutEffect(() => {
@@ -57,12 +202,15 @@ function LiveScreen({
           loading="lazy"
           tabIndex={-1}
           scrolling="no"
+          // the app inside a preview turns its ring the cheap way too (index.css, .framed); the app itself is untouched
+          onLoad={(e) => e.currentTarget.contentDocument?.documentElement.classList.add("framed")}
           style={{
             position: "relative",
             border: 0,
             transform: `scale(${scale})`,
             transformOrigin: "0 0",
             pointerEvents: "none",
+            visibility: near ? "visible" : "hidden",
           }}
         />
       )}
@@ -117,14 +265,28 @@ function Story() {
       className="relative h-[520svh] bg-white"
     >
       <div className="sticky top-0 flex h-svh items-center overflow-hidden">
-        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-4 px-4 md:grid-cols-[1fr_0.9fr] md:gap-16 md:px-10">
+        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-4 px-4 md:grid-cols-[1.15fr_0.85fr] md:gap-16 md:px-10">
           <div className="order-2 md:order-1">
             <p className="tiny-caps text-muted">{t("One cycle, start to finish")}</p>
-            <h2
-              key={step}
-              className="display rise mt-3 min-h-[2.9em] text-[38px] md:mt-4 md:min-h-[1.9em] md:text-[clamp(52px,6vw,92px)]"
-            >
-              {beats[step]}
+            {/* every line sits in the same place: the outgoing one fades up and away as the next one glides in.
+                The heading is as tall as the longest line, so nothing below it ever jumps. */}
+            <h2 className="display mt-3 grid text-[38px] md:mt-4 md:text-[clamp(40px,5.2vw,80px)]">
+              <span className="sr-only">{beats[step]}</span>
+              {beats.map((beat, i) => (
+                <span
+                  key={beat}
+                  aria-hidden
+                  className={`block transition-[opacity,transform] ease-[cubic-bezier(0.2,0.7,0.2,1)] [grid-area:1/1] motion-reduce:transition-none ${
+                    i === step
+                      ? "translate-y-0 opacity-100 delay-200 duration-700"
+                      : i < step
+                        ? "-translate-y-5 opacity-0 delay-0 duration-300"
+                        : "translate-y-5 opacity-0 delay-0 duration-300"
+                  }`}
+                >
+                  {beat}
+                </span>
+              ))}
             </h2>
             <ol className="mt-4 hidden border-ink border-t-2 md:block">
               {MEMBERS.map((name, i) => (
@@ -132,7 +294,9 @@ function Story() {
                   key={name}
                   className="flex min-h-[46px] items-center justify-between border-line border-b text-[16px]"
                 >
-                  <span className={`font-semibold ${i < paid ? "" : "text-muted"}`}>{name}</span>
+                  <span className={`font-semibold transition-colors duration-500 ${i < paid ? "" : "text-muted"}`}>
+                    {name}
+                  </span>
                   {i < paid ? (
                     <Stamp key={`${i}-paid`} r={stampLean(i)} land>
                       PAID
@@ -144,10 +308,12 @@ function Story() {
               ))}
             </ol>
           </div>
-          <div className="order-1 mx-auto w-full max-w-[min(100%,46svh)] md:order-2 md:max-w-[min(100%,78svh)]">
+          <div className="order-1 mx-auto w-full max-w-[min(100%,46svh)] [container-type:inline-size] md:order-2 md:max-w-[min(100%,78svh)]">
             <NameRing names={MEMBERS} unpaid={unpaid} label={`${paid} of 5 have paid.`}>
               <p className="tiny-caps text-muted">{step >= 6 ? t("Sent to Chi Eze") : t("In the pot")}</p>
-              <p className="display my-2 text-[34px] sm:text-[52px] md:text-[64px]">{naira(paid * 1_000_000)}</p>
+              <p className="display my-2 text-[length:min(12cqi,64px)] tabular-nums">
+                <CountTo value={paid * 1_000_000} />
+              </p>
               {step >= 6 ? (
                 <div className="mt-1">
                   <Stamp key="sent" size="m" r={-9} land>
@@ -167,11 +333,15 @@ function Story() {
 
 function OldWay() {
   const { t } = useLang();
+  const card = useRef<HTMLOListElement>(null);
+  const seen = useSeen(card);
   return (
-    <section className="border-ink border-t-2 bg-sunk">
+    <section id="notebook" className="border-ink border-t-2 bg-sunk">
       <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
-        <h2 className="display max-w-[14ch] text-[40px] md:text-[80px]">{t("You know this notebook.")}</h2>
-        <div className="mt-10 grid items-start gap-10 md:mt-16 md:grid-cols-2 md:gap-14">
+        <Reveal>
+          <h2 className="display max-w-[14ch] text-[40px] md:text-[80px]">{t("You know this notebook.")}</h2>
+        </Reveal>
+        <Reveal wait={120} className="mt-10 grid items-start gap-10 md:mt-16 md:grid-cols-2 md:gap-14">
           <figure>
             <div
               className="notebook hand rotate-[-1.4deg] shadow-[0_24px_40px_-26px_rgb(0_0_0/0.5)]"
@@ -203,11 +373,16 @@ function OldWay() {
                 <Brand />
                 <span className="type text-[14px]">CYCLE 2 OF 5</span>
               </div>
-              <ol className="mt-4 border-ink border-t-2">
+              <ol ref={card} className="mt-4 border-ink border-t-2">
                 {MEMBERS.map((name, i) => (
                   <li key={name} className="flex min-h-[50px] items-center justify-between gap-3 border-line border-b">
                     <span className="font-semibold text-[16px]">{name}</span>
-                    <Stamp r={stampLean(i)}>PAID</Stamp>
+                    {/* pressed one after another once the card is in sight */}
+                    <span className={seen ? "" : "invisible"} style={{ "--sd": `${300 + i * 160}ms` } as CSSProperties}>
+                      <Stamp r={stampLean(i)} land={seen}>
+                        PAID
+                      </Stamp>
+                    </span>
                   </li>
                 ))}
               </ol>
@@ -220,7 +395,7 @@ function OldWay() {
               <b className="font-bold">{t("With Ajo.")}</b> {t("Same people. Nothing to argue about.")}
             </figcaption>
           </figure>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -228,6 +403,21 @@ function OldWay() {
 
 export function Landing() {
   const { t } = useLang();
+  // parts below the fold wait to rise in only once this script is running: without it, everything simply shows
+  const [watching, setWatching] = useState(false);
+  useEffect(() => setWatching(true), []);
+  // the top bar comes down once the hero's own buttons have scrolled away
+  const heroText = useRef<HTMLDivElement>(null);
+  const [pastHero, setPastHero] = useState(false);
+  useEffect(() => {
+    const el = heroText.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setPastHero(!!e && !e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const receipt = useRef<HTMLDivElement>(null);
+  const receiptSeen = useSeen(receipt);
   const features = [
     [t("Autopay"), t("Set it once and never be the late one.")],
     [t("Reminders"), t("3 days and 1 day before. Nobody plays debt collector.")],
@@ -284,7 +474,7 @@ export function Landing() {
     ],
   ];
   return (
-    <div className="overflow-x-clip bg-white">
+    <div className={`landing overflow-x-clip bg-white ${watching ? "watching" : ""}`}>
       <section className="relative overflow-clip bg-ink text-white">
         <header className="relative z-20 mx-auto flex h-20 max-w-[1320px] items-center justify-between gap-3 px-4 md:px-10">
           <Brand light />
@@ -311,17 +501,17 @@ export function Landing() {
             </Link>
           </div>
         </header>
-        <div className="relative z-10 mx-auto max-w-[1320px] px-4 pt-3 md:px-10 md:pt-5">
-          <h1 className="display text-[56px] md:text-[clamp(72px,8.6vw,136px)]">
+        <div ref={heroText} className="relative z-10 mx-auto max-w-[1320px] px-4 pt-3 md:px-10 md:pt-5">
+          <h1 className="display line-up text-[56px] md:text-[clamp(72px,8.6vw,136px)]">
             {t("Ajo, without the ")}
             <span className="text-[#ff5a2e]">wahala.</span>
           </h1>
-          <p className="mt-5 max-w-[36ch] text-[18px] leading-snug md:mt-6 md:text-[23px]">
+          <p className="line-up mt-5 max-w-[36ch] text-[18px] leading-snug md:mt-6 md:text-[23px]" style={delay(140)}>
             {t(
               "Fixed contributions. Reminders nobody has to send. A book every member can check. A pot that pays out exactly once.",
             )}
           </p>
-          <div className="mt-6 flex flex-wrap gap-3 md:mt-7">
+          <div className="line-up mt-6 flex flex-wrap gap-3 md:mt-7" style={delay(260)}>
             <Link
               to="/signup"
               className="inline-flex min-h-14 items-center bg-[#c9320f] px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink"
@@ -335,7 +525,7 @@ export function Landing() {
               {t("Try the live demo")}
             </a>
           </div>
-          <p className="type mt-4 text-[14px] text-white/80">
+          <p className="type line-up mt-4 text-[14px] text-white/80" style={delay(340)}>
             {t("No account needed for the demo. Test mode: no real money moves.")}
           </p>
         </div>
@@ -357,26 +547,33 @@ export function Landing() {
           className="relative z-10 mx-auto -mt-[42%] w-[66%] max-w-[300px] pb-10 sm:-mt-64 lg:absolute lg:top-[86px] lg:right-[max(40px,calc((100vw-1320px)/2+40px))] lg:mt-0 lg:w-[23vw] lg:max-w-[340px] lg:pb-0"
           style={{ perspective: 1400 }}
         >
-          <div style={{ transform: "rotateY(-11deg) rotateX(3deg) rotateZ(2deg)", transformStyle: "preserve-3d" }}>
-            <Phone src="/demo/circles/office" />
+          <div className="line-up" style={delay(420)}>
+            <div style={{ transform: "rotateY(-11deg) rotateX(3deg) rotateZ(2deg)", transformStyle: "preserve-3d" }}>
+              <Phone src="/demo/circles/office" />
+            </div>
           </div>
         </div>
       </section>
+      <TopBar shown={pastHero} />
 
       <Story />
       <OldWay />
 
       <section className="border-ink border-b-2 bg-white">
         <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
-          <h2 className="display max-w-[14ch] text-[40px] md:text-[80px]">
-            {t("What happens if someone stops paying?")}
-          </h2>
+          <Reveal>
+            <h2 className="display max-w-[14ch] text-[40px] md:text-[80px]">
+              {t("What happens if someone stops paying?")}
+            </h2>
+          </Reveal>
           <ol className="mt-10 grid border-ink border-t-2 md:mt-14 md:grid-cols-2 lg:grid-cols-4">
             {stops.map(([h, d], i) => (
               <li key={h} className="border-line border-b py-5 md:pr-8">
-                <span className="type text-[14px] text-hot">{i + 1}.</span>
-                <h3 className="mt-1 text-[24px]">{h}</h3>
-                <p className="mt-2 text-[15.5px] text-ink-2 leading-relaxed">{d}</p>
+                <Reveal wait={i * 110}>
+                  <span className="type text-[14px] text-hot">{i + 1}.</span>
+                  <h3 className="mt-1 text-[24px]">{h}</h3>
+                  <p className="mt-2 text-[15.5px] text-ink-2 leading-relaxed">{d}</p>
+                </Reveal>
               </li>
             ))}
           </ol>
@@ -398,29 +595,53 @@ export function Landing() {
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-ink/10" />
         <div className="absolute inset-x-0 bottom-0">
           <div className="mx-auto max-w-[1320px] px-4 pb-10 md:px-10 md:pb-16">
-            <h2 className="display max-w-[15ch] text-[42px] md:text-[clamp(64px,8.4vw,128px)]">
-              {t("Ajo always ran on trust. Now the trust has a receipt.")}
-            </h2>
+            <Reveal>
+              <h2 className="display max-w-[15ch] text-[42px] md:text-[clamp(64px,8.4vw,128px)]">
+                {t("Ajo always ran on trust. Now the trust has a receipt.")}
+              </h2>
+            </Reveal>
           </div>
         </div>
       </section>
 
       <section className="border-ink border-b-2">
         <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
-          <h2 className="display max-w-[16ch] text-[40px] md:text-[80px]">
-            {t("A real product. Not a spreadsheet with a logo.")}
-          </h2>
-          <div className="mt-10 md:mt-14">
+          <Reveal>
+            <h2 className="display max-w-[16ch] text-[40px] md:text-[80px]">
+              {t("A real product. Not a spreadsheet with a logo.")}
+            </h2>
+          </Reveal>
+          <Reveal wait={120} className="mt-10 md:mt-14">
             <div className="border-2 border-ink bg-white shadow-[0_40px_70px_-44px_rgb(0_0_0/0.6)]">
-              <div className="type flex h-9 items-center gap-2 border-ink border-b-2 px-3 text-[13px]">Ajo</div>
+              {/* a plain browser bar: the address is the one you are on, so the frame tells the truth */}
+              <div className="grid h-10 grid-cols-[48px_minmax(0,1fr)_48px] items-center border-ink border-b-2 bg-sunk px-3">
+                <span aria-hidden className="flex gap-1.5">
+                  <span className="size-2.5 rounded-full border border-ink/35" />
+                  <span className="size-2.5 rounded-full border border-ink/35" />
+                  <span className="size-2.5 rounded-full border border-ink/35" />
+                </span>
+                <span className="type mx-auto flex min-w-0 max-w-full items-center gap-1.5 border border-line bg-white px-3 py-0.5 text-[12.5px] text-muted">
+                  <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0">
+                    <path
+                      d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5M2.5 5.5h7v5h-7z"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                    />
+                  </svg>
+                  <span className="truncate">{`${window.location.host}/demo`}</span>
+                </span>
+              </div>
               <LiveScreen src="/demo" w={1440} h={860} title="Ajo on a computer" poster="/img/device-desktop.webp" />
             </div>
-          </div>
+          </Reveal>
           <ul className="mt-10 grid border-ink border-t-2 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map(([h, d]) => (
+            {features.map(([h, d], i) => (
               <li key={h} className="border-line border-b py-5 sm:pr-8">
-                <h3 className="text-[21px]">{h}</h3>
-                <p className="mt-1 text-[15.5px] text-ink-2 leading-relaxed">{d}</p>
+                <Reveal wait={(i % 3) * 90}>
+                  <h3 className="text-[21px]">{h}</h3>
+                  <p className="mt-1 text-[15.5px] text-ink-2 leading-relaxed">{d}</p>
+                </Reveal>
               </li>
             ))}
           </ul>
@@ -430,26 +651,34 @@ export function Landing() {
       <section id="trust" className="bg-sunk">
         <div className="mx-auto grid max-w-[1320px] items-center gap-10 px-4 py-14 md:grid-cols-[1fr_1fr] md:gap-20 md:px-10 md:py-24">
           <div>
-            <h2 className="display text-[40px] md:text-[80px]">{t("Why anybody should trust it.")}</h2>
+            <Reveal>
+              <h2 className="display text-[40px] md:text-[80px]">{t("Why anybody should trust it.")}</h2>
+            </Reveal>
             <dl className="mt-8 border-ink border-t-2">
-              {trust.map(([h, d]) => (
-                <div key={h} className="border-ink/15 border-b py-4">
+              {trust.map(([h, d], i) => (
+                <Reveal key={h} wait={i * 100} className="border-ink/15 border-b py-4">
                   <dt className="font-bold text-[19px] [font-stretch:112%]">{h}</dt>
                   <dd className="mt-1 text-[15.5px] text-ink-2 leading-relaxed">{d}</dd>
-                </div>
+                </Reveal>
               ))}
             </dl>
           </div>
-          <div className="torn mx-auto w-full max-w-[420px] rotate-[1.4deg] bg-white p-6 shadow-[0_30px_50px_-30px_rgb(0_0_0/0.45)]">
+          <div
+            ref={receipt}
+            className="torn mx-auto w-full max-w-[420px] rotate-[1.4deg] bg-white p-6 shadow-[0_30px_50px_-30px_rgb(0_0_0/0.45)]"
+          >
             <div className="flex items-center justify-between">
               <Brand />
               <span className="type text-[13px]">Nº 8F2C41</span>
             </div>
             <div className="relative mt-5 border-ink border-y-2 py-5">
               <p className="type text-[13px] text-muted">Office circle, cycle 3</p>
-              <p className="display mt-2 text-[56px]">₦10,000</p>
-              <div className="absolute right-0 bottom-3">
-                <Stamp size="m" r={-12}>
+              <p className="display mt-2 text-[length:clamp(28px,9.6vw,56px)]">₦10,000</p>
+              <div
+                className={`absolute right-0 bottom-3 ${receiptSeen ? "" : "invisible"}`}
+                style={{ "--sd": "450ms" } as CSSProperties}
+              >
+                <Stamp size="m" r={-12} land={receiptSeen}>
                   PAID
                 </Stamp>
               </div>
@@ -472,19 +701,67 @@ export function Landing() {
 
       <section className="bg-hot text-white">
         <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
-          <h2 className="display text-[44px] md:text-[clamp(72px,10vw,150px)]">
-            {t("Your circle deserves better than a WhatsApp group.")}
-          </h2>
-          <Link
-            to="/signup"
-            className="mt-8 inline-flex min-h-14 items-center bg-white px-7 font-semibold text-[17px] text-ink transition-colors [font-stretch:112%] hover:bg-ink hover:text-white"
-          >
-            {t("Start a circle")}
-          </Link>
+          <Reveal>
+            <h2 className="display text-[44px] md:text-[clamp(72px,10vw,150px)]">
+              {t("Your circle deserves better than a WhatsApp group.")}
+            </h2>
+          </Reveal>
+          <Reveal wait={150}>
+            <Link
+              to="/signup"
+              className="mt-8 inline-flex min-h-14 items-center bg-white px-7 font-semibold text-[17px] text-ink transition-colors [font-stretch:112%] hover:bg-ink hover:text-white"
+            >
+              {t("Start a circle")}
+            </Link>
+          </Reveal>
         </div>
       </section>
-      <footer className="bg-white">
-        <div className="type mx-auto grid max-w-[1320px] gap-2 px-4 py-6 text-[13.5px] text-muted md:px-10">
+      <footer className="bg-ink text-white">
+        <div className="mx-auto grid max-w-[1320px] gap-10 px-4 pt-14 pb-10 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-10 md:pt-20">
+          <div>
+            <Brand light />
+            <p className="mt-4 max-w-[34ch] text-[15px] text-white/70 leading-relaxed">
+              {t("Group savings with a book every member can check.")}
+            </p>
+            <div className="mt-5">
+              <LangSelect light />
+            </div>
+          </div>
+          {(
+            [
+              [
+                t("Product"),
+                [
+                  [t("How it works"), "#how"],
+                  [t("Why trust it"), "#trust"],
+                  [t("Live demo"), "/demo"],
+                ],
+              ],
+              [
+                t("Your account"),
+                [
+                  [t("Start a circle"), "/signup"],
+                  [t("Sign in"), "/signin"],
+                ],
+              ],
+              [t("Support"), [[t("Help"), "/help"]]],
+            ] as [string, [string, string][]][]
+          ).map(([title, links]) => (
+            <nav key={title} aria-label={title}>
+              <p className="tiny-caps text-white/50">{title}</p>
+              <ul className="mt-4 grid gap-3 text-[15px]">
+                {links.map(([label, href]) => (
+                  <li key={href}>
+                    <a href={href} className="text-white/85 transition-colors hover:text-white">
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+        <div className="mx-auto grid max-w-[1320px] gap-2 border-white/15 border-t px-4 py-6 text-[13px] text-white/55 md:px-10">
           <span>
             {t(
               "Ajo runs in Paystack test mode and never holds real money. A live launch would need a licensed payments partner.",

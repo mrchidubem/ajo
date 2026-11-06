@@ -1358,7 +1358,7 @@ export function SharedRecord() {
         {q.data && (
           <>
             <p className="tiny-caps mt-8 text-muted">{t("Payment record, as Ajo's books show it")}</p>
-            <h1 className="display mt-2 text-[38px] md:text-[56px]">{q.data.name}</h1>
+            <h1 className="display mt-2 text-[44px] md:text-[72px]">{q.data.name}</h1>
             <div className="mt-6">
               <RecordFigures r={q.data} />
             </div>
@@ -1744,7 +1744,7 @@ export function Status() {
     <main className="min-h-svh bg-white px-4 py-8 md:px-10">
       <div className="rise mx-auto max-w-[760px]">
         <Brand />
-        <h1 className="display mt-8 text-[38px] md:text-[56px]">
+        <h1 className="display mt-8 text-[44px] md:text-[72px]">
           {q.error ? "We can't reach Ajo." : q.data?.status === "degraded" ? "Something is slow." : "Ajo is working."}
         </h1>
         {q.error && <p className="mt-3 text-[16px] text-ink-2">Your money is safe. Try again in a few minutes.</p>}
