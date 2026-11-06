@@ -1702,15 +1702,18 @@ export function PotDay({ d }: { d: CircleDetailDto }) {
       className="cover overflow-y-auto"
       panelClass="flex min-h-svh flex-col items-center justify-center px-5 py-8 text-white"
     >
-      <SealedRing seed={d.circle.id}>
-        <NameRing names={names} light label={t("Every name is solid. Your pot has been sent.")}>
-          <p className="tiny-caps text-white/70">{t("Your pot")}</p>
-          <p className="display my-2 text-[length:min(10.5cqi,56px)] text-white">{amount}</p>
-          <Stamp size="m" r={-9} land>
-            {t("SENT")}
-          </Stamp>
-        </NameRing>
-      </SealedRing>
+      {/* never taller than half the screen, so the words and buttons below it stay in view */}
+      <div className="w-full max-w-[52svh]">
+        <SealedRing seed={d.circle.id}>
+          <NameRing names={names} light label={t("Every name is solid. Your pot has been sent.")}>
+            <p className="tiny-caps text-white/70">{t("Your pot")}</p>
+            <p className="display my-2 text-[length:min(10.5cqi,56px)] text-white">{amount}</p>
+            <Stamp size="m" r={-9} land>
+              {t("SENT")}
+            </Stamp>
+          </NameRing>
+        </SealedRing>
+      </div>
       <h2 className="display mt-6 text-center text-[38px] text-white md:text-[64px]">
         {t("Your turn came. It's on its way.")}
       </h2>
