@@ -75,11 +75,6 @@
 .landing {
   font-size: 15px;
 }
-/* what's far down the page isn't drawn, and its fonts aren't fetched, until someone is nearly there */
-.landing > section:nth-of-type(n + 3) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 800px;
-}
 /* a jump to a section stops below the top bar, not under it */
 .landing [id] {
   scroll-margin-top: 80px;
@@ -535,6 +530,10 @@ svg:has(> g.turning) {
 }
 .hand s {
   text-decoration-thickness: 2px;
+}
+/* the handwriting font is only fetched once the notebook is close */
+.far .hand {
+  font-family: inherit;
 }
 
 @keyframes rise {

@@ -145,15 +145,19 @@ if (import.meta.env.PROD && !isDemo && !inPreview && "serviceWorker" in navigato
 
 // public/theme.js has already painted the top of the website. Don't replace it until the real one is ready to go up.
 let ReadyLanding: ComponentType | null = null;
-const firstHero = (window as Window & { __firstHero?: number }).__firstHero;
-const ready = firstHero
+const started = window as Window & { __firstHero?: number; __firstHeroWanted?: boolean; __appStarted?: boolean };
+const ready = started.__firstHeroWanted
   ? landing().then((m) => {
       ReadyLanding = m.Landing;
-      document.documentElement.style.setProperty("--elapsed", `${performance.now() - firstHero}ms`);
     })
   : languageReady();
 
-void ready.finally(() =>
+void ready.finally(() => {
+  // from here on the page is the app's. If the first paint happened, carry its opening movement on from where it is
+  started.__appStarted = true;
+  if (started.__firstHero) {
+    document.documentElement.style.setProperty("--elapsed", `${performance.now() - started.__firstHero}ms`);
+  }
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <BrowserRouter basename={isDemo ? "/demo" : undefined}>
@@ -199,5 +203,5 @@ void ready.finally(() =>
         </SessionProvider>
       </BrowserRouter>
     </StrictMode>,
-  ),
-);
+  );
+});

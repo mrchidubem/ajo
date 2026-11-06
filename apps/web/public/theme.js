@@ -41,7 +41,23 @@
   const root = document.getElementById("root");
   // it is written in English, and it has the big picture
   if (hero && root && !lowData && (!language || language === "en")) {
-    root.replaceChildren(hero.content.cloneNode(true));
-    window.__firstHero = performance.now();
+    // tell the app there's a first paint on its way, so it doesn't draw its own loading screen over it
+    window.__firstHeroWanted = true;
+    const paint = () => {
+      if (window.__appStarted) return;
+      root.replaceChildren(hero.content.cloneNode(true));
+      window.__firstHero = performance.now();
+    };
+    // the picture needn't wait for anything
+    const picture = document.createElement("link");
+    picture.rel = "preload";
+    picture.as = "image";
+    picture.setAttribute("fetchpriority", "high");
+    picture.setAttribute("imagesrcset", hero.content.querySelector("img").getAttribute("srcset"));
+    picture.setAttribute("imagesizes", hero.content.querySelector("img").getAttribute("sizes"));
+    document.head.appendChild(picture);
+    // drawn in the wrong font, the headline wraps differently and pushes the page about when the right one arrives
+    const font = document.fonts?.load('800 56px "Archivo Variable"', "Ajo") ?? Promise.resolve();
+    Promise.race([font, new Promise((done) => setTimeout(done, 1000))]).then(paint, paint);
   }
 })();

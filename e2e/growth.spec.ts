@@ -246,6 +246,23 @@ test.describe("the first paint", () => {
 });
 
 test.describe("a link pasted into WhatsApp", () => {
+  test("the server writes the circle's own card into the invite page", async ({ browser, request }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto("/signup");
+    await join(page, "Card Owner", address("card"));
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Card, start your first circle.");
+    await page.goto("/circles/new");
+    await page.getByLabel("Circle name").fill("Card circle");
+    await page.getByRole("button", { name: "Create circle" }).click();
+    await expect(page.getByLabel("Invite link")).toHaveValue(/\/invites\//);
+    const invite = new URL(await page.getByLabel("Invite link").inputValue());
+    const html = await (await request.get(`http://localhost:8787${invite.pathname}`)).text();
+    expect(html).toContain('property="og:title" content="Card Owner wants you in Card circle"');
+    expect(html).toContain("/img/invite-card.png");
+    await context.close();
+  });
+
   test("the card's picture is there, the right size to show, and the website has its own", async ({ request }) => {
     for (const file of ["invite-card.png", "share-card.png"]) {
       const bytes = readFileSync(`apps/web/public/img/${file}`);

@@ -560,8 +560,17 @@ function OldWay() {
   const { t } = useLang();
   const card = useRef<HTMLOListElement>(null);
   const seen = useSeen(card);
+  const section = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = section.current;
+    if (!el || typeof IntersectionObserver === "undefined") return setNear(true);
+    const io = new IntersectionObserver(([e]) => e?.isIntersecting && setNear(true), { rootMargin: "1200px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
-    <section id="notebook" className="border-ink border-t-2 bg-sunk">
+    <section ref={section} id="notebook" className={`border-ink border-t-2 bg-sunk ${near ? "" : "far"}`}>
       <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
         <Reveal>
           <h2 className="display max-w-[14ch] text-[40px] md:text-[80px]">{t("You know this notebook.")}</h2>
@@ -631,6 +640,21 @@ export function Landing() {
   // parts below the fold wait to rise in only once this script is running: without it, everything simply shows
   const [watching, setWatching] = useState(false);
   useEffect(() => setWatching(true), []);
+  // Everything below the first screen goes up a beat after it, so a slow phone can answer a tap straight away.
+  const [rest, setRest] = useState(false);
+  useEffect(() => {
+    const go = () => setRest(true);
+    if (typeof window.requestIdleCallback !== "function") {
+      const timer = window.setTimeout(go, 60);
+      return () => window.clearTimeout(timer);
+    }
+    const id = window.requestIdleCallback(go, { timeout: 400 });
+    return () => window.cancelIdleCallback(id);
+  }, []);
+  // a link straight to a part of the page: that part has only just gone up
+  useEffect(() => {
+    if (rest && window.location.hash) document.querySelector(window.location.hash)?.scrollIntoView();
+  }, [rest]);
   // the top bar comes down once the hero's own buttons have scrolled away
   const heroText = useRef<HTMLDivElement>(null);
   const [pastHero, setPastHero] = useState(false);
@@ -784,233 +808,243 @@ export function Landing() {
           </div>
         </div>
       </section>
-      <TopBar shown={pastHero} />
+      {rest && (
+        <>
+          <TopBar shown={pastHero} />
 
-      <Story />
-      <OldWay />
-      <Why />
+          <Story />
+          <OldWay />
+          <Why />
 
-      <section className="border-ink border-b-2 bg-white">
-        <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
-          <Reveal>
-            <h2 className="display max-w-[14ch] text-[40px] md:text-[80px]">
-              {t("What happens if someone stops paying?")}
-            </h2>
-          </Reveal>
-          <ol className="mt-10 grid border-ink border-t-2 md:mt-14 md:grid-cols-2 lg:grid-cols-4">
-            {stops.map(([h, d], i) => (
-              <li key={h} className="border-line border-b py-5 md:pr-8">
-                <Reveal wait={i * 110}>
-                  <span className="type text-[14px] text-hot">{i + 1}.</span>
-                  <h3 className="mt-1 text-[24px]">{h}</h3>
-                  <p className="mt-2 text-[15.5px] text-ink-2 leading-relaxed">{d}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="relative overflow-clip bg-ink text-white">
-        <img
-          data-heavy
-          src="/img/market-street.webp"
-          srcSet="/img/market-street-640.webp 640w, /img/market-street-860.webp 860w, /img/market-street.webp 1400w"
-          sizes="(max-width: 640px) 460px, 100vw"
-          alt=""
-          width={2400}
-          height={1100}
-          loading="lazy"
-          className="block h-[70svh] min-h-[420px] w-full object-cover"
-        />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-ink/10" />
-        <div className="absolute inset-x-0 bottom-0">
-          <div className="mx-auto max-w-[1320px] px-4 pb-10 md:px-10 md:pb-16">
-            <Reveal>
-              <h2 className="display max-w-[15ch] text-[42px] md:text-[clamp(64px,8.4vw,128px)]">
-                {t("Ajo always ran on trust. Now the trust has a receipt.")}
-              </h2>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-ink border-b-2">
-        <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
-          <Reveal>
-            <h2 className="display max-w-[16ch] text-[40px] md:text-[80px]">
-              {t("A real product. Not a spreadsheet with a logo.")}
-            </h2>
-          </Reveal>
-          <Reveal wait={120} className="mt-10 md:mt-14">
-            <div className="border-2 border-ink bg-white shadow-[0_40px_70px_-44px_rgb(0_0_0/0.6)]">
-              {/* a plain browser bar: the address is the one you are on, so the frame tells the truth */}
-              <div className="grid h-10 grid-cols-[48px_minmax(0,1fr)_48px] items-center border-ink border-b-2 bg-sunk px-3">
-                <span aria-hidden className="flex gap-1.5">
-                  <span className="size-2.5 rounded-full border border-ink/35" />
-                  <span className="size-2.5 rounded-full border border-ink/35" />
-                  <span className="size-2.5 rounded-full border border-ink/35" />
-                </span>
-                <span className="type mx-auto flex min-w-0 max-w-full items-center gap-1.5 border border-line bg-white px-3 py-0.5 text-[12.5px] text-muted">
-                  <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0">
-                    <path
-                      d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5M2.5 5.5h7v5h-7z"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.2"
-                    />
-                  </svg>
-                  <span className="truncate">{`${window.location.host}/demo`}</span>
-                </span>
-              </div>
-              <LiveScreen src="/demo" w={1440} h={860} title="Ajo on a computer" poster="/img/device-desktop.webp" />
+          <section className="border-ink border-b-2 bg-white">
+            <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
+              <Reveal>
+                <h2 className="display max-w-[14ch] text-[40px] md:text-[80px]">
+                  {t("What happens if someone stops paying?")}
+                </h2>
+              </Reveal>
+              <ol className="mt-10 grid border-ink border-t-2 md:mt-14 md:grid-cols-2 lg:grid-cols-4">
+                {stops.map(([h, d], i) => (
+                  <li key={h} className="border-line border-b py-5 md:pr-8">
+                    <Reveal wait={i * 110}>
+                      <span className="type text-[14px] text-hot">{i + 1}.</span>
+                      <h3 className="mt-1 text-[24px]">{h}</h3>
+                      <p className="mt-2 text-[15.5px] text-ink-2 leading-relaxed">{d}</p>
+                    </Reveal>
+                  </li>
+                ))}
+              </ol>
             </div>
-          </Reveal>
-          <ul className="mt-10 grid border-ink border-t-2 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map(([h, d], i) => (
-              <li key={h} className="border-line border-b py-5 sm:pr-8">
-                <Reveal wait={(i % 3) * 90}>
-                  <h3 className="text-[21px]">{h}</h3>
-                  <p className="mt-1 text-[15.5px] text-ink-2 leading-relaxed">{d}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+          </section>
 
-      <section id="trust" className="bg-sunk">
-        <div className="mx-auto grid max-w-[1320px] items-center gap-10 px-4 py-14 md:grid-cols-[1fr_1fr] md:gap-20 md:px-10 md:py-24">
-          <div>
-            <Reveal>
-              <h2 className="display text-[40px] md:text-[80px]">{t("Why anybody should trust it.")}</h2>
-            </Reveal>
-            <dl className="mt-8 border-ink border-t-2">
-              {trust.map(([h, d], i) => (
-                <Reveal key={h} wait={i * 100} className="border-ink/15 border-b py-4">
-                  <dt className="font-bold text-[19px] [font-stretch:112%]">{h}</dt>
-                  <dd className="mt-1 text-[15.5px] text-ink-2 leading-relaxed">{d}</dd>
+          <section className="relative overflow-clip bg-ink text-white">
+            <img
+              data-heavy
+              src="/img/market-street.webp"
+              srcSet="/img/market-street-640.webp 640w, /img/market-street-860.webp 860w, /img/market-street.webp 1400w"
+              sizes="(max-width: 640px) 460px, 100vw"
+              alt=""
+              width={2400}
+              height={1100}
+              loading="lazy"
+              className="block h-[70svh] min-h-[420px] w-full object-cover"
+            />
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-ink/10" />
+            <div className="absolute inset-x-0 bottom-0">
+              <div className="mx-auto max-w-[1320px] px-4 pb-10 md:px-10 md:pb-16">
+                <Reveal>
+                  <h2 className="display max-w-[15ch] text-[42px] md:text-[clamp(64px,8.4vw,128px)]">
+                    {t("Ajo always ran on trust. Now the trust has a receipt.")}
+                  </h2>
                 </Reveal>
-              ))}
-            </dl>
-          </div>
-          <div
-            ref={receipt}
-            className="torn mx-auto w-full max-w-[420px] rotate-[1.4deg] bg-white p-6 shadow-[0_30px_50px_-30px_rgb(0_0_0/0.45)]"
-          >
-            <div className="flex items-center justify-between">
-              <Brand />
-              <span className="type text-[13px]">Nº 8F2C41</span>
-            </div>
-            <div className="relative mt-5 border-ink border-y-2 py-5">
-              <p className="type text-[13px] text-muted">Office circle, cycle 3</p>
-              <p className="display mt-2 text-[length:clamp(28px,9.6vw,56px)]">₦10,000</p>
-              <div
-                className={`absolute right-0 bottom-3 ${receiptSeen ? "" : "invisible"}`}
-                style={{ "--sd": "450ms" } as CSSProperties}
-              >
-                <Stamp size="m" r={-12} land={receiptSeen}>
-                  PAID
-                </Stamp>
               </div>
             </div>
-            <dl className="type mt-3 text-[14px]">
-              {[
-                ["From", "Dayo Musa"],
-                ["Date", "21 Mar, 07:55"],
-                ["Pool now", "₦40,000"],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2">
-                  <dt className="text-muted">{k}</dt>
-                  <dd>{v}</dd>
+          </section>
+
+          <section className="border-ink border-b-2">
+            <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
+              <Reveal>
+                <h2 className="display max-w-[16ch] text-[40px] md:text-[80px]">
+                  {t("A real product. Not a spreadsheet with a logo.")}
+                </h2>
+              </Reveal>
+              <Reveal wait={120} className="mt-10 md:mt-14">
+                <div className="border-2 border-ink bg-white shadow-[0_40px_70px_-44px_rgb(0_0_0/0.6)]">
+                  {/* a plain browser bar: the address is the one you are on, so the frame tells the truth */}
+                  <div className="grid h-10 grid-cols-[48px_minmax(0,1fr)_48px] items-center border-ink border-b-2 bg-sunk px-3">
+                    <span aria-hidden className="flex gap-1.5">
+                      <span className="size-2.5 rounded-full border border-ink/35" />
+                      <span className="size-2.5 rounded-full border border-ink/35" />
+                      <span className="size-2.5 rounded-full border border-ink/35" />
+                    </span>
+                    <span className="type mx-auto flex min-w-0 max-w-full items-center gap-1.5 border border-line bg-white px-3 py-0.5 text-[12.5px] text-muted">
+                      <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0">
+                        <path
+                          d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5M2.5 5.5h7v5h-7z"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.2"
+                        />
+                      </svg>
+                      <span className="truncate">{`${window.location.host}/demo`}</span>
+                    </span>
+                  </div>
+                  <LiveScreen
+                    src="/demo"
+                    w={1440}
+                    h={860}
+                    title="Ajo on a computer"
+                    poster="/img/device-desktop.webp"
+                  />
                 </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-      </section>
-
-      <Cost />
-      <Questions />
-
-      <section className="relative overflow-hidden bg-hot text-white">
-        <Seal
-          seed="wahala"
-          fine
-          className="pointer-events-none absolute -top-40 -right-56 w-[760px] max-w-none opacity-20 md:-right-32 md:w-[900px]"
-        />
-        <div className="relative mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
-          <Reveal>
-            <h2 className="display text-[40px] md:text-[clamp(56px,7.6vw,110px)]">
-              {t("Your circle deserves better than a WhatsApp group.")}
-            </h2>
-          </Reveal>
-          <Reveal wait={150}>
-            <Door
-              to="/start"
-              className="mt-8 inline-flex min-h-14 items-center bg-white px-7 font-semibold text-[17px] text-ink transition-colors [font-stretch:112%] hover:bg-ink hover:text-white"
-            >
-              {t("Start a circle")}
-            </Door>
-          </Reveal>
-        </div>
-      </section>
-      <footer className="bg-ink text-white">
-        <div className="mx-auto grid max-w-[1320px] gap-10 px-4 pt-14 pb-10 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-10 md:pt-20">
-          <div>
-            <Brand light />
-            <p className="mt-4 max-w-[34ch] text-[15px] text-white/70 leading-relaxed">
-              {t("Group savings with a book every member can check.")}
-            </p>
-            <div className="mt-5">
-              <LangSelect light />
-            </div>
-          </div>
-          {(
-            [
-              [
-                t("Product"),
-                [
-                  [t("How it works"), "#how"],
-                  [t("Why trust it"), "#trust"],
-                  [t("What it costs"), "#cost"],
-                  [t("Questions"), "#questions"],
-                  [t("Live demo"), "/demo"],
-                ],
-              ],
-              [
-                t("Your account"),
-                [
-                  [t("Start a circle"), demoOnly ? "/demo/start" : "/start"],
-                  [t("Sign in"), demoOnly ? "/demo/signin" : "/signin"],
-                ],
-              ],
-              [t("Support"), [[t("Help"), "/help"]]],
-            ] as [string, [string, string][]][]
-          ).map(([title, links]) => (
-            <nav key={title} aria-label={title}>
-              <p className="tiny-caps text-white/50">{title}</p>
-              <ul className="mt-4 grid gap-3 text-[15px]">
-                {links.map(([label, href]) => (
-                  <li key={href}>
-                    <a href={href} className="text-white/85 transition-colors hover:text-white">
-                      {label}
-                    </a>
+              </Reveal>
+              <ul className="mt-10 grid border-ink border-t-2 sm:grid-cols-2 lg:grid-cols-3">
+                {features.map(([h, d], i) => (
+                  <li key={h} className="border-line border-b py-5 sm:pr-8">
+                    <Reveal wait={(i % 3) * 90}>
+                      <h3 className="text-[21px]">{h}</h3>
+                      <p className="mt-1 text-[15.5px] text-ink-2 leading-relaxed">{d}</p>
+                    </Reveal>
                   </li>
                 ))}
               </ul>
-            </nav>
-          ))}
-        </div>
-        <div className="mx-auto grid max-w-[1320px] gap-2 border-white/15 border-t px-4 py-6 text-[13px] text-white/55 md:px-10">
-          <span>
-            {t(
-              "Ajo runs in Paystack test mode and never holds real money. A live launch would need a licensed payments partner.",
-            )}
-          </span>
-          <span>Market photographs: Zouzou Wizman, CC BY 2.0, printed as halftones by Ajo.</span>
-        </div>
-      </footer>
+            </div>
+          </section>
+
+          <section id="trust" className="bg-sunk">
+            <div className="mx-auto grid max-w-[1320px] items-center gap-10 px-4 py-14 md:grid-cols-[1fr_1fr] md:gap-20 md:px-10 md:py-24">
+              <div>
+                <Reveal>
+                  <h2 className="display text-[40px] md:text-[80px]">{t("Why anybody should trust it.")}</h2>
+                </Reveal>
+                <dl className="mt-8 border-ink border-t-2">
+                  {trust.map(([h, d], i) => (
+                    <Reveal key={h} wait={i * 100} className="border-ink/15 border-b py-4">
+                      <dt className="font-bold text-[19px] [font-stretch:112%]">{h}</dt>
+                      <dd className="mt-1 text-[15.5px] text-ink-2 leading-relaxed">{d}</dd>
+                    </Reveal>
+                  ))}
+                </dl>
+              </div>
+              <div
+                ref={receipt}
+                className="torn mx-auto w-full max-w-[420px] rotate-[1.4deg] bg-white p-6 shadow-[0_30px_50px_-30px_rgb(0_0_0/0.45)]"
+              >
+                <div className="flex items-center justify-between">
+                  <Brand />
+                  <span className="type text-[13px]">Nº 8F2C41</span>
+                </div>
+                <div className="relative mt-5 border-ink border-y-2 py-5">
+                  <p className="type text-[13px] text-muted">Office circle, cycle 3</p>
+                  <p className="display mt-2 text-[length:clamp(28px,9.6vw,56px)]">₦10,000</p>
+                  <div
+                    className={`absolute right-0 bottom-3 ${receiptSeen ? "" : "invisible"}`}
+                    style={{ "--sd": "450ms" } as CSSProperties}
+                  >
+                    <Stamp size="m" r={-12} land={receiptSeen}>
+                      PAID
+                    </Stamp>
+                  </div>
+                </div>
+                <dl className="type mt-3 text-[14px]">
+                  {[
+                    ["From", "Dayo Musa"],
+                    ["Date", "21 Mar, 07:55"],
+                    ["Pool now", "₦40,000"],
+                  ].map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2">
+                      <dt className="text-muted">{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </div>
+          </section>
+
+          <Cost />
+          <Questions />
+
+          <section className="relative overflow-hidden bg-hot text-white">
+            <Seal
+              seed="wahala"
+              fine
+              className="pointer-events-none absolute -top-40 -right-56 w-[760px] max-w-none opacity-20 md:-right-32 md:w-[900px]"
+            />
+            <div className="relative mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
+              <Reveal>
+                <h2 className="display text-[40px] md:text-[clamp(56px,7.6vw,110px)]">
+                  {t("Your circle deserves better than a WhatsApp group.")}
+                </h2>
+              </Reveal>
+              <Reveal wait={150}>
+                <Door
+                  to="/start"
+                  className="mt-8 inline-flex min-h-14 items-center bg-white px-7 font-semibold text-[17px] text-ink transition-colors [font-stretch:112%] hover:bg-ink hover:text-white"
+                >
+                  {t("Start a circle")}
+                </Door>
+              </Reveal>
+            </div>
+          </section>
+          <footer className="bg-ink text-white">
+            <div className="mx-auto grid max-w-[1320px] gap-10 px-4 pt-14 pb-10 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-10 md:pt-20">
+              <div>
+                <Brand light />
+                <p className="mt-4 max-w-[34ch] text-[15px] text-white/70 leading-relaxed">
+                  {t("Group savings with a book every member can check.")}
+                </p>
+                <div className="mt-5">
+                  <LangSelect light />
+                </div>
+              </div>
+              {(
+                [
+                  [
+                    t("Product"),
+                    [
+                      [t("How it works"), "#how"],
+                      [t("Why trust it"), "#trust"],
+                      [t("What it costs"), "#cost"],
+                      [t("Questions"), "#questions"],
+                      [t("Live demo"), "/demo"],
+                    ],
+                  ],
+                  [
+                    t("Your account"),
+                    [
+                      [t("Start a circle"), demoOnly ? "/demo/start" : "/start"],
+                      [t("Sign in"), demoOnly ? "/demo/signin" : "/signin"],
+                    ],
+                  ],
+                  [t("Support"), [[t("Help"), "/help"]]],
+                ] as [string, [string, string][]][]
+              ).map(([title, links]) => (
+                <nav key={title} aria-label={title}>
+                  <p className="tiny-caps text-white/50">{title}</p>
+                  <ul className="mt-4 grid gap-3 text-[15px]">
+                    {links.map(([label, href]) => (
+                      <li key={href}>
+                        <a href={href} className="text-white/85 transition-colors hover:text-white">
+                          {label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              ))}
+            </div>
+            <div className="mx-auto grid max-w-[1320px] gap-2 border-white/15 border-t px-4 py-6 text-[13px] text-white/55 md:px-10">
+              <span>
+                {t(
+                  "Ajo runs in Paystack test mode and never holds real money. A live launch would need a licensed payments partner.",
+                )}
+              </span>
+              <span>Market photographs: Zouzou Wizman, CC BY 2.0, printed as halftones by Ajo.</span>
+            </div>
+          </footer>
+        </>
+      )}
     </div>
   );
 }
