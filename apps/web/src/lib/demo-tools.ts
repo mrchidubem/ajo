@@ -10,6 +10,7 @@ import {
   type ReceiptDto,
   type RecordDto,
   type RecordShareDto,
+  type WallPostDto,
 } from "@ajo/shared";
 import { ApiError } from "./api";
 import { sealHash } from "./media";
@@ -20,7 +21,22 @@ const DAY = 86_400_000;
 const when = (offset: number) => new Date(Date.now() + offset * DAY).toISOString();
 const day = (offset: number) => when(offset).slice(0, 10);
 
+const wallPost = (id: string, fromId: string, fromName: string, body: string, offset: number): WallPostDto => ({
+  id,
+  fromId,
+  fromName,
+  hasPhoto: false,
+  body,
+  at: when(offset),
+  mine: false,
+  canRemove: false,
+});
+
 const state = {
+  wall: [
+    wallPost("w2", "u-chi", "Chi Eze", "Thank you all. My rent is sorted once this one lands.", -0.2),
+    wallPost("w1", "u-ada", "Ada Obi", "Reminder: cycle 3 is due this week. Four of us have paid already.", -1),
+  ],
   swaps: [
     {
       id: "swap-1",
@@ -168,6 +184,7 @@ export function toolsAnswer(
         shareRecord: false,
       } satisfies CircleTurnsDto;
     }
+    if (circle && part[2] === "wall") return { posts: state.wall };
     if (circle && part[2] === "messages") return { messages: state.messages };
     if (circle && part[2] === "disputes") return { disputes: state.disputes };
     if (circle && part[2] === "cash") return { records: [] };
@@ -283,6 +300,26 @@ export function toolsAnswer(
   if (circle && (part[2] === "handover" || part[2] === "co-owner" || part[2] === "share-record" || part[2] === "cash"))
     return ok;
   if (circle && part[2] === "order" && part[3] === "by-record") return ok;
+  if (circle && part[2] === "wall" && part[4] === "remove") {
+    state.wall = state.wall.filter((p) => p.id !== part[3]);
+    return ok;
+  }
+  if (circle && part[2] === "wall") {
+    state.wall = [
+      {
+        id: `w-${Date.now()}`,
+        fromId: "u-efe",
+        fromName: "Efe Okon",
+        hasPhoto: false,
+        body: body.body,
+        at: when(0),
+        mine: true,
+        canRemove: true,
+      },
+      ...state.wall,
+    ];
+    return ok;
+  }
   if (circle && part[2] === "messages") {
     state.messages = [
       ...state.messages,

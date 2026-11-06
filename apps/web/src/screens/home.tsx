@@ -7,23 +7,25 @@ import type {
   PaymentsDto,
   UpcomingRowDto,
 } from "@ajo/shared";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
-import { activityIcon, activityTitle } from "../lib/activity";
+import { Link, useNavigate } from "react-router-dom";
+import { activityIcon, activityLink, activityTitle } from "../lib/activity";
 import { api, csvCell, saveText } from "../lib/api";
 import { dayLong, dayOfMonth, dayFull, daysUntil, firstName, moment, monthName, naira, shortRef } from "../lib/format";
 import { inked, useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
 import { Seal, SealMeter } from "../ui/seal";
-import { DebtsBand, ReadAloud, ReceiptProof } from "./tools";
+import { InstallBand } from "../ui/phone";
+import { DebtsBand, PotBand, ReadAloud, ReceiptProof } from "./tools";
 import {
   Badge,
   Button,
   Card,
   Cover,
   Dialog,
+  Field,
   Icon,
   Loaded,
   LinkButton,
@@ -97,13 +99,46 @@ function ownedSentence(o: OwedDto, t: ReturnType<typeof useLang>["t"]) {
     : t("{name} gets the {pot} pot when everyone has paid.", { name: o.recipientName, pot: naira(o.potMinor) });
 }
 
+/** Someone sent you a link, and you came here instead of tapping it. */
+function OpenInvite() {
+  const { t } = useLang();
+  const nav = useNavigate();
+  const [link, setLink] = useState("");
+  const [wrong, setWrong] = useState(false);
+  const open = (e: FormEvent) => {
+    e.preventDefault();
+    const token = /invites\/([^\s?#]+)/.exec(link)?.[1];
+    if (token) nav(`/invites/${token}`);
+    else setWrong(true);
+  };
+  return (
+    <form className="paper grid gap-3 p-4 md:p-6" onSubmit={open} noValidate>
+      <Field
+        label={t("Got an invite link? Paste it here")}
+        inputMode="url"
+        value={link}
+        onChange={(e) => {
+          setLink(e.target.value);
+          setWrong(false);
+        }}
+        error={wrong ? t("That doesn't look like an Ajo invite link.") : undefined}
+      />
+      <div>
+        <Button kind="line" type="submit">
+          {t("Open it")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export function Home() {
   const { t } = useLang();
   const me = useMe();
   const home = useQuery<HomeDto>("/me/home");
   const activity = useQuery<ActivityDto>("/me/activity");
   return (
-    <Loaded query={home}>
+    <Loaded query={home} whole>
       {(h) => {
         const owed = h.owed[0];
         if (!h.circles.length) {
@@ -127,6 +162,10 @@ export function Home() {
                   </LinkButton>
                 </div>
               </Cover>
+              <div className="mx-auto mt-5 grid max-w-[1240px] gap-5 md:mt-8">
+                <InstallBand />
+                <OpenInvite />
+              </div>
             </div>
           );
         }
@@ -190,6 +229,15 @@ export function Home() {
               </div>
             </Cover>
             <div className="mx-auto mt-5 max-w-[1240px] md:mt-8">
+              <InstallBand />
+              {h.nextPot && (
+                <PotBand
+                  circle={h.nextPot.circle}
+                  date={h.nextPot.date}
+                  potMinor={h.nextPot.amountMinor}
+                  moneyMode={h.nextPot.moneyMode}
+                />
+              )}
               <DebtsBand debts={h.debts} />
               <div className="grid items-start gap-5 lg:grid-cols-[1.7fr_1fr] lg:gap-6">
                 <Paper
@@ -608,7 +656,7 @@ export function Activity() {
                     const fresh = !a.seenAt || r.at > a.seenAt;
                     return (
                       <li key={r.at + r.title}>
-                        <Link to={`/circles/${r.circleId}`} className="group flex items-start gap-3.5 py-4">
+                        <Link to={activityLink(r)} className="group flex items-start gap-3.5 py-4">
                           <span
                             className={`grid size-9 shrink-0 place-items-center ${r.kind === "joined" || r.kind === "left" ? "bg-sunk text-ink-2" : "bg-good-tint text-good"}`}
                           >

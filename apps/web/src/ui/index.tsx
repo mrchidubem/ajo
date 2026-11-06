@@ -114,19 +114,6 @@ export function NameRing({
 }
 
 /** A collector's card row: one box per member, ticked off as they pay. */
-export function Seats({ total, paid, hot }: { total: number; paid: number; hot?: number }) {
-  return (
-    <span role="img" aria-label={`${paid} of ${total}`} className="inline-flex flex-wrap gap-[3px]">
-      {Array.from({ length: total }, (_, i) => (
-        <span
-          key={i}
-          className={`block size-3 border ${i === hot ? "border-hot bg-hot" : i < paid ? "border-ink bg-ink" : "border-ink/40"}`}
-        />
-      ))}
-    </span>
-  );
-}
-
 type BtnKind = "hot" | "ink" | "line" | "ghost";
 type BtnSize = "s" | "m" | "l";
 const btnClass = (kind: BtnKind = "ink", size: BtnSize = "m") =>
@@ -238,7 +225,13 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
     .join("")
     .toUpperCase();
   const code = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);
-  const inks = ["#0d0d0d", "#c9320f", "#1f2a6b", "#0f6b4c", "#6b1f5a"];
+  const inks = [
+    "var(--chop-0, #0d0d0d)",
+    "var(--chop-1, #c9320f)",
+    "var(--chop-2, #1f2a6b)",
+    "var(--chop-3, #0f6b4c)",
+    "var(--chop-4, #6b1f5a)",
+  ];
   if (photo) {
     return (
       <img
@@ -368,6 +361,8 @@ const ICONS: Record<string, string> = {
   down: "M12 4v12M6 11l6 6 6-6M5 21h14",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   arrow: "M4 12h16M14 6l6 6-6 6",
+  left: "M20 12H4M10 6l-6 6 6 6",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   up: "M12 19V5M6 11l6-6 6 6",
   dn: "M12 5v14M6 13l6 6 6-6",
   lock: "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3",
@@ -401,16 +396,38 @@ export const Spinner = () => (
   <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
 );
 
-/** What every screen shows while it loads, or when it can't. */
-export function Loading() {
+/** What every screen shows while it loads, or when it can't: the shape of what's coming, not a spinner. */
+export function Loading({ rows = 3 }: { rows?: number }) {
   const { t } = useLang();
   return (
-    <div
-      role="status"
-      className="rise mx-auto flex max-w-[1240px] items-center gap-3 border-ink border-t-2 py-6 text-[15px] text-muted"
-    >
-      <Spinner />
-      {t("Opening the book")}
+    <div role="status" className="mx-auto max-w-[1240px]">
+      <span className="sr-only">{t("Opening the book")}</span>
+      <div className="grid gap-3">
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="skel h-[76px]" />
+        ))}
+      </div>
+    </div>
+  );
+}
+/** While a whole screen loads: its ink cover and its pages, so nothing jumps when they arrive. */
+export function PageLoading() {
+  const { t } = useLang();
+  return (
+    <div role="status" className="desk">
+      <span className="sr-only">{t("Opening the book")}</span>
+      <Cover top>
+        <div className="py-10 md:py-16">
+          <div className="skel h-10 w-[70%] max-w-[520px] md:h-16" />
+          <div className="skel mt-4 h-10 w-[45%] max-w-[340px] md:h-16" />
+          <div className="skel mt-6 h-4 w-[60%] max-w-[420px]" />
+        </div>
+      </Cover>
+      <div className="mx-auto mt-5 grid max-w-[1240px] gap-3 md:mt-8">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="skel h-[92px]" />
+        ))}
+      </div>
     </div>
   );
 }
@@ -440,10 +457,14 @@ export function Failed({ error, retry }: { error: ApiError; retry?: () => void }
   );
 }
 /** A query's loading and error states, then its content. A reload keeps the old content on screen. */
-export function Loaded<T>({ query, children }: { query: Query<T>; children: (data: T) => ReactNode }) {
+export function Loaded<T>({
+  query,
+  children,
+  whole,
+}: { query: Query<T>; children: (data: T) => ReactNode; whole?: boolean }) {
   if (query.data) return <>{children(query.data)}</>;
   if (query.error) return <Failed error={query.error} retry={() => void query.reload()} />;
-  return <Loading />;
+  return whole ? <PageLoading /> : <Loading />;
 }
 
 /** The result of an action, said out loud to a screen reader too. */
@@ -461,7 +482,17 @@ export function Dialog({
   children,
   className = "",
   panelClass = "",
-}: { label: string; onClose: () => void; children: ReactNode; className?: string; panelClass?: string }) {
+  panelStyle,
+  closeOnBackdrop,
+}: {
+  label: string;
+  onClose: () => void;
+  children: ReactNode;
+  className?: string;
+  panelClass?: string;
+  panelStyle?: CSSProperties;
+  closeOnBackdrop?: boolean;
+}) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -492,8 +523,14 @@ export function Dialog({
     };
   }, [onClose]);
   return (
-    <div className={`fixed inset-0 z-50 ${className}`} role="dialog" aria-modal="true" aria-label={label}>
-      <div ref={panel} tabIndex={-1} className={`outline-none ${panelClass}`}>
+    <div
+      className={`fixed inset-0 z-50 ${className}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+      onMouseDown={closeOnBackdrop ? (e) => e.target === e.currentTarget && onClose() : undefined}
+    >
+      <div ref={panel} tabIndex={-1} style={panelStyle} className={`outline-none ${panelClass}`}>
         {children}
       </div>
     </div>

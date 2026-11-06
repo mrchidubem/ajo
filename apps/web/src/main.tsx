@@ -1,10 +1,11 @@
 import { Component, type ComponentType, lazy, type ReactElement, type ReactNode, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { demoOnly, inPreview, isDemo } from "./lib/api";
 import { languageReady } from "./lib/lang";
+import "./lib/install";
 import { applyLowData } from "./lib/low-data";
-import { InkFilter, Loading } from "./ui";
+import { InkFilter, PageLoading } from "./ui";
 import { looksSignedIn, RequireSession, SessionProvider, useSession } from "./lib/session";
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })));
@@ -16,7 +17,6 @@ const homeScreens = () => import("./screens/home");
 const landing = () => import("./screens/landing");
 const tools = () => import("./screens/tools");
 const Settings = page(account, "Settings");
-const Welcome = page(account, "Welcome");
 const Forgot = page(auth, "Forgot");
 const ResetPassword = page(auth, "ResetPassword");
 const SignIn = page(auth, "SignIn");
@@ -26,6 +26,7 @@ const CircleDetail = page(circle, "CircleDetail");
 const Circles = page(circle, "Circles");
 const Invite = page(circle, "Invite");
 const NewCircle = page(circle, "NewCircle");
+const StartCircle = page(circle, "StartCircle");
 const PaymentReturn = page(circle, "PaymentReturn");
 const Person = page(circle, "Person");
 const Admin = page(helpAdmin, "Admin");
@@ -50,13 +51,12 @@ const signedIn = (screen: ReactElement) => (
     <Shell>{screen}</Shell>
   </RequireSession>
 );
-const alone = (screen: ReactElement) => <RequireSession fallback={<CheckingSession />}>{screen}</RequireSession>;
 
 function CheckingSession() {
   const { unreachable } = useSession();
   return (
-    <main className="p-6 md:p-12">
-      <Loading />
+    <main className="px-4 pt-7 md:px-10 md:pt-12">
+      <PageLoading />
       {unreachable && (
         <p className="mx-auto mt-3 max-w-[1240px] text-[15px] text-muted">
           We can't reach Ajo right now. Check your connection, then refresh.
@@ -152,8 +152,8 @@ void languageReady().finally(() =>
           <ScreenFailed>
             <Suspense
               fallback={
-                <main className="p-6 md:p-12">
-                  <Loading />
+                <main className="px-4 pt-7 md:px-10 md:pt-12">
+                  <PageLoading />
                 </main>
               }
             >
@@ -168,7 +168,8 @@ void languageReady().finally(() =>
                 <Route path="/r/:token" element={open(<ReceiptCheck />)} />
                 <Route path="/status" element={open(<Status />)} />
                 <Route path="/record/:token" element={open(<SharedRecord />)} />
-                <Route path="/welcome" element={open(alone(<Welcome />))} />
+                <Route path="/start" element={open(<StartCircle />)} />
+                <Route path="/welcome" element={<Navigate to="/" replace />} />
                 <Route path="/circles" element={open(signedIn(<Circles />))} />
                 <Route path="/circles/new" element={open(signedIn(<NewCircle />))} />
                 <Route path="/circles/:id/paid" element={open(signedIn(<PaymentReturn />))} />

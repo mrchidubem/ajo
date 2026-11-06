@@ -19,12 +19,24 @@ import {
   type StartPaymentDto,
   type StatusDto,
   paymentFeeMinor,
+  type WallPostDto,
+  WallPost as WallPostSchema,
 } from "@ajo/shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
-import { dayFull, dayLong, firstName, koboFromText, moment, monthYear, naira, todayInLagos } from "../lib/format";
+import {
+  dayFull,
+  dayLong,
+  daysUntil,
+  firstName,
+  koboFromText,
+  moment,
+  monthYear,
+  naira,
+  todayInLagos,
+} from "../lib/format";
 import { inked, useLang } from "../lib/lang";
 import {
   type BookCheck,
@@ -40,6 +52,7 @@ import {
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
 import {
+  Avatar,
   Badge,
   Button,
   Card,
@@ -56,6 +69,7 @@ import {
   NameRing,
   Notice,
   Page,
+  Paper,
   Scroll,
   Spinner,
   Stamp,
@@ -63,6 +77,7 @@ import {
   td,
   th,
 } from "../ui";
+import { DateField, Picker } from "../ui/pickers";
 import { Seal, SealedRing } from "../ui/seal";
 import { Brand } from "../ui/shell";
 import { check, useSubmit } from "./auth";
@@ -386,19 +401,13 @@ function MemberSelect({
 }: { label: string; value: string; onChange: (v: string) => void; people: { userId: string; name: string }[] }) {
   const { t } = useLang();
   return (
-    <div>
-      <label htmlFor={`pick-${label}`} className="font-semibold text-[14px] text-ink">
-        {label}
-      </label>
-      <select id={`pick-${label}`} value={value} onChange={(e) => onChange(e.target.value)} className={fieldClass}>
-        <option value="">{t("Choose a member")}</option>
-        {people.map((p) => (
-          <option key={p.userId} value={p.userId}>
-            {p.name}
-          </option>
-        ))}
-      </select>
-    </div>
+    <Picker
+      label={label}
+      value={value}
+      onChange={onChange}
+      placeholder={t("Choose a member")}
+      options={people.map((p) => ({ value: p.userId, label: p.name }))}
+    />
   );
 }
 
@@ -750,7 +759,123 @@ export function TurnsTab({ d, id, reload }: { d: CircleDetailDto; id: string; re
   );
 }
 
-// ---------- Message the owner (restored from the design) ----------
+// ---------- A pot on its way, with nowhere to land ----------
+
+/** Asked when it's near, not on the first day: a person's bank details are the last thing they should have to give. */
+export function PotBand({
+  circle,
+  date,
+  potMinor,
+  moneyMode,
+}: { circle: string; date: string; potMinor: number; moneyMode: string }) {
+  const { t } = useLang();
+  const me = useMe();
+  const days = daysUntil(date);
+  if (me.payoutAccount || moneyMode === "cash" || days > 21) return null;
+  return (
+    <div className="paper mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 md:px-6">
+      <span className="grid size-10 shrink-0 place-items-center bg-warn-tint text-warn">
+        <Icon name="bank" />
+      </span>
+      <span className="min-w-0 flex-1 basis-[240px]">
+        <span className="block font-bold text-[16px] [font-stretch:112%]">{t("Where should your pot land?")}</span>
+        <span className="block text-[14px] text-muted">
+          {t("{amount} from {circle} is yours on {date}.", {
+            amount: naira(potMinor),
+            circle,
+            date: dayLong(date),
+          })}
+        </span>
+      </span>
+      <LinkButton to="/settings?tab=Payout+account" kind="hot" size="s">
+        {t("Add my bank account")}
+      </LinkButton>
+    </div>
+  );
+}
+
+// ---------- The wall, and a private word with the owner ----------
+
+function Wall({ id }: { id: string }) {
+  const { t } = useLang();
+  const wall = useQuery<{ posts: WallPostDto[] }>(`/circles/${id}/wall`);
+  const [body, setBody] = useState("");
+  const f = useSubmit();
+  const post = (e: FormEvent) => {
+    e.preventDefault();
+    const v = check(WallPostSchema, { body });
+    if (!v.ok) return f.invalid(v.fields);
+    void f.run(async () => {
+      await api.post(`/circles/${id}/wall`, v.data);
+      setBody("");
+      await wall.reload();
+    });
+  };
+  const remove = (postId: string) =>
+    void f.run(async () => {
+      await api.post(`/circles/${id}/wall/${postId}/remove`);
+      await wall.reload();
+    });
+  return (
+    <Paper
+      title={t("The wall")}
+      right={<span className="text-[14px] text-muted">{t("Everyone in the circle sees this.")}</span>}
+    >
+      <form className="border-line border-b px-4 py-4 md:px-6" onSubmit={post} noValidate>
+        <label htmlFor="wall-post" className="font-semibold text-[14px]">
+          {t("Write to everyone")}
+        </label>
+        <textarea
+          id="wall-post"
+          value={body}
+          maxLength={1000}
+          rows={2}
+          onChange={(e) => setBody(e.target.value)}
+          aria-invalid={!!f.fields.body || undefined}
+          placeholder={t("Say something to the circle")}
+          className={`${fieldClass} min-h-[76px] resize-y py-3 text-[16px]`}
+        />
+        {f.fields.body && <p className="mt-1.5 text-[13.5px] text-hot">{f.fields.body}</p>}
+        {f.error && <Notice tone="hot">{f.error}</Notice>}
+        <Button kind="ink" type="submit" className="mt-2" disabled={f.busy}>
+          {t("Post")}
+        </Button>
+      </form>
+      <Loaded query={wall}>
+        {({ posts }) =>
+          !posts.length ? (
+            <p className="px-4 py-6 text-[15px] text-muted md:px-6">{t("Nothing yet. Say hello.")}</p>
+          ) : (
+            <ul>
+              {posts.map((p) => (
+                <li key={p.id} className="flex gap-3 border-line border-b px-4 py-4 last:border-b-0 md:px-6">
+                  <Avatar name={p.fromName} photoOf={p.hasPhoto ? p.fromId : null} size={34} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
+                      <b className="font-semibold">{p.mine ? t("You") : p.fromName}</b>
+                      <span className="text-[13px] text-muted">{moment(p.at)}</span>
+                      {p.canRemove && (
+                        <button
+                          type="button"
+                          onClick={() => remove(p.id)}
+                          disabled={f.busy}
+                          className="ml-auto text-[13px] text-muted underline underline-offset-2 hover:text-hot"
+                        >
+                          {t("Remove")}
+                        </button>
+                      )}
+                    </p>
+                    <p className="mt-0.5 whitespace-pre-wrap break-words text-[16px]">{p.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Loaded>
+    </Paper>
+  );
+}
 
 export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
   const { t } = useLang();
@@ -772,48 +897,53 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
   };
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
-      <Card>
-        <CardHead
-          title={isOwner ? t("Messages from your members") : t("Message the owner")}
-          sub={isOwner ? t("Each conversation is private.") : t("Only {name} sees this.", { name: d.circle.ownerName })}
-        />
-        <Loaded query={messages}>
-          {({ messages: rows }) =>
-            !rows.length ? (
-              <p className="py-5 text-[15px] text-muted">{t("Nothing yet.")}</p>
-            ) : (
-              <ul className="divide-y divide-line">
-                {rows.map((m) => (
-                  <li key={m.id} className="py-3">
-                    <p className="type text-[13px] text-muted">
-                      {m.mine ? t("You to {name}", { name: m.toName }) : m.fromName} · {moment(m.at)}
-                    </p>
-                    <p className="mt-0.5 whitespace-pre-wrap text-[15px]">{m.body}</p>
-                  </li>
-                ))}
-              </ul>
-            )
-          }
-        </Loaded>
-      </Card>
-      <form className="paper grid gap-3 p-4 md:p-6" onSubmit={send} noValidate>
-        {isOwner && (
-          <MemberSelect label={t("Write to")} value={to} onChange={setTo} people={d.members.filter((m) => !m.isMe)} />
-        )}
-        <Field
-          label={t("Your message")}
-          value={body}
-          maxLength={1000}
-          onChange={(e) => setBody(e.target.value)}
-          error={f.fields.body}
-        />
-        {f.error && <Notice tone="hot">{f.error}</Notice>}
-        <div>
-          <Button kind="ink" type="submit" disabled={f.busy}>
-            {t("Send")}
-          </Button>
-        </div>
-      </form>
+      <Wall id={id} />
+      <div className="grid gap-5 lg:gap-6">
+        <Card>
+          <CardHead
+            title={isOwner ? t("Messages from your members") : t("Message the owner")}
+            sub={
+              isOwner ? t("Each conversation is private.") : t("Only {name} sees this.", { name: d.circle.ownerName })
+            }
+          />
+          <Loaded query={messages}>
+            {({ messages: rows }) =>
+              !rows.length ? (
+                <p className="py-5 text-[15px] text-muted">{t("Nothing yet.")}</p>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {rows.map((m) => (
+                    <li key={m.id} className="py-3">
+                      <p className="type text-[13px] text-muted">
+                        {m.mine ? t("You to {name}", { name: m.toName }) : m.fromName} · {moment(m.at)}
+                      </p>
+                      <p className="mt-0.5 whitespace-pre-wrap text-[15px]">{m.body}</p>
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+          </Loaded>
+        </Card>
+        <form className="paper grid gap-3 p-4 md:p-6" onSubmit={send} noValidate>
+          {isOwner && (
+            <MemberSelect label={t("Write to")} value={to} onChange={setTo} people={d.members.filter((m) => !m.isMe)} />
+          )}
+          <Field
+            label={t("Your message")}
+            value={body}
+            maxLength={1000}
+            onChange={(e) => setBody(e.target.value)}
+            error={f.fields.body}
+          />
+          {f.error && <Notice tone="hot">{f.error}</Notice>}
+          <div>
+            <Button kind="ink" type="submit" disabled={f.busy}>
+              {t("Send")}
+            </Button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
@@ -1518,12 +1648,11 @@ export function Goals() {
               onChange={(e) => setAmount(e.target.value)}
               error={f.fields.targetMinor}
             />
-            <Field
+            <DateField
               label={t("By when")}
-              type="date"
               min={todayInLagos()}
               value={byDate}
-              onChange={(e) => setByDate(e.target.value)}
+              onChange={setByDate}
               error={f.fields.byDate}
             />
             <Field

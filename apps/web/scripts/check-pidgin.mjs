@@ -47,4 +47,36 @@ if (missing.length) {
   console.error(`No Pidgin for ${missing.length} strings:\n  ${missing.join("\n  ")}`);
   process.exit(1);
 }
-console.log(`Pidgin check passed: ${used.size} strings on screen, ${have.size} in the dictionary.`);
+
+// Every other language: nothing left in English by accident, and no {name} or {amount} lost in translation.
+// A lost space is how "enweghị" and "wahala" once ran together into one word too long for a phone.
+const entries = (file) =>
+  [
+    ...readFileSync(file, "utf8").matchAll(/^\s*(?:"((?:[^"\\]|\\.)*)"|([A-Za-z]\w*)):\s*\n?\s*"((?:[^"\\]|\\.)*)"/gm),
+  ].map((m) => [m[1] !== undefined ? JSON.parse(`"${m[1]}"`) : m[2], JSON.parse(`"${m[3]}"`)]);
+const holes = (text) => (text.match(/\{\w+\}/g) ?? []).sort().join();
+let bad = 0;
+for (const [lang, file] of [
+  ["Pidgin", "src/lib/pidgin.ts"],
+  ["Yoruba", "src/lib/lang-yo.ts"],
+  ["Igbo", "src/lib/lang-ig.ts"],
+  ["Hausa", "src/lib/lang-ha.ts"],
+]) {
+  const list = entries(file);
+  const known = new Set(list.map(([k]) => k));
+  const gaps = [...used].filter((k) => !known.has(k));
+  const broken = list.filter(([k, v]) => holes(k) !== holes(v));
+  const spaced = list.filter(([k, v]) => k.trim() === k && v.trim() !== v);
+  for (const [what, rows] of [
+    ["missing", gaps],
+    ["with a {placeholder} lost", broken.map(([k]) => k)],
+    ["with stray spaces", spaced.map(([k]) => k)],
+  ]) {
+    if (rows.length) {
+      bad += rows.length;
+      console.error(`${lang}: ${rows.length} ${what}:\n  ${rows.join("\n  ")}`);
+    }
+  }
+}
+if (bad) process.exit(1);
+console.log(`Language check passed: ${used.size} strings on screen, in all five languages.`);

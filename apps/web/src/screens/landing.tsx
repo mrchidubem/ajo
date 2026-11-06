@@ -11,8 +11,10 @@ import { paymentFeeMinor } from "@ajo/shared";
 import { Link } from "react-router-dom";
 import { faqs } from "../lib/faqs";
 import { naira } from "../lib/format";
-import { LangSelect, LangToggle, useLang } from "../lib/lang";
+import { demoOnly } from "../lib/api";
+import { LangToggle, useLang } from "../lib/lang";
 import { NameRing, Stamp, stampLean } from "../ui";
+import { LangSelect } from "../ui/pickers";
 import { Seal, SealedRing } from "../ui/seal";
 import { Brand } from "../ui/shell";
 
@@ -45,6 +47,19 @@ function useSeen<T extends Element>(ref: RefObject<T | null>) {
 }
 
 /** A part of the page that rises in as you reach it. */
+/** The way in. The public demo site has no real accounts to open, so there it walks through the demo's. */
+function Door({ to, className, children }: { to: string; className?: string; children: ReactNode }) {
+  return demoOnly ? (
+    <a href={`/demo${to}`} className={className}>
+      {children}
+    </a>
+  ) : (
+    <Link to={to} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 function Reveal({ children, wait = 0, className = "" }: { children: ReactNode; wait?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useSeen(ref);
@@ -114,15 +129,15 @@ function TopBar({ shown }: { shown: boolean }) {
           </a>
         </nav>
         <div className="flex items-center gap-5">
-          <Link to="/signin" className="hidden font-semibold text-[15px] hover:text-hot sm:block">
+          <Door to="/signin" className="hidden font-semibold text-[15px] hover:text-hot sm:block">
             {t("Sign in")}
-          </Link>
-          <Link
-            to="/signup"
+          </Door>
+          <Door
+            to="/start"
             className="inline-flex min-h-11 items-center bg-hot px-5 font-semibold text-[15px] text-white transition-colors [font-stretch:112%] hover:bg-ink"
           >
             {t("Start a circle")}
-          </Link>
+          </Door>
         </div>
       </div>
     </div>
@@ -374,6 +389,88 @@ function Story() {
 }
 
 /** Every kobo of what Ajo costs, up front. */
+/** The question everyone asks. Pick a turn, and see what it's worth against saving the same money alone. */
+function Why() {
+  const { t } = useLang();
+  const each = 1_000_000;
+  const people = 5;
+  const pot = each * people;
+  const [turn, setTurn] = useState(2);
+  const alone = each * turn;
+  const bars = [
+    [t("Saving alone, by then"), alone, "bg-ink"],
+    [t("In the circle, on your turn"), pot, "bg-hot"],
+  ] as const;
+  return (
+    <section id="why" className="border-ink border-b-2 bg-sunk">
+      <div className="mx-auto grid max-w-[1320px] items-start gap-10 px-4 py-14 md:grid-cols-[1fr_1fr] md:gap-20 md:px-10 md:py-24">
+        <Reveal>
+          <h2 className="display max-w-[14ch] text-[40px] md:text-[72px]">{t("So what do you actually get?")}</h2>
+          <p className="mt-5 max-w-[44ch] text-[18px] text-ink-2 leading-snug">
+            {t("The whole pot at once, sooner than you could save it alone. No loan, no interest to pay back.")}
+          </p>
+          <p className="mt-4 max-w-[44ch] text-[16px] text-ink-2 leading-snug">
+            {t(
+              "A savings app can pay you interest, and Ajo doesn't. If you can save alone and you're in no hurry, that may suit you better. Ajo is for when you need the lump sum, and for the people who help you get there.",
+            )}
+          </p>
+        </Reveal>
+        <Reveal wait={120}>
+          <div className="paper p-5 md:p-8">
+            <p className="font-semibold text-[15px]">
+              {t("Five people, {amount} a month. Pick your turn:", { amount: naira(each) })}
+            </p>
+            <div role="group" aria-label={t("Your turn")} className="mt-3 grid grid-cols-5 gap-1">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={turn === n}
+                  onClick={() => setTurn(n)}
+                  className={`num min-h-12 font-bold text-[18px] transition-colors ${turn === n ? "bg-ink text-white" : "bg-sunk hover:bg-line"}`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <dl className="mt-6 grid gap-5">
+              {bars.map(([label, amount, colour]) => (
+                <div key={label}>
+                  <dt className="flex items-baseline justify-between gap-3 text-[15px]">
+                    {label}
+                    <b className="display text-[26px] tabular-nums md:text-[32px]">{naira(amount)}</b>
+                  </dt>
+                  <dd className="mt-2 h-3 bg-sunk">
+                    <span
+                      className={`block h-full transition-[width] duration-500 ${colour}`}
+                      style={{ width: `${(amount / pot) * 100}%` }}
+                    />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-6 border-line border-t pt-4 text-[16px] leading-snug" aria-live="polite">
+              {turn === people
+                ? t("Last turn: the same {pot} you'd have saved alone. What you got is that nobody let you stop.", {
+                    pot: naira(pot),
+                  })
+                : t(
+                    "Turn {n}: you've paid {paid}, and the {pot} pot is yours. The rest you pay over the next {left} months, with no interest. A circle can hold back part of an early pot until you finish paying.",
+                    {
+                      n: turn,
+                      paid: naira(alone),
+                      pot: naira(pot),
+                      left: people - turn,
+                    },
+                  )}
+            </p>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 function Cost() {
   const { t } = useLang();
   const amount = 1_000_000;
@@ -627,9 +724,12 @@ export function Landing() {
             <span className="hidden sm:block">
               <LangToggle light />
             </span>
-            <Link to="/signin" className="font-semibold text-[15px] hover:text-[#ff7a52]">
+            <span className="sm:hidden">
+              <LangSelect light />
+            </span>
+            <Door to="/signin" className="font-semibold text-[15px] hover:text-[#ff7a52]">
               {t("Sign in")}
-            </Link>
+            </Door>
           </div>
         </header>
         <div ref={heroText} className="relative z-10 mx-auto max-w-[1320px] px-4 pt-3 md:px-10 md:pt-5">
@@ -642,12 +742,12 @@ export function Landing() {
             )}
           </p>
           <div className="line-up mt-6 flex flex-wrap gap-3 md:mt-7" style={delay(260)}>
-            <Link
-              to="/signup"
+            <Door
+              to="/start"
               className="inline-flex min-h-14 items-center bg-[#c9320f] px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink"
             >
               {t("Start a circle")}
-            </Link>
+            </Door>
             <a
               href="/demo"
               className="inline-flex min-h-14 items-center border-2 border-white px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink"
@@ -688,6 +788,7 @@ export function Landing() {
 
       <Story />
       <OldWay />
+      <Why />
 
       <section className="border-ink border-b-2 bg-white">
         <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
@@ -845,12 +946,12 @@ export function Landing() {
             </h2>
           </Reveal>
           <Reveal wait={150}>
-            <Link
-              to="/signup"
+            <Door
+              to="/start"
               className="mt-8 inline-flex min-h-14 items-center bg-white px-7 font-semibold text-[17px] text-ink transition-colors [font-stretch:112%] hover:bg-ink hover:text-white"
             >
               {t("Start a circle")}
-            </Link>
+            </Door>
           </Reveal>
         </div>
       </section>
@@ -880,8 +981,8 @@ export function Landing() {
               [
                 t("Your account"),
                 [
-                  [t("Start a circle"), "/signup"],
-                  [t("Sign in"), "/signin"],
+                  [t("Start a circle"), demoOnly ? "/demo/start" : "/start"],
+                  [t("Sign in"), demoOnly ? "/demo/signin" : "/signin"],
                 ],
               ],
               [t("Support"), [[t("Help"), "/help"]]],

@@ -1,7 +1,7 @@
 import type { ActivityDto, ActivityRowDto } from "@ajo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { activityIcon, activityTitle, FRESH } from "../lib/activity";
+import { activityIcon, activityLink, activityTitle, FRESH } from "../lib/activity";
 import { api } from "../lib/api";
 import { moment } from "../lib/format";
 import { useLang } from "../lib/lang";
@@ -68,7 +68,7 @@ const Row = ({ r, fresh, onGo }: { r: ActivityRowDto; fresh: boolean; onGo: () =
   return (
     <li className="border-line border-b last:border-b-0">
       <Link
-        to={`/circles/${r.circleId}`}
+        to={activityLink(r)}
         onClick={onGo}
         className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-sunk"
       >
@@ -172,7 +172,7 @@ export function Bell() {
           <span className="grid size-10 shrink-0 place-items-center bg-hot text-white">
             <Icon name={activityIcon(toast.kind)} size={18} />
           </span>
-          <Link to={`/circles/${toast.circleId}`} onClick={closeToast} className="min-w-0 flex-1 hover:text-hot">
+          <Link to={activityLink(toast)} onClick={closeToast} className="min-w-0 flex-1 hover:text-hot">
             <span className="block font-semibold text-[15px] leading-snug">{activityTitle(toast, t)}</span>
             <span className="block truncate text-[13px] text-muted">{toast.circle}</span>
           </Link>

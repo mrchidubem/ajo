@@ -7,7 +7,8 @@ export const demoOnly = import.meta.env.VITE_DEMO_ONLY === "1";
 /** Running inside a device frame on the landing page. */
 export const inPreview = window.self !== window.top;
 
-const BASE = `${import.meta.env.VITE_API_URL ?? ""}/api/v1`;
+export const API_BASE = `${import.meta.env.VITE_API_URL ?? ""}/api/v1`;
+const BASE = API_BASE;
 const TIMEOUT_MS = 10_000;
 
 export type FieldErrors = Record<string, string>;

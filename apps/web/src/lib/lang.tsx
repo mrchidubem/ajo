@@ -4,7 +4,7 @@ import { type ReactNode, useSyncExternalStore } from "react";
 // The three bigger dictionaries load only for the people who choose them.
 export type Lang = "en" | "pg" | "yo" | "ig" | "ha";
 const LANGS: Lang[] = ["en", "pg", "yo", "ig", "ha"];
-const HTML_LANG: Record<Lang, string> = { en: "en", pg: "pcm", yo: "yo", ig: "ig", ha: "ha" };
+export const HTML_LANG: Record<Lang, string> = { en: "en", pg: "pcm", yo: "yo", ig: "ig", ha: "ha" };
 const dictionaries: Partial<Record<Lang, Record<string, string>>> = {};
 const LOAD: Partial<Record<Lang, () => Promise<Record<string, string>>>> = {
   pg: () => import("./pidgin").then((m) => m.PIDGIN),
@@ -64,6 +64,7 @@ const choose = (lang: Lang) => {
   chosenAt = performance.now();
   setLanguage(lang);
 };
+export const chooseLanguage = choose;
 
 /** The account's saved language, unless the person picked another after the account was asked (askedAt = performance.now()). */
 export function applyAccountLanguage(lang: Lang, askedAt: number) {
@@ -107,37 +108,13 @@ const DRAFT: Partial<Record<Lang, string>> = {
   ha: "Wannan fassarar farko ce. Ana dubawa.",
 };
 
-const NAMES: [Lang, string][] = [
+export const LANGUAGE_NAMES: [Lang, string][] = [
   ["en", "English"],
   ["pg", "Pidgin"],
   ["yo", "Yorùbá"],
   ["ig", "Igbo"],
   ["ha", "Hausa"],
 ];
-
-/** The small one, for a top bar: one control, the phone's own list. Settings keeps the full row. */
-export function LangSelect({ light }: { light?: boolean }) {
-  const { lang } = useLang();
-  return (
-    <label className="relative inline-flex items-center">
-      <span className="sr-only">Language</span>
-      <select
-        value={lang}
-        onChange={(e) => choose(e.target.value as Lang)}
-        className={`min-h-9 cursor-pointer appearance-none bg-transparent py-1 pr-6 pl-1 font-medium text-[14px] outline-offset-2 ${light ? "text-white" : "text-ink"}`}
-      >
-        {NAMES.map(([l, name]) => (
-          <option key={l} value={l} lang={HTML_LANG[l]} className="text-ink">
-            {name}
-          </option>
-        ))}
-      </select>
-      <span aria-hidden className="pointer-events-none absolute right-1 text-[10px]">
-        ▾
-      </span>
-    </label>
-  );
-}
 
 export function LangToggle({ light, onChange }: { light?: boolean; onChange?: (lang: Lang) => void }) {
   const { lang } = useLang();

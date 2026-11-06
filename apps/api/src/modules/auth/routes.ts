@@ -2,10 +2,12 @@ import { Forgot, Reset, SignIn, StartCode, TwoStepChallenge, VerifyCode } from "
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Config } from "../../config.js";
 import { AppError, ProviderError } from "../../kernel/errors.js";
-import { RouteTable } from "../../kernel/http.js";
+import { type Ctx, RouteTable } from "../../kernel/http.js";
 import type { RateLimiter } from "../../kernel/rate-limit.js";
 import { clearSessionCookie, perIpLimit, setSessionCookie } from "./guards.js";
 import type { AuthService } from "./service.js";
+
+const param = (c: Ctx, name: string) => new URL(c.req.url).searchParams.get(name) ?? "";
 
 export function authRoutes(auth: AuthService, rate: RateLimiter, cfg: Config) {
   const limit = (name: string, max: number, seconds: number) => [perIpLimit(rate, cfg, name, max, seconds)];
@@ -57,7 +59,7 @@ export function authRoutes(auth: AuthService, rate: RateLimiter, cfg: Config) {
       errors: ["NOT_AVAILABLE", "RATE_LIMITED"],
       handle: async (c) => {
         if (!auth.googleAvailable) throw new AppError("NOT_AVAILABLE");
-        const next = c.req.query("next") ?? "/";
+        const next = param(c, "next") || "/";
         const safe = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/";
         const { state, url } = await auth.googleStart(safe);
         setCookie(c, "google", state, {
@@ -83,9 +85,9 @@ export function authRoutes(auth: AuthService, rate: RateLimiter, cfg: Config) {
         deleteCookie(c, "google", { prefix: "host", secure: true, path: "/" });
         try {
           const r = await auth.googleFinish(
-            c.req.query("state") ?? "",
+            param(c, "state"),
             cookieState,
-            c.req.query("code") ?? "",
+            param(c, "code"),
             c.req.header("user-agent") ?? null,
           );
           if (r.twoStep) {

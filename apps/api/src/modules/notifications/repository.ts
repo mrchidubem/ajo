@@ -82,7 +82,7 @@ export class NotificationRepository {
   }
   async phonesByEmail(q: Q, email: string) {
     const r = await q.query(
-      `select p.endpoint,p.p256dh,p.auth from push_subscriptions p join users u on u.id=p.user_id where u.email=$1`,
+      "select p.endpoint,p.p256dh,p.auth from push_subscriptions p join users u on u.id=p.user_id where u.email=$1",
       [email],
     );
     return r.rows as PushAddress[];

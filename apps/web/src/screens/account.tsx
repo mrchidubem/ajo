@@ -14,21 +14,7 @@ import { deviceName, moment } from "../lib/format";
 import { type Lang, LangToggle, useLang } from "../lib/lang";
 import { safeNext, useMe, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import {
-  Badge,
-  Button,
-  Card,
-  CardHead,
-  errorText,
-  Field,
-  fieldClass,
-  Icon,
-  Loaded,
-  Notice,
-  Page,
-  Seats,
-  Toggle,
-} from "../ui";
+import { Badge, Button, Card, CardHead, errorText, Field, fieldClass, Icon, Loaded, Notice, Page, Toggle } from "../ui";
 import { Brand } from "../ui/shell";
 import {
   AccountExtras,
@@ -40,17 +26,9 @@ import {
   PreferencesCard,
   RecordCard,
 } from "./account-tools";
-import { check, useSubmit } from "./auth";
-
-/** Read by the pay sheet: what the member said they'd like at first run. */
-export const AUTOPAY_WISH = "ajo-autopay-wish";
-export const wantsAutopay = () => {
-  try {
-    return localStorage.getItem(AUTOPAY_WISH) === "1";
-  } catch {
-    return false;
-  }
-};
+import { PhoneAlertsCard } from "../ui/phone";
+import { Picker } from "../ui/pickers";
+import { check, SecretField, useSubmit } from "./auth";
 
 export function BankSelect({
   value,
@@ -59,26 +37,14 @@ export function BankSelect({
 }: { value: string; onChange: (v: string) => void; error?: string }) {
   const { t } = useLang();
   return (
-    <div>
-      <label htmlFor="bank" className="font-semibold text-[14px] text-ink">
-        {t("Bank")}
-      </label>
-      <select
-        id="bank"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={!!error || undefined}
-        className={`${fieldClass} ${error ? "border-hot focus:border-hot" : ""}`}
-      >
-        <option value="">{t("Choose a bank")}</option>
-        {BANKS.map(([code, name]) => (
-          <option key={code} value={code}>
-            {name}
-          </option>
-        ))}
-      </select>
-      {error && <p className="mt-1.5 text-[13.5px] text-hot">{error}</p>}
-    </div>
+    <Picker
+      label={t("Bank")}
+      value={value}
+      onChange={onChange}
+      error={error}
+      placeholder={t("Choose a bank")}
+      options={BANKS.map(([code, name]) => ({ value: code, label: name }))}
+    />
   );
 }
 
@@ -144,72 +110,6 @@ function PayoutForm({ onSaved, saveLabel }: { onSaved: () => void; saveLabel: st
 }
 
 // ---------- First run: three questions, then you're in ----------
-export function Welcome() {
-  const { t } = useLang();
-  const nav = useNavigate();
-  const { refresh } = useSession();
-  const [params] = useSearchParams();
-  const next = safeNext(params.get("next"));
-  const [step, setStep] = useState(0);
-  const [auto, setAuto] = useState(true);
-  const titles = [t("Where should your pot land?"), t("Never be the late one."), t("Read it how you speak.")];
-  const subs = [
-    t("When it's your turn, this is the account we send your pot to. We check the name with your bank."),
-    t(
-      "Turn on autopay and we'll offer to keep your card at your first payment. Your share then goes out on each due date. You can switch it off any time.",
-    ),
-    t("Ajo can read in English, Pidgin, Yoruba, Igbo or Hausa."),
-  ];
-  const finish = () => {
-    try {
-      localStorage.setItem(AUTOPAY_WISH, auto ? "1" : "0");
-    } catch {
-      // the box just won't be ticked for them
-    }
-    void refresh();
-    nav(next, { replace: true });
-  };
-  const advance = () => (step === 2 ? finish() : setStep(step + 1));
-  return (
-    <div className="flex min-h-svh flex-col bg-sunk">
-      <div className="cover flex h-16 shrink-0 items-center justify-between gap-3 px-4 md:px-10">
-        <Brand light />
-        <Seats total={3} paid={step + 1} />
-      </div>
-      <main key={step} className="rise paper mx-auto my-auto w-[calc(100%-32px)] max-w-[680px] p-5 md:my-12 md:p-10">
-        <p className="tiny-caps text-muted">{t("Question {a} of {b}", { a: step + 1, b: 3 })}</p>
-        <h1 className="display mt-3 text-[34px] md:text-[52px]">{titles[step]}</h1>
-        <p className="mt-4 max-w-[46ch] text-[17px] text-ink-2 leading-relaxed">{subs[step]}</p>
-        <div className="mt-8">
-          {step === 0 && <PayoutForm onSaved={advance} saveLabel={t("Save and continue")} />}
-          {step === 1 && (
-            <div className="flex w-full items-center justify-between gap-4 border-ink border-y-2 py-4 text-left">
-              <span>
-                <span className="block font-bold text-[18px] [font-stretch:112%]">{t("Pay automatically")}</span>
-                <span className="block text-[14px] text-muted">{t("From your saved card, on each due date")}</span>
-              </span>
-              <Toggle label={t("Pay automatically")} on={auto} onChange={setAuto} />
-            </div>
-          )}
-          {step === 2 && <LangToggle onChange={(language) => void api.put("/users/me", { language })} />}
-        </div>
-        <div className="mt-8 flex flex-wrap items-center gap-4">
-          {step > 0 && (
-            <Button kind="hot" size="l" onClick={advance}>
-              {step === 2 ? t("Take me in") : t("Continue")} <Icon name="arrow" />
-            </Button>
-          )}
-          {step < 2 && (
-            <button type="button" onClick={advance} className="font-semibold text-[15px] underline underline-offset-4">
-              {t("Do this later")}
-            </button>
-          )}
-        </div>
-      </main>
-    </div>
-  );
-}
-
 // ---------- Settings ----------
 const TABS = ["Profile", "Payout account", "Payment methods", "Security", "Notifications"] as const;
 
@@ -536,14 +436,7 @@ function TwoStepCard() {
       )}
       {turningOff && (
         <form className="mt-4 grid gap-4" onSubmit={disable} noValidate>
-          <Field
-            label={t("Your password")}
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={f.fields.password}
-          />
+          <SecretField value={password} onChange={setPassword} error={f.fields.password} />
           <div>
             <Button kind="ink" type="submit" disabled={f.busy}>
               {t("Turn it off")}
@@ -562,17 +455,21 @@ function TwoStepCard() {
 
 function PasswordCard() {
   const { t } = useLang();
+  const me = useMe();
+  const { refresh } = useSession();
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [saved, setSaved] = useState(false);
   const f = useSubmit();
+  const action = me.hasPassword ? t("Change password") : t("Add a password");
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const v = check(ChangePassword, { current, next });
     if (!v.ok) return f.invalid(v.fields);
     void f.run(async () => {
       await api.post("/users/me/password", v.data);
+      await refresh();
       setSaved(true);
       setOpen(false);
       setCurrent("");
@@ -582,21 +479,19 @@ function PasswordCard() {
   return (
     <Card className="py-5 md:py-7">
       <h2 className="text-[17px]">{t("Password")}</h2>
+      {!me.hasPassword && !saved && (
+        <p className="mt-1 text-[14px] text-ink-2">
+          {t("You sign in with a code we email you. You can add a password as well, if you'd like one.")}
+        </p>
+      )}
       {saved && <Notice>{t("Password changed. Your other devices have been signed out.")}</Notice>}
       {!open ? (
         <Button kind="line" size="s" className="mt-3" onClick={() => setOpen(true)}>
-          {t("Change password")}
+          {action}
         </Button>
       ) : (
         <form className="mt-3 grid gap-4" onSubmit={submit} noValidate>
-          <Field
-            label={t("Current password")}
-            type="password"
-            autoComplete="current-password"
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-            error={f.fields.current}
-          />
+          <SecretField value={current} onChange={setCurrent} error={f.fields.current} label={t("Current password")} />
           <Field
             label={t("New password")}
             type="password"
@@ -608,7 +503,7 @@ function PasswordCard() {
           {f.error && <Notice tone="hot">{f.error}</Notice>}
           <div>
             <Button kind="ink" type="submit" disabled={f.busy}>
-              {t("Change password")}
+              {action}
             </Button>
           </div>
         </form>
@@ -660,6 +555,7 @@ function NotificationsTab() {
   return (
     <>
       <EmailChoices />
+      <PhoneAlertsCard />
       <PhoneCard />
     </>
   );

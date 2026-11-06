@@ -48,6 +48,25 @@ const me: MeDto["user"] = {
   textsAvailable: true,
   identity: "verified",
   featuresOff: [],
+  hasPassword: true,
+};
+
+// The way in, shown on the demo: nobody is signed in on these screens until they've walked through them.
+const TOUR = /^\/demo\/(signup|signin|start|invites|forgot)/;
+const TOURED = "ajo-demo-in";
+const inTour = () => {
+  try {
+    return TOUR.test(window.location.pathname) && sessionStorage.getItem(TOURED) !== "1";
+  } catch {
+    return false;
+  }
+};
+const finishTour = () => {
+  try {
+    sessionStorage.setItem(TOURED, "1");
+  } catch {
+    // they walk through it again
+  }
 };
 
 type Person = { id: string; name: string };
@@ -87,6 +106,7 @@ const member = (p: Person, i: number, m: Partial<MemberDto>): MemberDto => ({
   receivedAt: null,
   role: "member",
   hasPhoto: false,
+  remindedByMe: false,
   ...m,
 });
 const cycle = (
@@ -167,6 +187,8 @@ function officeDetail(): CircleDetailDto {
       graceDays: 3,
       holdbackPct: 20,
       moneyMode: "online",
+      turnMode: "owner",
+      againOf: null,
       ownerId: "u-ada",
       canManage: false,
       myAutopay: false,
@@ -174,6 +196,7 @@ function officeDetail(): CircleDetailDto {
     members: paid ? members.map((m) => ({ ...m, status: "unpaid", paidAt: null })) : members,
     cycles,
     current: { ...current, paidCount, memberCount: 5, potMinor: 5_000_000, myStatus: paid ? "unpaid" : "unpaid" },
+    again: null,
     books: BOOKS(),
     protection: { heldFromMeMinor: 0, missed: [], comingToMe: [] },
   };
@@ -216,6 +239,8 @@ function familyDetail(): CircleDetailDto {
       graceDays: 3,
       holdbackPct: 20,
       moneyMode: "online",
+      turnMode: "owner",
+      againOf: null,
       ownerId: "u-sade",
       canManage: false,
       myAutopay: true,
@@ -223,12 +248,17 @@ function familyDetail(): CircleDetailDto {
     members,
     cycles,
     current: { ...cycles[1]!, paidCount: 3, memberCount: 4, potMinor: 10_000_000, myStatus: "paid" },
+    again: null,
     books: BOOKS(),
     protection: { heldFromMeMinor: 0, missed: [], comingToMe: [] },
   };
 }
 let lekkiOrder = LEKKI;
 let lekkiStarted = false;
+let lekkiMode: "owner" | "choose" = "owner";
+const lekkiTurns = new Map<string, number>();
+let doneAgain = false;
+const reminded = new Set<string>();
 function lekkiDetail(): CircleDetailDto {
   const cycles = lekkiStarted ? lekkiOrder.map((p, i) => cycle(`cy-l${i + 1}`, i + 1, 12 + i * 30, p, "open")) : [];
   return {
@@ -247,11 +277,16 @@ function lekkiDetail(): CircleDetailDto {
       graceDays: 3,
       holdbackPct: 20,
       moneyMode: "online",
+      turnMode: lekkiMode,
+      againOf: null,
       ownerId: "u-efe",
       canManage: true,
       myAutopay: false,
     },
-    members: lekkiOrder.map((p, i) => member(p, i, { paidOnTime: 0, paidTotal: 0 })),
+    again: null,
+    members: lekkiOrder
+      .map((p, i) => member(p, lekkiTurns.get(p.id) ?? i, { paidOnTime: 0, paidTotal: 0 }))
+      .sort((a, b) => a.position - b.position),
     cycles,
     current: lekkiStarted
       ? {
@@ -287,14 +322,16 @@ function finishedDetail(): CircleDetailDto {
       status: "finished",
       startsOn: dayAt(-210),
       createdAt: at(-225),
-      isOwner: false,
+      isOwner: true,
       ownerName: "Uche Nwosu",
       poolBalanceMinor: 0,
       graceDays: 3,
       holdbackPct: 0,
       moneyMode: "online",
+      turnMode: "owner",
+      againOf: null,
       ownerId: "u-uche",
-      canManage: false,
+      canManage: true,
       myAutopay: false,
     },
     members: ALUMNI.map((p, i) =>
@@ -308,6 +345,9 @@ function finishedDetail(): CircleDetailDto {
     ),
     cycles: ALUMNI.map((p, i) => cycle(`cy-u${i + 1}`, i + 1, dues[i]!, p, "paid_out", dues[i]!)),
     current: null,
+    again: doneAgain
+      ? { circleId: "forming", status: "forming", ownerName: "Efe Okon", inviteToken: null, joined: true }
+      : null,
     books: BOOKS(),
     protection: { heldFromMeMinor: 0, missed: [], comingToMe: [] },
   };
@@ -387,7 +427,13 @@ const home = (): HomeDto => ({
   debts: [],
   savedThisYearMinor: 11_000_000 + (state.officePaid ? 1_000_000 : 0),
   savedCircles: 3,
-  nextPot: { circleId: "family", circle: "Okon family thrift", amountMinor: 10_000_000, date: dayAt(1) },
+  nextPot: {
+    circleId: "family",
+    circle: "Okon family thrift",
+    amountMinor: 10_000_000,
+    date: dayAt(1),
+    moneyMode: "online",
+  },
   receivedMinor: 9_000_000,
   receivedCount: 1,
   circles: circles(),
@@ -693,7 +739,11 @@ function answer(method: string, path: string, body: Record<string, any>): unknow
   });
   if (newer !== undefined) return newer;
   if (method === "GET") {
-    if (path === "/users/me") return { user: me, csrfToken: "demo" } satisfies MeDto;
+    if (path === "/auth/options") return { google: false };
+    if (path === "/users/me") {
+      if (inTour()) throw new ApiError(401, "UNAUTHENTICATED", "Please sign in");
+      return { user: me, csrfToken: "demo" } satisfies MeDto;
+    }
     if (path === "/users/me/sessions") {
       return {
         sessions: [
@@ -714,7 +764,13 @@ function answer(method: string, path: string, body: Record<string, any>): unknow
     if (part[0] === "circles" && part[1]) {
       if (part[1] === "office" && state.officePaid && justPaid()) return officeAfterPaying();
       const d = details[part[1]];
-      if (d) return d();
+      if (d) {
+        const detail = d();
+        return {
+          ...detail,
+          members: detail.members.map((m) => ({ ...m, remindedByMe: reminded.has(`${part[1]}:${m.userId}`) })),
+        };
+      }
     }
     if (part[0] === "payments") return paymentStatus(part[1]!);
     if (part[0] === "invites") {
@@ -733,11 +789,34 @@ function answer(method: string, path: string, body: Record<string, any>): unknow
         graceDays: 3,
         holdbackPct: 20,
         moneyMode: "online",
+        turnMode: lekkiMode,
       };
     }
     throw new ApiError(404, "NOT_FOUND", "Not found");
   }
 
+  if (path === "/auth/code") return { ticketId: "demo" };
+  if (path === "/auth/code/verify" || path === "/auth/signin") {
+    finishTour();
+    return { twoStep: false, created: true };
+  }
+  if (part[0] === "circles" && part[2] === "turn-mode") {
+    lekkiMode = body.mode;
+    if (lekkiMode === "owner") lekkiTurns.clear();
+    return ok;
+  }
+  if (part[0] === "circles" && part[2] === "turn") {
+    lekkiTurns.set(ME_ID, body.position - 1);
+    return ok;
+  }
+  if (part[0] === "circles" && part[2] === "again") {
+    doneAgain = true;
+    return { id: "forming" };
+  }
+  if (part[0] === "circles" && part[2] === "nudge") {
+    reminded.add(`${part[1]}:${body.userId}`);
+    return ok;
+  }
   if (part[0] === "cycles" && part[2] === "contributions") {
     const reference = `ajo_demo_${Date.now().toString(36)}`;
     state.references.set(reference, { circleId: "office", startedAt: Date.now() });

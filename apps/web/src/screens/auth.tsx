@@ -1,18 +1,22 @@
 import {
+  type AuthOptionsDto,
   Forgot as ForgotSchema,
   PASSWORD_MIN,
   Reset as ResetSchema,
   SignIn as SignInSchema,
   SignUp as SignUpSchema,
-  Verify as VerifySchema,
+  type VerifyCodeDto,
+  VerifyCode as VerifyCodeSchema,
 } from "@ajo/shared";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import type { ZodTypeAny, z } from "zod";
-import { ApiError, api, type FieldErrors } from "../lib/api";
+import { API_BASE, ApiError, api, type FieldErrors, isDemo } from "../lib/api";
 import { useLang } from "../lib/lang";
 import { safeNext, useSession } from "../lib/session";
+import { useQuery } from "../lib/use-query";
 import { Button, Field, fieldClass, Notice } from "../ui";
+import { LangSelect } from "../ui/pickers";
 import { Seal } from "../ui/seal";
 import { Brand } from "../ui/shell";
 
@@ -65,15 +69,17 @@ function AuthFrame({
   return (
     <div className="grid min-h-svh bg-white md:grid-cols-[1fr_1fr]">
       <div className="flex flex-col">
-        <div className="cover flex h-16 items-center px-5 md:hidden">
+        <div className="cover flex h-16 items-center justify-between px-5 md:hidden">
           <Link to="/" aria-label="Ajo home">
             <Brand light />
           </Link>
+          <LangSelect light />
         </div>
-        <div className="hidden px-12 pt-8 md:block">
+        <div className="hidden items-center justify-between px-12 pt-8 md:flex">
           <Link to="/" aria-label="Ajo home">
             <Brand />
           </Link>
+          <LangSelect />
         </div>
         <main className="rise mx-auto my-auto w-full max-w-[400px] px-5 py-10 md:px-0">
           <h1 className="display text-[40px] md:text-[48px]">{title}</h1>
@@ -132,19 +138,119 @@ const CodeField = ({
   </div>
 );
 
+/** Continue with Google. Shown only where Google has been switched on. */
+function GoogleButton({ next }: { next: string }) {
+  const { t } = useLang();
+  const options = useQuery<AuthOptionsDto>("/auth/options");
+  if (!options.data?.google) return null;
+  return (
+    <>
+      <a
+        href={`${API_BASE}/auth/google?next=${encodeURIComponent(next)}`}
+        className="flex min-h-14 items-center justify-center gap-3 border-2 border-ink bg-white font-semibold text-[16px] text-ink transition-colors [font-stretch:112%] hover:bg-sunk"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden className="size-5">
+          <path
+            fill="#4285F4"
+            d="M23.5 12.3c0-.8-.1-1.600-.2-2.300H12v4.500h6.500a5.500 5.500 0 0 1-2.400 3.600v3h3.900c2.300-2.100 3.500-5.200 3.500-8.800Z"
+          />
+          <path
+            fill="#34A853"
+            d="M12 24c3.200 0 6-1.100 8-2.900l-3.900-3c-1.100.7-2.500 1.200-4.100 1.200-3.100 0-5.800-2.100-6.700-5H1.200v3.100A12 12 0 0 0 12 24Z"
+          />
+          <path
+            fill="#FBBC05"
+            d="M5.300 14.300a7.200 7.200 0 0 1 0-4.600V6.600H1.200a12 12 0 0 0 0 10.800l4.100-3.100Z"
+          />
+          <path
+            fill="#EA4335"
+            d="M12 4.800c1.800 0 3.300.6 4.600 1.800l3.400-3.400A12 12 0 0 0 1.200 6.600l4.100 3.100c1-2.900 3.600-4.900 6.700-4.900Z"
+          />
+        </svg>
+        {t("Continue with Google")}
+      </a>
+      <p className="my-5 flex items-center gap-3 text-[13px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+        {t("or")}
+      </p>
+    </>
+  );
+}
+
+/** Password if you chose one, or a code we email you if you never did. For the things that can't be undone. */
+export function SecretField({
+  value,
+  onChange,
+  error,
+  label,
+}: { value: string; onChange: (v: string) => void; error?: string; label?: string }) {
+  const { t } = useLang();
+  const { me } = useSession();
+  const [sent, setSent] = useState(false);
+  const [failed, setFailed] = useState("");
+  if (me?.hasPassword) {
+    return (
+      <Field
+        label={label ?? t("Your password")}
+        type="password"
+        autoComplete="current-password"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        error={error}
+      />
+    );
+  }
+  const send = () => {
+    setFailed("");
+    api
+      .post("/users/me/confirm-code")
+      .then(() => setSent(true))
+      .catch((e) => setFailed(e instanceof ApiError ? t(e.message) : t("Something went wrong")));
+  };
+  return (
+    <div>
+      <Field
+        label={t("The code we email you")}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        error={error}
+      />
+      <button type="button" onClick={send} className="mt-2 font-semibold text-[14px] underline underline-offset-4">
+        {sent ? t("Sent. Send it again") : t("Email me the code")}
+      </button>
+      {failed && <Notice tone="hot">{failed}</Notice>}
+    </div>
+  );
+}
+
 export function SignIn() {
   const { t } = useLang();
   const { me, refresh } = useSession();
   const nav = useNavigate();
   const next = useNext();
+  const [params] = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [ticketId, setTicketId] = useState<string | null>(null);
+  const [usePassword, setUsePassword] = useState(false);
+  const [ticketId, setTicketId] = useState<string | null>(params.get("ticket"));
   const [code, setCode] = useState("");
   const f = useSubmit();
+  const googleFailed = params.get("failed") === "google";
 
   if (me && !f.busy) return <Navigate to={next} replace />;
 
+  const sendCode = (e: FormEvent) => {
+    e.preventDefault();
+    const v = check(ForgotSchema, { email });
+    if (!v.ok) return f.invalid(v.fields);
+    void f.run(async () => {
+      const r = await api.post<{ ticketId: string }>("/auth/code", { email: v.data.email });
+      const state: CodeState = { ticketId: r.ticketId, email: v.data.email, next };
+      nav("/signup/verify", { state });
+    });
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const v = check(SignInSchema, { email, password });
@@ -200,7 +306,13 @@ export function SignIn() {
         </>
       }
     >
-      <form className="grid gap-5" onSubmit={submit} noValidate>
+      {googleFailed && (
+        <div className="mb-4">
+          <Notice tone="hot">{t("Google couldn't sign you in. Try again, or use your email.")}</Notice>
+        </div>
+      )}
+      <GoogleButton next={next} />
+      <form className="grid gap-5" onSubmit={usePassword ? submit : sendCode} noValidate>
         <Field
           label={t("Email")}
           type="email"
@@ -209,29 +321,40 @@ export function SignIn() {
           onChange={(e) => setEmail(e.target.value)}
           error={f.fields.email}
         />
-        <Field
-          label={t("Password")}
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={f.fields.password}
-        />
-        <div className="text-right">
-          <Link to="/forgot" className="text-[13px] underline">
-            {t("Forgot password?")}
-          </Link>
-        </div>
+        {usePassword && (
+          <>
+            <Field
+              label={t("Password")}
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              error={f.fields.password}
+            />
+            <div className="text-right">
+              <Link to="/forgot" className="text-[13px] underline">
+                {t("Forgot password?")}
+              </Link>
+            </div>
+          </>
+        )}
         {f.error && <Notice tone="hot">{f.error}</Notice>}
         <Button kind="ink" size="l" type="submit" disabled={f.busy}>
-          {t("Continue")}
+          {usePassword ? t("Continue") : t("Send me a code")}
         </Button>
+        <button
+          type="button"
+          onClick={() => setUsePassword(!usePassword)}
+          className="justify-self-center font-semibold text-[14px] underline underline-offset-4"
+        >
+          {usePassword ? t("Email me a code instead") : t("Use my password instead")}
+        </button>
       </form>
     </AuthFrame>
   );
 }
 
-type SignupState = { ticketId: string; email: string; name: string; next: string };
+type CodeState = { ticketId: string; email: string; name?: string; next: string };
 
 export function SignUp() {
   const { t } = useLang();
@@ -247,15 +370,15 @@ export function SignUp() {
     const v = check(SignUpSchema, { name, email });
     if (!v.ok) return f.invalid(v.fields);
     void f.run(async () => {
-      const r = await api.post<{ ticketId: string }>("/auth/signup", v.data);
-      const state: SignupState = { ticketId: r.ticketId, email: v.data.email, name: v.data.name, next };
+      const r = await api.post<{ ticketId: string }>("/auth/code", v.data);
+      const state: CodeState = { ticketId: r.ticketId, email: v.data.email, name: v.data.name, next };
       nav("/signup/verify", { state });
     });
   };
   return (
     <AuthFrame
       title={t("Create your account")}
-      sub={t("Start a circle, or join one you were invited to.")}
+      sub={t("Your name and your email. No password to remember.")}
       foot={
         <>
           {t("Already have an account?")}{" "}
@@ -265,6 +388,7 @@ export function SignUp() {
         </>
       }
     >
+      <GoogleButton next={next} />
       <form className="grid gap-5" onSubmit={submit} noValidate>
         <Field
           label={t("Full name")}
@@ -290,36 +414,82 @@ export function SignUp() {
   );
 }
 
+/** The code, whichever door you came through. It signs you in, or starts your account. */
 export function VerifySignup() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { refresh } = useSession();
   const nav = useNavigate();
-  const { state } = useLocation() as { state: SignupState | null };
+  const { state } = useLocation() as { state: CodeState | null };
   const [ticketId, setTicketId] = useState(state?.ticketId ?? "");
   const [code, setCode] = useState("");
-  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [needName, setNeedName] = useState(false);
   const [resent, setResent] = useState(false);
   const f = useSubmit();
   if (!state) return <Navigate to="/signup" replace />;
-  const left = PASSWORD_MIN - password.length;
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const v = check(VerifySchema, { ticketId, code, password });
+  const send = (typed: string, typedName?: string) => {
+    const v = check(VerifyCodeSchema, {
+      ticketId,
+      code: typed,
+      name: typedName || state.name || undefined,
+      language: lang,
+    });
     if (!v.ok) return f.invalid(v.fields);
     void f.run(async () => {
-      await api.post("/auth/verify", v.data);
+      const r = await api.post<VerifyCodeDto>("/auth/code/verify", v.data);
+      if ("needName" in r) {
+        setNeedName(true);
+        return;
+      }
+      if (r.twoStep) {
+        nav(`/signin?${new URLSearchParams({ ticket: r.ticketId, next: state.next })}`, { replace: true });
+        return;
+      }
       await refresh();
-      nav(state.next === "/" ? "/welcome" : `/welcome?next=${encodeURIComponent(state.next)}`, { replace: true });
+      nav(state.next, { replace: true });
     });
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    send(code, name);
+  };
+  const type = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 6);
+    setCode(digits);
+    // six digits are all it needs: no button to find with your thumb
+    if (digits.length === 6 && !needName && !f.busy) send(digits);
   };
   const resend = () =>
     void f.run(async () => {
-      const r = await api.post<{ ticketId: string }>("/auth/signup", { email: state.email, name: state.name });
+      const r = await api.post<{ ticketId: string }>("/auth/code", {
+        email: state.email,
+        ...(state.name ? { name: state.name } : {}),
+      });
       setTicketId(r.ticketId);
+      setCode("");
       setResent(true);
     });
 
+  if (needName) {
+    return (
+      <AuthFrame title={t("What should we call you?")} sub={t("This is the name your circle will see.")}>
+        <form className="grid gap-5" onSubmit={submit} noValidate>
+          <Field
+            label={t("Full name")}
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            error={f.fields.name}
+          />
+          {f.error && <Notice tone="hot">{f.error}</Notice>}
+          <Button kind="ink" size="l" type="submit" disabled={f.busy}>
+            {t("Continue")}
+          </Button>
+        </form>
+      </AuthFrame>
+    );
+  }
   return (
     <AuthFrame
       title={t("Check your email")}
@@ -337,29 +507,17 @@ export function VerifySignup() {
         <CodeField
           label={t("Code")}
           value={code}
-          onChange={setCode}
+          onChange={type}
           maxLength={6}
           inputMode="numeric"
           autoComplete="one-time-code"
           error={f.fields.code}
         />
-        <Field
-          label={t("Choose a password")}
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={f.fields.password}
-          hint={
-            left > 0
-              ? t("{n} more characters. A short sentence works well.", { n: left })
-              : t("Long enough. We'll check it hasn't been in a data breach.")
-          }
-        />
+        {isDemo && <p className="text-[14px] text-muted">{t("This is the demo: any 6 digits will do.")}</p>}
         {resent && !f.error && <Notice>{t("A new code is on its way.")}</Notice>}
         {f.error && <Notice tone="hot">{f.error}</Notice>}
         <Button kind="ink" size="l" type="submit" disabled={f.busy}>
-          {t("Verify and continue")}
+          {t("Continue")}
         </Button>
       </form>
     </AuthFrame>

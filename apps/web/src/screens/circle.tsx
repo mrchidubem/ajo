@@ -8,6 +8,7 @@ import {
   type CreatedInviteDto,
   CreateCircle,
   type InviteDto,
+  type MemberDto,
   paymentFeeMinor,
   type MemberRecordDto,
   type PaymentStatusDto,
@@ -62,9 +63,9 @@ import {
   td,
   th,
 } from "../ui";
+import { DateField, LangSelect, Picker } from "../ui/pickers";
 import { Seal, SealedRing, SealMeter } from "../ui/seal";
 import { Brand } from "../ui/shell";
-import { wantsAutopay } from "./account";
 import { check, useSubmit } from "./auth";
 import { circleMeter, circleState } from "./home";
 import {
@@ -77,6 +78,7 @@ import {
   type PayMethod,
   PayMethodPicker,
   PotDay,
+  PotBand,
   ProtectionPanel,
   ReadAloud,
   ShareRing,
@@ -172,33 +174,276 @@ export function Circles() {
 }
 
 // ---------- New circle ----------
+type Draft = {
+  name: string;
+  amount: string;
+  size: number;
+  frequency: "monthly" | "weekly";
+  startsOn: string;
+  holdbackPct: number;
+  graceDays: number;
+  moneyMode: "online" | "cash";
+  turnMode: "owner" | "choose";
+};
+const dayPlus = (iso: string, days: number) =>
+  new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+const newDraft = (): Draft => ({
+  name: "",
+  amount: "10,000",
+  size: 5,
+  frequency: "monthly",
+  startsOn: dayPlus(todayInLagos(), 7),
+  holdbackPct: DEFAULT_HOLDBACK_PCT,
+  graceDays: DEFAULT_GRACE_DAYS,
+  moneyMode: "online",
+  turnMode: "owner",
+});
+const draftBody = (d: Draft) => ({
+  name: d.name,
+  contributionMinor: koboFromText(d.amount),
+  frequency: d.frequency,
+  maxMembers: d.size,
+  startsOn: d.startsOn,
+  graceDays: d.graceDays,
+  holdbackPct: d.moneyMode === "cash" ? 0 : d.holdbackPct,
+  moneyMode: d.moneyMode,
+  turnMode: d.turnMode,
+});
+
+function Segments<V extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: { label: string; value: V; onChange: (v: V) => void; options: readonly (readonly [V, string])[] }) {
+  return (
+    <fieldset>
+      <legend className="font-semibold text-[14px]">{label}</legend>
+      <div className="mt-1.5 grid grid-cols-2 gap-1 bg-sunk p-1">
+        {options.map(([x, word]) => (
+          <button
+            key={x}
+            type="button"
+            aria-pressed={value === x}
+            onClick={() => onChange(x)}
+            className={`min-h-10 px-2 text-[14px] ${value === x ? "seg-on bg-ink font-semibold text-white" : "text-ink-2"}`}
+          >
+            {word}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** The ring being built, as you type. You see what you're making before anyone asks you for anything. */
+function RingPreview({ draft }: { draft: Draft }) {
+  const { t } = useLang();
+  const kobo = koboFromText(draft.amount);
+  const count = Math.min(Math.max(draft.size || 2, 2), 50);
+  const pot = kobo * count;
+  const seats = Array.from({ length: count }, (_, i) =>
+    i === 0 ? t("Your seat") : count > 8 ? String(i + 1) : t("Seat {n}", { n: i + 1 }),
+  );
+  const rounds = draft.frequency === "weekly" ? t("{n} weeks", { n: count }) : t("{n} months", { n: count });
+  return (
+    <div className="grid gap-5">
+      <div className="cover relative overflow-hidden px-4 py-6 md:px-6 md:py-8">
+        <p className="tiny-caps text-muted">{t("What everyone is signing up for")}</p>
+        <div className="mt-5">
+          <SealedRing seed={draft.name || "your circle"}>
+            <NameRing
+              names={seats}
+              light
+              unpaid={seats.flatMap((_, i) => (i === 0 ? [] : [i]))}
+              label={t("{a} of {b} joined", { a: 1, b: count })}
+            >
+              <p className="tiny-caps text-muted">{t("Each pot")}</p>
+              <p className="display my-2 text-[length:min(10.5cqi,56px)]">{naira(pot)}</p>
+              <p className="tiny-caps text-muted">{rounds}</p>
+            </NameRing>
+          </SealedRing>
+        </div>
+        <p className="mt-5 text-[16px] leading-snug">
+          {t(
+            "Saving alone, {pot} takes {rounds}. Here, the first person has it from the start, and everyone gets a turn. No loan, no interest.",
+            {
+              pot: naira(pot),
+              rounds,
+            },
+          )}
+        </p>
+      </div>
+      <Card>
+        <dl className="divide-y divide-line text-[14px]">
+          {[
+            [t("Each member pays"), `${naira(kobo)} ${frequencyWord(draft.frequency, t)}`],
+            [t("Each member receives"), t("{amount}, once", { amount: naira(pot) })],
+            [t("Runs for"), rounds],
+            [t("If someone is late"), t("{n} days of grace, then the pot goes out", { n: draft.graceDays })],
+            ...(draft.moneyMode === "online" && draft.holdbackPct > 0
+              ? [
+                  [
+                    t("The first person gets"),
+                    t("{amount} now, the rest as they finish paying", {
+                      amount: naira(pot - holdbackMinor(pot, draft.holdbackPct, kobo * (count - 1))),
+                    }),
+                  ],
+                ]
+              : []),
+          ].map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4 py-2.5">
+              <dt className="text-muted">{k}</dt>
+              <dd className="num text-right font-medium">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+    </div>
+  );
+}
+
+function CircleBuilder({
+  draft,
+  change,
+  f,
+  onSubmit,
+  submitLabel,
+  cancel,
+}: {
+  draft: Draft;
+  change: (next: Partial<Draft>) => void;
+  f: ReturnType<typeof useSubmit>;
+  onSubmit: (e: FormEvent) => void;
+  submitLabel: string;
+  cancel?: ReactNode;
+}) {
+  const { t } = useLang();
+  const [more, setMore] = useState(false);
+  const moreHasError = !!(f.fields.startsOn || f.fields.graceDays || f.fields.holdbackPct);
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
+      <Card className="py-5 md:py-7">
+        <form className="grid gap-4" onSubmit={onSubmit} noValidate>
+          <Field
+            label={t("Circle name")}
+            placeholder={t("Office circle")}
+            value={draft.name}
+            onChange={(e) => change({ name: e.target.value })}
+            error={f.fields.name}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label={t("Each member pays (₦)")}
+              inputMode="numeric"
+              value={draft.amount}
+              onChange={(e) => change({ amount: e.target.value })}
+              error={f.fields.contributionMinor}
+            />
+            <Field
+              label={t("Number of members")}
+              type="number"
+              min={2}
+              max={50}
+              value={draft.size || ""}
+              onChange={(e) => change({ size: Number(e.target.value) })}
+              error={f.fields.maxMembers}
+            />
+          </div>
+          <Segments
+            label={t("How often")}
+            value={draft.frequency}
+            onChange={(frequency) => change({ frequency })}
+            options={[
+              ["monthly", t("Monthly")],
+              ["weekly", t("Weekly")],
+            ]}
+          />
+          <details
+            open={more || moreHasError}
+            onToggle={(e) => setMore(e.currentTarget.open)}
+            className="border-line border-t pt-3"
+          >
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-[15px] underline-offset-4 hover:underline">
+              {t("More choices")}
+            </summary>
+            <div className="mt-2 grid gap-4">
+              <DateField
+                label={t("First payment due")}
+                min={todayInLagos()}
+                value={draft.startsOn}
+                onChange={(startsOn) => change({ startsOn })}
+                error={f.fields.startsOn}
+              />
+              <Segments
+                label={t("How the money moves")}
+                value={draft.moneyMode}
+                onChange={(moneyMode) => change({ moneyMode })}
+                options={[
+                  ["online", t("Through Ajo")],
+                  ["cash", t("Cash, with a collector")],
+                ]}
+              />
+              {draft.moneyMode === "cash" && (
+                <p className="-mt-3 text-[13px] text-muted">
+                  {t("Ajo never holds the cash. It keeps the record, and both sides confirm every handover.")}
+                </p>
+              )}
+              <Segments
+                label={t("Who decides the turns")}
+                value={draft.turnMode}
+                onChange={(turnMode) => change({ turnMode })}
+                options={[
+                  ["owner", t("I do")],
+                  ["choose", t("Everyone picks their own")],
+                ]}
+              />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label={t("Days of grace after the due date")}
+                  type="number"
+                  min={0}
+                  max={14}
+                  value={draft.graceDays}
+                  onChange={(e) => change({ graceDays: Number(e.target.value) })}
+                  error={f.fields.graceDays}
+                />
+                {draft.moneyMode === "online" && (
+                  <Picker
+                    label={t("Held back from early pots")}
+                    value={String(draft.holdbackPct)}
+                    onChange={(p) => change({ holdbackPct: Number(p) })}
+                    options={HOLDBACK_CHOICES.map((p) => ({
+                      value: String(p),
+                      label: p === 0 ? t("Nothing") : `${p}%`,
+                    }))}
+                  />
+                )}
+              </div>
+            </div>
+          </details>
+          {f.error && <Notice tone="hot">{f.error}</Notice>}
+          <div className="flex flex-wrap gap-2">
+            <Button kind="hot" size="l" type="submit" disabled={f.busy}>
+              {submitLabel}
+            </Button>
+            {cancel}
+          </div>
+        </form>
+      </Card>
+      <RingPreview draft={draft} />
+    </div>
+  );
+}
+
 export function NewCircle() {
   const { t } = useLang();
   const nav = useNavigate();
-  const [name, setName] = useState("");
-  const [amount, setAmount] = useState("10,000");
-  const [size, setSize] = useState(5);
-  const [frequency, setFrequency] = useState<"monthly" | "weekly">("monthly");
-  const [startsOn, setStartsOn] = useState(todayInLagos());
-  const [holdbackPct, setHoldback] = useState(DEFAULT_HOLDBACK_PCT);
-  const [graceDays, setGrace] = useState(DEFAULT_GRACE_DAYS);
-  const [moneyMode, setMode] = useState<"online" | "cash">("online");
+  const [draft, setDraft] = useState(newDraft);
   const f = useSubmit();
-  const kobo = koboFromText(amount);
-  const count = Math.min(Math.max(size || 2, 2), 50);
-
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const v = check(CreateCircle, {
-      name,
-      contributionMinor: kobo,
-      frequency,
-      maxMembers: size,
-      startsOn,
-      graceDays,
-      holdbackPct: moneyMode === "cash" ? 0 : holdbackPct,
-      moneyMode,
-    });
+    const v = check(CreateCircle, draftBody(draft));
     if (!v.ok) return f.invalid(v.fields);
     void f.run(async () => {
       const r = await api.post<{ id: string }>("/circles", v.data);
@@ -210,150 +455,108 @@ export function NewCircle() {
       title={t("New circle")}
       sub={t("These rules are fixed once the circle starts, so everyone knows where they stand.")}
     >
-      <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
-        <Card className="py-5 md:py-7">
-          <form className="grid gap-4" onSubmit={submit} noValidate>
-            <Field
-              label={t("Circle name")}
-              placeholder={t("Office circle")}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              error={f.fields.name}
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label={t("Each member pays (₦)")}
-                inputMode="numeric"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                error={f.fields.contributionMinor}
-              />
-              <Field
-                label={t("Number of members")}
-                type="number"
-                min={2}
-                max={50}
-                value={size || ""}
-                onChange={(e) => setSize(Number(e.target.value))}
-                error={f.fields.maxMembers}
-              />
-            </div>
-            <fieldset>
-              <legend className="font-semibold text-[14px]">{t("How often")}</legend>
-              <div className="mt-1.5 grid grid-cols-2 gap-1 bg-sunk p-1">
-                {(["monthly", "weekly"] as const).map((x) => (
-                  <button
-                    key={x}
-                    type="button"
-                    aria-pressed={frequency === x}
-                    onClick={() => setFrequency(x)}
-                    className={`min-h-10 text-[14px] ${frequency === x ? "bg-ink font-semibold text-white" : "text-ink-2"}`}
-                  >
-                    {x === "monthly" ? t("Monthly") : t("Weekly")}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <Field
-              label={t("First payment due")}
-              type="date"
-              min={todayInLagos()}
-              value={startsOn}
-              onChange={(e) => setStartsOn(e.target.value)}
-              error={f.fields.startsOn}
-            />
-            <fieldset>
-              <legend className="font-semibold text-[14px]">{t("How the money moves")}</legend>
-              <div className="mt-1.5 grid grid-cols-2 gap-1 bg-sunk p-1">
-                {(["online", "cash"] as const).map((x) => (
-                  <button
-                    key={x}
-                    type="button"
-                    aria-pressed={moneyMode === x}
-                    onClick={() => setMode(x)}
-                    className={`min-h-10 text-[14px] ${moneyMode === x ? "bg-ink font-semibold text-white" : "text-ink-2"}`}
-                  >
-                    {x === "online" ? t("Through Ajo") : t("Cash, with a collector")}
-                  </button>
-                ))}
-              </div>
-              {moneyMode === "cash" && (
-                <p className="mt-1 text-[13px] text-muted">
-                  {t("Ajo never holds the cash. It keeps the record, and both sides confirm every handover.")}
-                </p>
-              )}
-            </fieldset>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label={t("Days of grace after the due date")}
-                type="number"
-                min={0}
-                max={14}
-                value={graceDays}
-                onChange={(e) => setGrace(Number(e.target.value))}
-                error={f.fields.graceDays}
-              />
-              {moneyMode === "online" && (
-                <div>
-                  <label htmlFor="holdback" className="font-semibold text-[14px] text-ink">
-                    {t("Held back from early pots")}
-                  </label>
-                  <select
-                    id="holdback"
-                    value={holdbackPct}
-                    onChange={(e) => setHoldback(Number(e.target.value))}
-                    className={fieldClass}
-                  >
-                    {HOLDBACK_CHOICES.map((p) => (
-                      <option key={p} value={p}>
-                        {p === 0 ? t("Nothing") : `${p}%`}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-            {f.error && <Notice tone="hot">{f.error}</Notice>}
-            <div className="flex flex-wrap gap-2">
-              <Button kind="ink" size="l" type="submit" disabled={f.busy}>
-                {t("Create circle")}
-              </Button>
-              <LinkButton to="/circles" kind="ghost" size="l">
-                {t("Cancel")}
-              </LinkButton>
-            </div>
-          </form>
-        </Card>
-        <Card className="py-5 md:py-7">
-          <p className="tiny-caps">{t("What everyone is signing up for")}</p>
-          <p className="tiny-caps mt-5 text-muted">{t("Each pot")}</p>
-          <p className="display mt-2 text-[56px]">{naira(kobo * count)}</p>
-          <dl className="mt-5 divide-y divide-line text-[14px]">
-            {[
-              [t("Each member pays"), `${naira(kobo)} ${frequencyWord(frequency, t)}`],
-              [t("Each member receives"), t("{amount}, once", { amount: naira(kobo * count) })],
-              [t("Runs for"), frequency === "weekly" ? t("{n} weeks", { n: count }) : t("{n} months", { n: count })],
-              [t("If someone is late"), t("{n} days of grace, then the pot goes out", { n: graceDays })],
-              ...(moneyMode === "online" && holdbackPct > 0
-                ? [
-                    [
-                      t("The first person gets"),
-                      t("{amount} now, the rest as they finish paying", {
-                        amount: naira(kobo * count - holdbackMinor(kobo * count, holdbackPct, kobo * (count - 1))),
-                      }),
-                    ],
-                  ]
-                : []),
-            ].map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 py-2.5">
-                <dt className="text-muted">{k}</dt>
-                <dd className="num text-right font-medium">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
-      </div>
+      <CircleBuilder
+        draft={draft}
+        change={(next) => setDraft({ ...draft, ...next })}
+        f={f}
+        onSubmit={submit}
+        submitLabel={t("Create circle")}
+        cancel={
+          <LinkButton to="/circles" kind="ghost" size="l">
+            {t("Cancel")}
+          </LinkButton>
+        }
+      />
     </Page>
+  );
+}
+
+const DRAFT_KEY = "ajo-circle-draft";
+const savedDraft = (): Draft | null => {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? { ...newDraft(), ...(JSON.parse(raw) as Partial<Draft>) } : null;
+  } catch {
+    return null;
+  }
+};
+const keepDraft = (d: Draft | null) => {
+  try {
+    if (d) localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    else localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // no storage: they fill it in once more after signing up
+  }
+};
+
+/** The first thing a new person does: build the circle, then say who they are. It waits for them while they do. */
+export function StartCircle() {
+  const { t } = useLang();
+  const nav = useNavigate();
+  const { me, checking } = useSession();
+  const [params] = useSearchParams();
+  const [draft, setDraft] = useState(() => savedDraft() ?? newDraft());
+  const f = useSubmit();
+  const asked = useRef(false);
+  const create = useCallback(
+    (body: ReturnType<typeof draftBody>) => {
+      const v = check(CreateCircle, body);
+      if (!v.ok) return f.invalid(v.fields);
+      void f.run(async () => {
+        const r = await api.post<{ id: string }>("/circles", v.data);
+        keepDraft(null);
+        nav(`/circles/${r.id}`, { replace: true });
+      });
+    },
+    [f.invalid, f.run, nav],
+  );
+  // back from signing up: their circle was waiting
+  useEffect(() => {
+    if (asked.current || !me || params.get("resume") !== "1") return;
+    asked.current = true;
+    create(draftBody(draft));
+  }, [me, params, draft, create]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const body = draftBody(draft);
+    const v = check(CreateCircle, body);
+    if (!v.ok) return f.invalid(v.fields);
+    if (me) return create(body);
+    keepDraft(draft);
+    nav(`/signup?next=${encodeURIComponent("/start?resume=1")}`);
+  };
+  return (
+    <div className="desk min-h-svh bg-sunk">
+      <header className="cover border-white/15 border-b">
+        <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 md:px-10">
+          <Link to="/" aria-label="Ajo home">
+            <Brand light />
+          </Link>
+          <span className="flex items-center gap-4">
+            <LangSelect light />
+            {!me && !checking && (
+              <Link to="/signin" className="font-semibold text-[15px] text-white hover:text-[#ff7a52]">
+                {t("Sign in")}
+              </Link>
+            )}
+          </span>
+        </div>
+      </header>
+      <main className="mx-auto max-w-[1320px] px-4 pt-7 pb-16 md:px-10 md:pt-12">
+        <h1 className="display text-[40px] md:text-[64px]">{t("Build your circle.")}</h1>
+        <p className="mt-3 mb-6 max-w-[52ch] text-[17px] text-ink-2 md:mb-9">
+          {t("See exactly what it looks like first. You only tell us who you are when you're ready to invite people.")}
+        </p>
+        <CircleBuilder
+          draft={draft}
+          change={(next) => setDraft({ ...draft, ...next })}
+          f={f}
+          onSubmit={submit}
+          submitLabel={me ? t("Create circle") : t("Save it and invite people")}
+        />
+      </main>
+    </div>
   );
 }
 
@@ -364,7 +567,7 @@ export function CircleDetail() {
   const me = useMe();
   const detail = useQuery<CircleDetailDto>(`/circles/${id}`);
   return (
-    <Loaded query={detail}>
+    <Loaded query={detail} whole>
       {(d) => {
         if (d.circle.status === "forming") return <Forming d={d} reload={detail.reload} />;
         const c = d.circle;
@@ -381,7 +584,7 @@ export function CircleDetail() {
           ["book", t("Sealed book")],
           ["turns", t("Turns")],
           ...(c.moneyMode === "cash" ? ([["cash", t("Cash")]] as const) : []),
-          ["messages", t("Messages")],
+          ["messages", t("Wall")],
           ["disputes", t("Problems")],
           ["settings", t("Settings")],
         ] as const;
@@ -404,7 +607,7 @@ export function CircleDetail() {
               <CircleTabs label={c.name} tabs={tabs.filter(([path]) => !off(path))} id={id} />
             </Cover>
             <PotDay d={d} />
-            {!tab && <Overview d={d} id={id} />}
+            {!tab && <Overview d={d} id={id} reload={detail.reload} />}
             {tab && (
               <div className="mx-auto mt-6 max-w-[1240px] md:mt-8">
                 {tab === "members" && <MembersTab d={d} id={id} />}
@@ -456,7 +659,105 @@ function CircleTabs({ label, tabs, id }: { label: string; tabs: readonly (readon
   );
 }
 
-function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
+/** A polite nudge to someone who hasn't paid, near the due date. Once per person, per cycle. */
+function RemindButton({ m, circleId, reload }: { m: MemberDto; circleId: string; reload: () => Promise<void> }) {
+  const { t } = useLang();
+  const [sent, setSent] = useState(m.remindedByMe);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (sent) return <span className="text-[13px] text-muted">{t("Reminded")}</span>;
+  const send = () => {
+    setBusy(true);
+    setError("");
+    api
+      .post(`/circles/${circleId}/nudge`, { userId: m.userId })
+      .then(async () => {
+        setSent(true);
+        await reload();
+      })
+      .catch((e) => setError(t(errorText(e))))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <>
+      <Button kind="line" size="s" disabled={busy} onClick={send} aria-label={t("Remind {name}", { name: m.name })}>
+        {t("Remind")}
+      </Button>
+      {error && (
+        <span role="alert" className="w-full text-right text-[13px] text-hot">
+          {error}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** A finished circle isn't the end: the same people, one more round. */
+function RunAgain({ d }: { d: CircleDetailDto }) {
+  const { t } = useLang();
+  const nav = useNavigate();
+  const [startsOn, setStartsOn] = useState(dayPlus(todayInLagos(), 7));
+  const f = useSubmit();
+  const a = d.again;
+  if (a && (a.joined || d.circle.canManage)) {
+    return (
+      <LinkButton to={`/circles/${a.circleId}`} kind="hot" size="l" className="mt-6">
+        {t("Open the next round")} <Icon name="arrow" />
+      </LinkButton>
+    );
+  }
+  if (a?.inviteToken) {
+    return (
+      <div className="mt-6">
+        <p className="text-[16px]">
+          {t("{name} has started a new round. You're not in until you say so.", { name: a.ownerName })}
+        </p>
+        <LinkButton to={`/invites/${a.inviteToken}`} kind="hot" size="l" className="mt-3">
+          {t("See the new round")} <Icon name="arrow" />
+        </LinkButton>
+      </div>
+    );
+  }
+  if (!d.circle.canManage) {
+    return (
+      <p className="mt-6 text-[15px] text-ink-2">
+        {t("Want another round? {name} can start it from here.", { name: d.circle.ownerName })}
+      </p>
+    );
+  }
+  const go = () =>
+    void f.run(async () => {
+      const r = await api.post<{ id: string }>(`/circles/${d.circle.id}/again`, { startsOn });
+      nav(`/circles/${r.id}`);
+    });
+  return (
+    <div className="uncover paper mt-6 max-w-[440px] p-4 md:p-5">
+      <h3 className="text-[18px]">{t("Run it again")}</h3>
+      <p className="mt-1 text-[14px] text-ink-2">
+        {t("Same rules, same amount. Everyone from this round is told, and joins with one tap.")}
+      </p>
+      <div className="mt-3">
+        <DateField
+          label={t("First payment due")}
+          min={todayInLagos()}
+          value={startsOn}
+          onChange={setStartsOn}
+          error={f.fields.startsOn}
+        />
+      </div>
+      {f.error && (
+        <div className="mt-2">
+          <Notice tone="hot">{f.error}</Notice>
+        </div>
+      )}
+      <Button kind="hot" className="mt-3 w-full" disabled={f.busy} onClick={go}>
+        {t("Start the next round")}
+      </Button>
+    </div>
+  );
+}
+
+function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: () => Promise<void> }) {
   const { t } = useLang();
   const me = useMe();
   const [sheet, setSheet] = useState(false);
@@ -491,6 +792,7 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
               >
                 {t("See every kobo")}
               </Link>
+              <RunAgain d={d} />
             </div>
             <SealedRing seed={d.circle.id}>
               <NameRing names={names} light label={t("Every name is solid. This circle is finished.")}>
@@ -517,6 +819,8 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
   const everyonePaid = unpaid.length === 0;
   const iReceive = cur.recipientId === me.id;
   const days = daysUntil(cur.dueOn);
+  const myTurn = d.cycles.find((y) => y.recipientId === me.id && y.status !== "paid_out");
+  const canRemind = (m: MemberDto) => !m.isMe && m.status !== "paid" && cur.status === "open" && days <= 3;
   return (
     <>
       <Cover>
@@ -591,6 +895,16 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
           </SealedRing>
         </div>
       </Cover>
+      {myTurn && !(iReceive && everyonePaid) && (
+        <div className="mx-auto mt-5 max-w-[1240px] md:mt-8">
+          <PotBand
+            circle={d.circle.name}
+            date={myTurn.dueOn}
+            potMinor={d.circle.contributionMinor * d.members.length}
+            moneyMode={d.circle.moneyMode}
+          />
+        </div>
+      )}
       <div className="mx-auto mt-5 grid max-w-[1240px] items-start gap-5 md:mt-8 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
         <Paper>
           <ol>
@@ -620,10 +934,13 @@ function Overview({ d, id }: { d: CircleDetailDto; id: string }) {
                 {m.status === "paid" ? (
                   <Stamp r={stampLean(i)}>PAID</Stamp>
                 ) : (
-                  <span
-                    className={`tiny-caps border border-dashed px-2 py-1 ${m.overdue ? "border-hot bg-hot-tint text-hot" : "border-hot text-hot"}`}
-                  >
-                    {m.overdue ? t("Late") : t("Due")}
+                  <span className="flex flex-wrap items-center justify-end gap-2">
+                    {canRemind(m) && <RemindButton m={m} circleId={id} reload={reload} />}
+                    <span
+                      className={`tiny-caps border border-dashed px-2 py-1 ${m.overdue ? "border-hot bg-hot-tint text-hot" : "border-hot text-hot"}`}
+                    >
+                      {m.overdue ? t("Late") : t("Due")}
+                    </span>
                   </span>
                 )}
               </li>
@@ -708,7 +1025,7 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
   const cur = d.current!;
   // one key for this sheet: pressing twice sends the same request, and the server answers the same
   const key = useRef(crypto.randomUUID());
-  const [autopay, setAutopay] = useState(wantsAutopay() || d.circle.myAutopay);
+  const [autopay, setAutopay] = useState(d.circle.myAutopay);
   const [method, setMethod] = useState<PayMethod>("bank_transfer");
   const f = useSubmit();
   const go = () =>
@@ -1191,17 +1508,100 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
 }
 
 // ---------- Before the start ----------
+function InviteCard({ c, places }: { c: CircleDetailDto["circle"]; places: number }) {
+  const { t } = useLang();
+  const [invite, setInvite] = useState<CreatedInviteDto | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
+  // the link is ready the moment you arrive: sharing it is the next thing anyone wants to do
+  useEffect(() => {
+    let gone = false;
+    api
+      .post<CreatedInviteDto>(`/circles/${c.id}/invites`)
+      .then((made) => {
+        if (!gone) setInvite(made);
+      })
+      .catch((e) => {
+        if (!gone) setError(t(errorText(e)));
+      });
+    return () => {
+      gone = true;
+    };
+  }, [c.id, t]);
+  const copy = async () => {
+    if (!invite) return;
+    try {
+      await navigator.clipboard.writeText(invite.url);
+      setCopied(true);
+    } catch {
+      setError(t("Your browser wouldn't copy it. Select the link and copy it by hand."));
+    }
+  };
+  const message = invite
+    ? t("Join my savings circle, {name}, on Ajo. See who's in and what it costs: {url}", {
+        name: c.name,
+        url: invite.url,
+      })
+    : "";
+  const share = () => void navigator.share?.({ text: message }).catch(() => {});
+  return (
+    <Card className="py-5 md:py-7">
+      <h2 className="text-[17px]">{t("Invite people")}</h2>
+      <p className="mt-0.5 text-[14px] text-ink-2">
+        {places
+          ? t("Anyone with this link can join until the circle is full. It expires in 7 days.")
+          : t("The circle is full")}
+      </p>
+      {error && (
+        <div className="mt-2">
+          <Notice tone="hot">{error}</Notice>
+        </div>
+      )}
+      {invite && places > 0 && (
+        <>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-14 flex-1 basis-[200px] items-center justify-center gap-2 bg-hot px-5 font-semibold text-[16px] text-white transition-colors [font-stretch:112%] hover:bg-hot-2"
+            >
+              {t("Send on WhatsApp")} <Icon name="arrow" />
+            </a>
+            {"share" in navigator && (
+              <Button kind="line" size="l" onClick={share}>
+                {t("Share")}
+              </Button>
+            )}
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <input
+              readOnly
+              aria-label={t("Invite link")}
+              value={invite.url}
+              onFocus={(e) => e.target.select()}
+              className="type min-h-11 min-w-0 flex-1 bg-sunk px-3 text-[14px]"
+            />
+            <Button kind="line" onClick={() => void copy()}>
+              {copied ? t("Copied") : t("Copy")}
+            </Button>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
 function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void> }) {
   const { t } = useLang();
   const nav = useNavigate();
   const c = d.circle;
   const [order, setOrder] = useState(d.members);
-  const [invite, setInvite] = useState<CreatedInviteDto | null>(null);
-  const [copied, setCopied] = useState(false);
   const [share, setShare] = useState(false);
   const f = useSubmit();
   useEffect(() => setOrder(d.members), [d.members]);
   const places = c.maxMembers - d.members.length;
+  const choosing = c.turnMode === "choose";
 
   const move = (i: number, by: number) => {
     const next = [...order];
@@ -1218,24 +1618,20 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
       await api.post(`/circles/${c.id}/start`);
       await reload();
     });
-  const makeInvite = () =>
-    void f.run(async () => {
-      setInvite(await api.post<CreatedInviteDto>(`/circles/${c.id}/invites`));
-      setCopied(false);
-    });
-  const copy = async () => {
-    if (!invite) return;
-    try {
-      await navigator.clipboard.writeText(invite.url);
-      setCopied(true);
-    } catch {
-      f.setError(t("Your browser wouldn't copy it. Select the link and copy it by hand."));
-    }
-  };
   const leave = () =>
     void f.run(async () => {
       await api.post(`/circles/${c.id}/leave`);
       nav("/circles", { replace: true });
+    });
+  const setMode = (mode: "owner" | "choose") =>
+    void f.run(async () => {
+      await api.put(`/circles/${c.id}/turn-mode`, { mode });
+      await reload();
+    });
+  const pick = (position: number) =>
+    void f.run(async () => {
+      await api.post(`/circles/${c.id}/turn`, { position });
+      await reload();
     });
 
   return (
@@ -1253,6 +1649,11 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
       {f.error && (
         <div className="mb-4">
           <Notice tone="hot">{f.error}</Notice>
+        </div>
+      )}
+      {c.againOf && (
+        <div className="mb-4">
+          <Notice>{t("Everyone from the last round has been told, and can join from their email.")}</Notice>
         </div>
       )}
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.25fr]">
@@ -1279,32 +1680,8 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
               </div>
             </div>
           </Card>
-          {c.isOwner ? (
-            <Card className="py-5 md:py-7">
-              <h2 className="text-[17px]">{t("Invite people")}</h2>
-              <p className="mt-0.5 text-[14px] text-ink-2">
-                {t("Anyone with this link can join until the circle is full. It expires in 7 days.")}
-              </p>
-              {invite ? (
-                <div className="mt-3 flex items-center gap-2">
-                  <input
-                    readOnly
-                    aria-label={t("Invite link")}
-                    value={invite.url}
-                    onFocus={(e) => e.target.select()}
-                    className="type min-h-11 min-w-0 flex-1 bg-sunk px-3 text-[14px]"
-                  />
-                  <Button kind="line" onClick={() => void copy()}>
-                    {copied ? t("Copied") : t("Copy")}
-                  </Button>
-                </div>
-              ) : (
-                <Button kind="line" className="mt-3" disabled={f.busy} onClick={makeInvite}>
-                  <Icon name="copy" size={15} />
-                  {t("Create invite link")}
-                </Button>
-              )}
-            </Card>
+          {c.canManage ? (
+            <InviteCard c={c} places={places} />
           ) : (
             <Card className="py-5 md:py-7">
               <h2 className="text-[17px]">{t("Waiting for {name} to start", { name: c.ownerName })}</h2>
@@ -1314,96 +1691,151 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
               </Button>
             </Card>
           )}
+          {c.canManage && (
+            <Card className="py-5">
+              <Segments
+                label={t("Who decides the turns")}
+                value={c.turnMode}
+                onChange={setMode}
+                options={[
+                  ["owner", t("The owner")],
+                  ["choose", t("Everyone picks their own")],
+                ]}
+              />
+            </Card>
+          )}
         </div>
         <div className="grid gap-5">
-          <Card>
-            <CardHead
-              title={t("Payout order")}
-              sub={
-                c.isOwner
-                  ? t("Set it now. It's fixed when the circle starts.")
-                  : t("The owner sets this. It's fixed when the circle starts.")
-              }
-            />
-            <ol className="divide-y divide-line">
-              {order.map((m, i) => (
-                <li key={m.userId} className="flex min-h-14 items-center gap-3 py-2">
-                  <span className="num w-5 text-[13px] text-muted">{i + 1}</span>
-                  <Avatar name={m.name} />
-                  <span className="min-w-0 flex-1 truncate text-[15px]">
-                    {m.name}
-                    {m.isMe && <span className="text-muted"> ({t("you")})</span>}
-                  </span>
-                  {c.isOwner && (
-                    <>
-                      <button
-                        type="button"
-                        aria-label={t("Move {name} up", { name: m.name })}
-                        disabled={i === 0 || f.busy}
-                        onClick={() => move(i, -1)}
-                        className="grid size-10 place-items-center hover:bg-sunk disabled:opacity-25"
-                      >
-                        <Icon name="up" size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={t("Move {name} down", { name: m.name })}
-                        disabled={i === order.length - 1 || f.busy}
-                        onClick={() => move(i, 1)}
-                        className="grid size-10 place-items-center hover:bg-sunk disabled:opacity-25"
-                      >
-                        <Icon name="dn" size={16} />
-                      </button>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ol>
-            {c.canManage && (
-              <div className="border-line border-t py-3">
-                <Button
-                  kind="line"
-                  size="s"
-                  disabled={f.busy}
-                  onClick={() =>
-                    void f.run(async () => {
-                      await api.post(`/circles/${c.id}/order/by-record`);
-                      await reload();
-                    })
-                  }
-                >
-                  {t("Order by payment record")}
-                </Button>
-                <p className="mt-1 text-[13px] text-muted">
-                  {t(
-                    "Good records collect first. Only people who agree are counted, and only the order shows, never a record.",
-                  )}
-                </p>
-              </div>
-            )}
-          </Card>
-          <Card className="py-4">
-            <label className="flex min-h-11 items-start gap-3 text-[14px]">
-              <input
-                type="checkbox"
-                checked={share}
-                onChange={(e) => {
-                  const on = e.target.checked;
-                  setShare(on);
-                  void f.run(() => api.put(`/circles/${c.id}/share-record`, { on }));
-                }}
-                className="mt-0.5 size-5 accent-[#c9320f]"
+          {choosing ? (
+            <Card>
+              <CardHead
+                title={t("Pick your turn")}
+                sub={t("Lower turns collect sooner. Nobody can take a turn that's already held.")}
               />
-              <span>{t("Let this circle's order use my payment record")}</span>
-            </label>
-          </Card>
+              <ol className="divide-y divide-line">
+                {Array.from({ length: c.maxMembers }, (_, i) => i + 1).map((turn) => {
+                  const holder = d.members.find((m) => m.position === turn);
+                  return (
+                    <li key={turn} className="flex min-h-14 items-center gap-3 py-2">
+                      <span className="num w-6 text-[14px] text-muted">{turn}</span>
+                      {holder ? (
+                        <>
+                          <Avatar name={holder.name} />
+                          <span className="min-w-0 flex-1 truncate text-[15px]">
+                            {holder.name}
+                            {holder.isMe && <span className="text-muted"> ({t("you")})</span>}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="min-w-0 flex-1 text-[15px] text-muted">{t("Open")}</span>
+                          <Button
+                            kind="line"
+                            size="s"
+                            disabled={f.busy}
+                            onClick={() => pick(turn)}
+                            aria-label={t("Take turn {n}", { n: turn })}
+                          >
+                            {t("Take it")}
+                          </Button>
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </Card>
+          ) : (
+            <Card>
+              <CardHead
+                title={t("Payout order")}
+                sub={
+                  c.isOwner
+                    ? t("Set it now. It's fixed when the circle starts.")
+                    : t("The owner sets this. It's fixed when the circle starts.")
+                }
+              />
+              <ol className="divide-y divide-line">
+                {order.map((m, i) => (
+                  <li key={m.userId} className="flex min-h-14 items-center gap-3 py-2">
+                    <span className="num w-5 text-[13px] text-muted">{i + 1}</span>
+                    <Avatar name={m.name} />
+                    <span className="min-w-0 flex-1 truncate text-[15px]">
+                      {m.name}
+                      {m.isMe && <span className="text-muted"> ({t("you")})</span>}
+                    </span>
+                    {c.isOwner && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={t("Move {name} up", { name: m.name })}
+                          disabled={i === 0 || f.busy}
+                          onClick={() => move(i, -1)}
+                          className="grid size-10 place-items-center hover:bg-sunk disabled:opacity-25"
+                        >
+                          <Icon name="up" size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={t("Move {name} down", { name: m.name })}
+                          disabled={i === order.length - 1 || f.busy}
+                          onClick={() => move(i, 1)}
+                          className="grid size-10 place-items-center hover:bg-sunk disabled:opacity-25"
+                        >
+                          <Icon name="dn" size={16} />
+                        </button>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              {c.canManage && (
+                <div className="border-line border-t py-3">
+                  <Button
+                    kind="line"
+                    size="s"
+                    disabled={f.busy}
+                    onClick={() =>
+                      void f.run(async () => {
+                        await api.post(`/circles/${c.id}/order/by-record`);
+                        await reload();
+                      })
+                    }
+                  >
+                    {t("Order by payment record")}
+                  </Button>
+                  <p className="mt-1 text-[13px] text-muted">
+                    {t(
+                      "Good records collect first. Only people who agree are counted, and only the order shows, never a record.",
+                    )}
+                  </p>
+                </div>
+              )}
+            </Card>
+          )}
+          {!choosing && (
+            <Card className="py-4">
+              <label className="flex min-h-11 items-start gap-3 text-[14px]">
+                <input
+                  type="checkbox"
+                  checked={share}
+                  onChange={(e) => {
+                    const on = e.target.checked;
+                    setShare(on);
+                    void f.run(() => api.put(`/circles/${c.id}/share-record`, { on }));
+                  }}
+                  className="mt-0.5 size-5 accent-[#c9320f]"
+                />
+                <span>{t("Let this circle's order use my payment record")}</span>
+              </label>
+            </Card>
+          )}
         </div>
       </div>
     </Page>
   );
 }
 
-// ---------- A member's record ----------
 export function Person() {
   const { t } = useLang();
   const { circleId = "", userId = "" } = useParams();
@@ -1481,14 +1913,30 @@ export function Invite() {
   const { me, checking } = useSession();
   const invite = useQuery<InviteDto>(`/invites/${token}`);
   const f = useSubmit();
-  const here = safeNext(`/invites/${token}`);
-  const join = () =>
-    void f.run(async () => {
-      const r = await api.post<{ circleId: string }>(`/invites/${token}/accept`);
-      nav(`/circles/${r.circleId}`, { replace: true });
-    });
+  const [params] = useSearchParams();
+  const here = safeNext(`/invites/${token}?join=1`);
+  const join = useCallback(
+    () =>
+      void f.run(async () => {
+        const r = await api.post<{ circleId: string }>(`/invites/${token}/accept`);
+        nav(`/circles/${r.circleId}`, { replace: true });
+      }),
+    [f.run, token, nav],
+  );
+  // they read this page and chose to join before signing up: back from that, there's nothing more to ask
+  const joining = useRef(false);
+  const i = invite.data;
+  useEffect(() => {
+    if (joining.current || params.get("join") !== "1" || !me || !i) return;
+    if (i.alreadyMember || i.status !== "forming" || i.members >= i.maxMembers) return;
+    joining.current = true;
+    join();
+  }, [params, me, i, join]);
   return (
     <main className="relative grid min-h-svh place-items-center overflow-hidden bg-ink px-4 py-8">
+      <div className="cover absolute top-3 right-4 z-10 bg-transparent">
+        <LangSelect light />
+      </div>
       <Seal
         seed={token}
         fine
@@ -1575,6 +2023,7 @@ function InviteBody({ i }: { i: InviteDto }) {
           [t("Days of grace"), String(i.graceDays)],
           [t("Held back from early pots"), i.holdbackPct ? `${i.holdbackPct}%` : t("Nothing")],
           [t("How the money moves"), i.moneyMode === "cash" ? t("Cash, with a collector") : t("Through Ajo")],
+          [t("Your turn"), i.turnMode === "choose" ? t("You pick it") : t("The owner sets it")],
         ].map(([k, v]) => (
           <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2.5">
             <dt className="text-muted">{k}</dt>
@@ -1591,7 +2040,13 @@ function InviteBody({ i }: { i: InviteDto }) {
         />
         <span className="font-semibold text-[14px]">{t("{a} of {b} joined", { a: i.members, b: i.maxMembers })}</span>
       </div>
-      <p className="mt-5 text-[14px] text-ink-2 leading-relaxed">
+      <p className="mt-5 font-semibold text-[15px] leading-snug">
+        {t("Saving alone, {pot} takes {rounds}. Here, you get it all on your turn, with no loan.", {
+          pot: naira(i.contributionMinor * i.maxMembers),
+          rounds: plural,
+        })}
+      </p>
+      <p className="mt-3 text-[14px] text-ink-2 leading-relaxed">
         {t(
           "By joining, you agree to pay {amount} every {per} for {plural}, if the circle fills. Your turn to receive is set when the circle starts.",
           { amount: naira(i.contributionMinor), per, plural },

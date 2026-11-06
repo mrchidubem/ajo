@@ -1,6 +1,6 @@
 // Ajo's offline copy. It lets you read your last saved page with no network, and nothing else.
 // Money can't move offline: anything that isn't a plain read goes to the network, or fails.
-const VERSION = "ajo-v1";
+const VERSION = "ajo-v2";
 const SHELL = `${VERSION}-shell`;
 const DATA = "ajo-data";
 
@@ -33,6 +33,43 @@ self.addEventListener("activate", (event) => {
 /** Signing out wipes the copy, so the next person on a shared phone sees nothing. */
 self.addEventListener("message", (event) => {
   if (event.data === "clear-data") event.waitUntil(caches.delete(DATA));
+});
+
+/** Something happened: the phone shows it, even with Ajo closed. */
+self.addEventListener("push", (event) => {
+  let news = {};
+  try {
+    news = event.data ? event.data.json() : {};
+  } catch {
+    // an unreadable message still says something happened
+  }
+  event.waitUntil(
+    self.registration.showNotification(news.title || "Ajo", {
+      body: news.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",
+      data: { url: news.url || "/" },
+    }),
+  );
+});
+
+/** A tap goes to the right place: in Ajo, if it's open, and never off the site. */
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  let target = new URL(self.location.origin);
+  try {
+    const asked = new URL(event.notification.data?.url || "/", self.location.origin);
+    if (asked.origin === self.location.origin) target = asked;
+  } catch {
+    // home, then
+  }
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
+      const here = open.find((c) => new URL(c.url).origin === self.location.origin);
+      if (!here) return self.clients.openWindow(target.href);
+      return here.focus().then((c) => c.navigate(target.href));
+    }),
+  );
 });
 
 self.addEventListener("fetch", (event) => {

@@ -91,7 +91,7 @@ export function SealMeter({
       <Seal
         seed={seed}
         color={hot === undefined ? "#0d0d0d" : "#c9320f"}
-        className="seal-ink absolute inset-[15%] size-[70%] opacity-80"
+        className={`absolute inset-[15%] size-[70%] opacity-80 ${hot === undefined ? "seal-ink" : ""}`}
       />
       <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 size-full">
         {Array.from({ length: seats }, (_, i) => {

@@ -15,8 +15,9 @@ import { lowData, setLowData } from "../lib/low-data";
 import { shrinkImage, SOUND_KEY, soundOn } from "../lib/media";
 import { useMe, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
+import { savedTheme, setTheme, type Theme } from "../lib/theme";
 import { Avatar, Badge, Button, Card, CardHead, errorText, Field, Loaded, Notice, Spinner, Toggle } from "../ui";
-import { check, useSubmit } from "./auth";
+import { check, SecretField, useSubmit } from "./auth";
 import { RecordFigures } from "./tools";
 
 // ---------- Change photo (from the approved design) ----------
@@ -140,14 +141,7 @@ export function ChangeEmailCard() {
             onChange={(e) => setEmail(e.target.value)}
             error={f.fields.email}
           />
-          <Field
-            label={t("Your password")}
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={f.fields.password}
-          />
+          <SecretField value={password} onChange={setPassword} error={f.fields.password} />
           <p className="text-[13px] text-muted">
             {t("We send one code to your current address and one to the new one.")}
           </p>
@@ -508,9 +502,34 @@ export function PreferencesCard() {
   const { t } = useLang();
   const [low, setLow] = useState(lowData());
   const [sound, setSound] = useState(soundOn());
+  const [theme, setChosen] = useState(savedTheme);
+  const themes: [Theme, string][] = [
+    ["light", t("Light")],
+    ["dark", t("Dark")],
+    ["system", t("Match my phone")],
+  ];
   return (
     <Card>
       <ul className="divide-y divide-line">
+        <li className="py-3.5">
+          <span className="block font-medium text-[15px]">{t("Appearance")}</span>
+          <div role="group" aria-label={t("Appearance")} className="mt-2 grid grid-cols-3 gap-1 bg-sunk p-1">
+            {themes.map(([x, word]) => (
+              <button
+                key={x}
+                type="button"
+                aria-pressed={theme === x}
+                onClick={() => {
+                  setChosen(x);
+                  setTheme(x);
+                }}
+                className={`min-h-10 px-1 text-[14px] ${theme === x ? "seg-on bg-ink font-semibold text-white" : "text-ink-2"}`}
+              >
+                {word}
+              </button>
+            ))}
+          </div>
+        </li>
         <li className="flex items-center justify-between gap-4 py-3.5">
           <span>
             <span className="block font-medium text-[15px]">{t("Low-data mode")}</span>
@@ -594,13 +613,7 @@ export function AccountExtras() {
               "Your name, email, bank details, photo and messages go for good. The money record stays, with no name on it, because it is also other people's money and the law asks us to keep it.",
             )}
           </p>
-          <Field
-            label={t("Your password")}
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+          <SecretField value={password} onChange={setPassword} />
           {f.error && <Notice tone="hot">{f.error}</Notice>}
           <div>
             <Button kind="hot" size="s" type="submit" disabled={f.busy}>

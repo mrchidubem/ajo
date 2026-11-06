@@ -1,7 +1,7 @@
 import type { HomeDto } from "@ajo/shared";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { inPreview, isDemo } from "../lib/api";
+import { demoOnly, inPreview, isDemo } from "../lib/api";
 import { useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
@@ -69,7 +69,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {isDemo && !inPreview && (
         <p className="flex flex-wrap items-center justify-center gap-x-2 bg-hot px-3 py-1.5 text-center font-medium text-[12px] text-white">
           {t("Demo: sample data, and nothing is saved.")}
-          <a href="/signup" className="font-bold underline underline-offset-2">
+          <a href={demoOnly ? "/demo/start" : "/start"} className="font-bold underline underline-offset-2">
             {t("Start a real circle")}
           </a>
         </p>

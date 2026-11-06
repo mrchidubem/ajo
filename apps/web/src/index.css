@@ -7,6 +7,7 @@
 /* The esusu collector's passbook, made digital: ruled lines, typewriter figures, rubber stamps.
    Vermilion is stamp ink. It only ever means "this needs you" or "this is done". */
 @theme {
+  --color-chop-0: var(--chop-0, #0d0d0d);
   --color-page: #ffffff;
   --color-card: #ffffff;
   --color-sunk: #f4f4f1;
@@ -191,7 +192,141 @@ svg:has(> g.turning) {
   color: #ff6a3d;
   mix-blend-mode: normal;
 }
-/* The seal settles into place when a screen opens, once */
+/* The dark page. The ink cover already lives in the dark, so paper simply joins it. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-page: #121214;
+  --color-card: #1b1b1e;
+  --color-sunk: #0c0c0e;
+  --color-line: rgb(255 255 255 / 0.15);
+  --color-line-2: #f2f2ee;
+  --color-ink: #f2f2ee;
+  --color-ink-2: #d0d0cc;
+  --color-muted: #a3a3a7;
+  --color-hot-tint: #3b1a10;
+  --color-good: #7fe0b5;
+  --color-good-tint: #11291f;
+  --color-warn: #f2b544;
+  --color-warn-tint: #2e2410;
+  --chop-0: #f2f2ee;
+  --chop-1: #ff7a52;
+  --chop-2: #a9b4ff;
+  --chop-3: #7fe0b5;
+  --chop-4: #e7a6d8;
+}
+:root[data-theme="dark"] html,
+:root[data-theme="dark"] body {
+  background: var(--color-page);
+}
+:root[data-theme="dark"] {
+  background: var(--color-page);
+}
+/* the website stays as it was approved, in its own colours */
+:root[data-theme="dark"] .landing {
+  color-scheme: light;
+  --color-page: #ffffff;
+  --color-card: #ffffff;
+  --color-sunk: #f4f4f1;
+  --color-line: #dcdcd7;
+  --color-line-2: #0d0d0d;
+  --color-ink: #0d0d0d;
+  --color-ink-2: #36363a;
+  --color-muted: #5f5f64;
+  --color-hot-tint: #fdeee9;
+  --color-good: #0f6b4c;
+  --color-good-tint: #e7f4ee;
+  --color-warn: #8a5300;
+  --color-warn-tint: #fdf3e0;
+  background: #fff;
+  color: #0d0d0d;
+}
+:root[data-theme="dark"] .landing .cover,
+:root[data-theme="dark"] .cover {
+  --color-ink: #ffffff;
+  --color-ink-2: rgb(255 255 255 / 0.84);
+  --color-muted: rgb(255 255 255 / 0.68);
+  --color-line: rgb(255 255 255 / 0.16);
+  --color-warn: #f2b544;
+  --color-good: #7fe0b5;
+}
+/* outside the website: white surfaces become paper, and whatever was filled with ink is filled with light */
+:root[data-theme="dark"] .bg-white:not(.landing *) {
+  background-color: var(--color-card);
+}
+:root[data-theme="dark"] .text-hot:not(.landing *) {
+  color: #ff7a52;
+}
+:root[data-theme="dark"] .border-hot:not(.landing *) {
+  border-color: #ff7a52;
+}
+:root[data-theme="dark"] .bg-ink.text-white:not(.landing *),
+:root[data-theme="dark"] .seg-on:not(.landing *),
+:root[data-theme="dark"] .btn-ink:not(.landing *),
+:root[data-theme="dark"] .cover .btn-ink {
+  background-color: #f2f2ee;
+  color: #0d0d0d;
+}
+:root[data-theme="dark"] .btn-ink:hover:not(.landing *) {
+  background-color: #ff7a52;
+  color: #0d0d0d;
+}
+:root[data-theme="dark"] .btn-line:hover:not(.landing *) {
+  background-color: #f2f2ee;
+  border-color: #f2f2ee;
+  color: #0d0d0d;
+}
+:root[data-theme="dark"] .bg-ink.text-white .text-white\/85:not(.landing *) {
+  color: rgb(13 13 13 / 0.8);
+}
+/* pages that are ink on purpose, like an invitation, and the dim behind a sheet */
+:root[data-theme="dark"] main.bg-ink {
+  background-color: #0d0d0d;
+}
+:root[data-theme="dark"] .bg-ink\/60:not(.landing *) {
+  background-color: rgb(0 0 0 / 0.6);
+}
+:root[data-theme="dark"] .bg-ink\/70:not(.landing *) {
+  background-color: rgb(0 0 0 / 0.7);
+}
+:root[data-theme="dark"] .border-ink\/30:not(.landing *) {
+  border-color: rgb(255 255 255 / 0.3);
+}
+:root[data-theme="dark"] .border-ink\/15:not(.landing *) {
+  border-color: rgb(255 255 255 / 0.15);
+}
+:root[data-theme="dark"] .border-ink\/40:not(.landing *) {
+  border-color: rgb(255 255 255 / 0.4);
+}
+:root[data-theme="dark"] .stamp:not(.landing *) {
+  color: #ff7a52;
+  mix-blend-mode: normal;
+}
+/* paper on the desk, in the dark */
+:root[data-theme="dark"] .app.bg-white {
+  background-color: var(--color-page);
+}
+:root[data-theme="dark"] .app:has(.desk),
+:root[data-theme="dark"] .desk.bg-sunk {
+  background-color: var(--color-sunk);
+}
+/* a page of paper lying on the ink cover keeps the dark page's colours */
+:root[data-theme="dark"] .uncover {
+  --color-ink: #f2f2ee;
+  --color-ink-2: #d0d0cc;
+  --color-muted: #a3a3a7;
+  --color-line: rgb(255 255 255 / 0.15);
+  --color-warn: #f2b544;
+  --color-good: #7fe0b5;
+  color: #f2f2ee;
+}
+/* a seal drawn in ink for white paper */
+:root[data-theme="dark"] .seal-ink:not(.landing *) {
+  filter: invert(1);
+}
+:root[data-theme="dark"] .paper:not(.landing *) {
+  box-shadow: none;
+}
+/* The seal settles into place when a screen opens, once */ /* The seal settles into place when a screen opens, once */
 /* each arc of a circle's meter draws itself once, in turn */
 @keyframes meter-arc {
   from {
@@ -203,6 +338,22 @@ svg:has(> g.turning) {
 }
 .meter-arc {
   animation: meter-arc 520ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+/* the shape of what's coming, while it comes */
+@keyframes skel {
+  to {
+    background-position: -200% 0;
+  }
+}
+.skel {
+  background: linear-gradient(
+    90deg,
+    var(--color-line) 25%,
+    color-mix(in srgb, var(--color-line) 40%, transparent) 50%,
+    var(--color-line) 75%
+  );
+  background-size: 200% 100%;
+  animation: skel 1.4s linear infinite;
 }
 @keyframes seal-in {
   from {
@@ -228,7 +379,7 @@ svg:has(> g.turning) {
 }
 /* A page of the book: paper lying on the desk */
 .paper {
-  background: #fff;
+  background: var(--color-card);
   box-shadow: 0 0 0 1px rgb(13 13 13 / 0.08), 0 1px 2px rgb(13 13 13 / 0.05), 0 18px 40px -28px rgb(13 13 13 / 0.35);
 }
 .app:has(.desk) {
@@ -425,6 +576,7 @@ svg:has(> g.turning) {
 }
 @media (prefers-reduced-motion: reduce) {
   .seal-in,
+  .skel,
   .meter-arc,
   .rise,
   .sheet,

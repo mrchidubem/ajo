@@ -39,15 +39,19 @@ async function signUp(page: Page, name: string, address: string) {
   await page.getByLabel("Email").fill(address);
   await page.getByRole("button", { name: "Send my code" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  // six digits are all it takes: no button to press
   await page.getByLabel("Code").fill(await codeFor(address));
-  await page.getByLabel("Choose a password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Verify and continue" }).click();
-  await expect(page.getByText("Question 1 of 3")).toBeVisible();
 }
-async function skipWelcome(page: Page) {
-  await page.getByRole("button", { name: "Do this later" }).click();
-  await page.getByRole("button", { name: "Do this later" }).click();
-  await page.getByRole("button", { name: "Take me in" }).click();
+/** A new account has no password until its owner adds one in Settings. */
+async function addPassword(page: Page, address: string) {
+  await page.goto("/settings?tab=Security");
+  await page.getByRole("button", { name: "Add a password" }).click();
+  await page.getByRole("button", { name: "Email me the code" }).click();
+  await expect(page.getByRole("button", { name: "Sent. Send it again" })).toBeVisible();
+  await page.getByLabel("The code we email you").fill(await codeFor(address));
+  await page.getByLabel("New password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Add a password" }).click();
+  await expect(page.getByText("Your other devices have been signed out")).toBeVisible();
 }
 async function pay(page: Page, circleUrl: string, amount: string, outcome = "Pay with test card") {
   await page.goto(circleUrl);
@@ -91,9 +95,8 @@ test.describe
       const problems = watch(ownerPage);
       await ownerPage.goto("/");
       await expect(ownerPage.getByRole("heading", { level: 1 })).toContainText("Ajo, without the wahala.");
-      await ownerPage.getByRole("link", { name: "Start a circle" }).first().click();
+      await ownerPage.goto("/signup");
       await signUp(ownerPage, "Ada Obi", ownerEmail);
-      await skipWelcome(ownerPage);
       await expect(ownerPage.getByRole("heading", { level: 1 })).toContainText("Ada, start your first circle.");
       expect(problems).toEqual([]);
     });
@@ -117,9 +120,11 @@ test.describe
       await ownerPage.getByRole("button", { name: "Create circle" }).click();
       await expect(ownerPage.getByRole("heading", { level: 1, name: "Office circle" })).toBeVisible();
       circleUrl = new URL(ownerPage.url()).pathname;
-      await ownerPage.getByRole("button", { name: "Create invite link" }).click();
+      // the link is ready as soon as the circle is, and WhatsApp is one tap away
+      await expect(ownerPage.getByLabel("Invite link")).toHaveValue(/\/invites\//);
       inviteUrl = await ownerPage.getByLabel("Invite link").inputValue();
-      expect(inviteUrl).toContain("/invites/");
+      const whatsApp = ownerPage.getByRole("link", { name: "Send on WhatsApp" });
+      await expect(whatsApp).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=.*Office%20circle.*invites/);
     });
 
     test("the circle can't start with one person", async () => {
@@ -127,15 +132,13 @@ test.describe
       await expect(ownerPage.getByText("Invite at least one more member first")).toBeVisible();
     });
 
-    test("a friend opens the invite, signs up from it, and lands back on it to join", async () => {
+    test("a friend opens the invite, signs up from it, and is in the circle with no more questions", async () => {
       const problems = watch(friendPage);
       await friendPage.goto(inviteUrl);
       await expect(friendPage.getByRole("heading", { level: 1, name: "Office circle" })).toBeVisible();
       await expect(friendPage.getByText("Ada Obi wants you in")).toBeVisible();
       await friendPage.getByRole("link", { name: "Create an account to join" }).click();
       await signUp(friendPage, "Bola Ade", friendEmail);
-      await skipWelcome(friendPage);
-      await friendPage.getByRole("button", { name: "Join this circle" }).click();
       await expect(friendPage.getByText("Waiting for Ada Obi to start")).toBeVisible();
       expect(problems).toEqual([]);
       // the owner was looking at the circle all along: it says so, and the list updates with no reload
@@ -271,7 +274,9 @@ test.describe
 
     test("settings: the bank's name before saving, Pidgin, and devices", async () => {
       await friendPage.goto("/settings?tab=Payout+account");
-      await friendPage.getByLabel("Bank").selectOption("058");
+      await friendPage.getByLabel("Bank").click();
+      await friendPage.getByRole("searchbox", { name: "Search" }).fill("gt");
+      await friendPage.getByRole("option", { name: "GTBank" }).click();
       await friendPage.getByLabel("Account number").fill("0123456789");
       await friendPage.getByRole("button", { name: "Check the account" }).click();
       await expect(friendPage.getByText("Simulated account")).toBeVisible();
@@ -312,8 +317,7 @@ test.describe
       await friendPage.goto(`${circleUrl}/members`);
       await expect(friendPage.locator("main table img")).toHaveCount(1);
 
-      await friendPage.goto(`${circleUrl}/settings`);
-      await friendPage.getByRole("link", { name: "Message the owner" }).click();
+      await friendPage.goto(`${circleUrl}/messages`);
       await friendPage.getByLabel("Your message").fill("Please check the date for cycle 2");
       await friendPage.getByRole("button", { name: "Send" }).click();
       await expect(friendPage.getByText("Please check the date for cycle 2")).toBeVisible();
@@ -343,11 +347,14 @@ test.describe
       const after = emailFor("temi-new");
       await page.goto("/signup");
       await signUp(page, "Temi Lawal", before);
-      await skipWelcome(page);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Temi, start your first circle.");
       await page.goto("/settings");
       await page.getByRole("button", { name: "Change email" }).click();
       await page.getByLabel("New email").fill(after);
-      await page.getByLabel("Your password").fill(PASSWORD);
+      // no password on this account: an emailed code stands in for it
+      await page.getByRole("button", { name: "Email me the code" }).click();
+      await expect(page.getByRole("button", { name: "Sent. Send it again" })).toBeVisible();
+      await page.getByLabel("The code we email you").fill(await codeFor(before));
       await page.getByRole("button", { name: "Send the codes" }).click();
       await expect(page.getByLabel(`Code sent to ${before}`)).toBeVisible(); // the emails have gone by now
       await page.getByLabel(`Code sent to ${before}`).fill(await codeFor(before));
@@ -363,8 +370,10 @@ test.describe
 
     test("sign-out really signs out; a wrong password gets one plain answer", async () => {
       const page = await (await friendPage.context().browser()!.newContext()).newPage();
+      await addPassword(friendPage, friendEmail);
       await page.goto("/circles");
       await page.waitForURL("**/signin?next=*");
+      await page.getByRole("button", { name: "Use my password instead" }).click();
       await page.getByLabel("Email").fill(friendEmail);
       await page.getByLabel("Password").fill("not the right password");
       await page.getByRole("button", { name: "Continue" }).click();
@@ -389,7 +398,7 @@ test.describe
       const page = await context.newPage();
       await page.goto("/signup");
       await signUp(page, "The Admin", process.env.E2E_ADMIN!);
-      await skipWelcome(page);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("start your first circle");
       await page.goto("/admin");
       await expect(page.getByRole("heading", { level: 1, name: "Admin" })).toBeVisible();
       await page.getByRole("button", { name: "Check the books now" }).click();
@@ -462,6 +471,7 @@ test.describe("every screen, at every width", () => {
     "/demo/admin",
     "/signin",
     "/signup",
+    "/start",
     "/forgot",
     "/nope",
   ];
@@ -575,6 +585,7 @@ test.describe("everyone can use it", () => {
     "/",
     "/signin",
     "/signup",
+    "/start",
     "/demo",
     "/demo/circles",
     "/demo/circles/new",
@@ -617,6 +628,27 @@ test.describe("everyone can use it", () => {
       }
     }
     expect(faults).toEqual([]);
+  });
+
+  test("the dark page passes the same checks, and the website stays as it was", async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => localStorage.setItem("ajo-theme", "dark"));
+    const faults: string[] = [];
+    for (const path of SCREENS.filter((p) => p !== "/")) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      const r = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      for (const v of r.violations.filter((x) => x.impact === "serious" || x.impact === "critical")) {
+        faults.push(`${path}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(" ")}`);
+      }
+    }
+    expect(faults).toEqual([]);
+    await page.goto("/");
+    await expect(page.locator(".landing")).toHaveCSS("background-color", "rgb(255, 255, 255)");
   });
 
   test("a screen that can't load offers a way out, not a spinner for ever", async ({ page }) => {
