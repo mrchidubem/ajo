@@ -57,7 +57,6 @@ import {
   Notice,
   Page,
   Scroll,
-  Seats,
   Spinner,
   Stamp,
   Stat,

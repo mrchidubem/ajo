@@ -50,8 +50,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setCsrfToken(answer.csrfToken);
       setMe(answer.user);
       setUnreachable(false);
-      remember(true);
-      applyAccountLanguage(answer.user.language as Lang, askedAt);
+      if (!isDemo) {
+        remember(true);
+        applyAccountLanguage(answer.user.language as Lang, askedAt);
+      }
       return answer.user;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {

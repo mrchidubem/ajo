@@ -46,6 +46,7 @@
     font-stretch: 112%;
     letter-spacing: -0.015em;
     text-wrap: balance;
+    overflow-wrap: break-word;
   }
   button:not(:disabled),
   a {
@@ -69,6 +70,7 @@
   font-stretch: 125%;
   letter-spacing: -0.035em;
   line-height: 0.94;
+  overflow-wrap: break-word;
 }
 /* Rules for the landing page only */
 .landing {
@@ -190,6 +192,18 @@ svg:has(> g.turning) {
   mix-blend-mode: normal;
 }
 /* The seal settles into place when a screen opens, once */
+/* each arc of a circle's meter draws itself once, in turn */
+@keyframes meter-arc {
+  from {
+    stroke-dasharray: 0 1;
+  }
+  to {
+    stroke-dasharray: 1 0;
+  }
+}
+.meter-arc {
+  animation: meter-arc 520ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
 @keyframes seal-in {
   from {
     opacity: 0;
@@ -411,6 +425,7 @@ svg:has(> g.turning) {
 }
 @media (prefers-reduced-motion: reduce) {
   .seal-in,
+  .meter-arc,
   .rise,
   .sheet,
   .stamp-land,

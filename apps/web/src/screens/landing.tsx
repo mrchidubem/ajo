@@ -633,9 +633,8 @@ export function Landing() {
           </div>
         </header>
         <div ref={heroText} className="relative z-10 mx-auto max-w-[1320px] px-4 pt-3 md:px-10 md:pt-5">
-          <h1 className="display line-up text-[56px] md:text-[clamp(72px,8.6vw,136px)]">
-            {t("Ajo, without the ")}
-            <span className="text-[#ff5a2e]">wahala.</span>
+          <h1 className="display line-up text-[56px] md:text-[clamp(72px,8.6vw,136px)] lg:max-w-[calc(100%-26vw)]">
+            {t("Ajo, without the ").trim()} <span className="text-[#ff5a2e]">wahala.</span>
           </h1>
           <p className="line-up mt-5 max-w-[36ch] text-[18px] leading-snug md:mt-6 md:text-[23px]" style={delay(140)}>
             {t(

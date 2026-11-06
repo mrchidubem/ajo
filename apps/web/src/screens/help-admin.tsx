@@ -17,13 +17,13 @@ import {
   Notice,
   Page,
   Scroll,
-  Seats,
   Stamp,
   Stat,
   td,
   th,
 } from "../ui";
 import { check, useSubmit } from "./auth";
+import { SealMeter } from "../ui/seal";
 
 export function Help() {
   const { t } = useLang();
@@ -272,7 +272,13 @@ export function Admin() {
                   <ul className="divide-y divide-line">
                     {o.overdue.map((c) => (
                       <li key={c.id} className="flex items-center gap-3 py-3">
-                        <Seats total={c.members} paid={c.paid} />
+                        <SealMeter
+                          seed={c.id}
+                          total={c.members}
+                          done={c.paid}
+                          label={`${c.paid}/${c.members}`}
+                          className="size-11"
+                        />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium text-[14px]">{c.name}</span>
                           <span className="block text-[13px] text-hot">

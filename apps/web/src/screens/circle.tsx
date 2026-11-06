@@ -55,7 +55,6 @@ import {
   Page,
   Paper,
   Scroll,
-  Seats,
   Spinner,
   Stamp,
   Stat,
@@ -63,11 +62,11 @@ import {
   td,
   th,
 } from "../ui";
-import { Seal, SealedRing } from "../ui/seal";
+import { Seal, SealedRing, SealMeter } from "../ui/seal";
 import { Brand } from "../ui/shell";
 import { wantsAutopay } from "./account";
 import { check, useSubmit } from "./auth";
-import { circleState } from "./home";
+import { circleMeter, circleState } from "./home";
 import {
   BookTab,
   CashTab,
@@ -108,7 +107,7 @@ export function Circles() {
         {({ circles: list }) =>
           !list.length ? (
             <Card className="py-8">
-              <Seats total={5} paid={0} />
+              <SealMeter seed="first circle" total={5} done={0} label={t("{a} of {b} joined", { a: 0, b: 5 })} />
               <h2 className="mt-4 text-[18px]">{t("Start your first circle")}</h2>
               <p className="mt-1 max-w-[42ch] text-[15px] text-ink-2">
                 {t("Create one and invite your people, or open an invite link someone sent you.")}
@@ -121,18 +120,20 @@ export function Circles() {
             <ul className="paper">
               {list.map((c) => {
                 const state = circleState(c, t);
-                const boxes =
-                  c.status === "forming" ? c.members : c.status === "finished" ? c.members : (c.cycle?.paidCount ?? 0);
+                const meter = circleMeter(c, t);
                 return (
                   <li key={c.id} className="border-line border-b last:border-b-0">
                     <Link
                       to={`/circles/${c.id}`}
-                      className="group grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 py-5 transition-colors hover:bg-sunk md:grid-cols-[80px_minmax(0,1.5fr)_minmax(0,1fr)_auto] md:gap-x-7 md:px-6 md:py-6"
+                      className="group grid grid-cols-[60px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-3 px-4 py-5 transition-colors hover:bg-sunk md:grid-cols-[88px_minmax(0,1.5fr)_auto] md:gap-x-7 md:px-6 md:py-6"
                     >
-                      <Seal
+                      <SealMeter
                         seed={c.id}
-                        color={state.tone === "hot" ? "#c9320f" : "#0d0d0d"}
-                        className="size-12 md:size-20"
+                        total={meter.total}
+                        done={meter.done}
+                        hot={meter.hot}
+                        label={meter.word}
+                        className="size-[60px] md:size-[88px]"
                       />
                       <span className="min-w-0">
                         <span className="display block text-[24px] group-hover:text-hot md:text-[34px]">{c.name}</span>
@@ -143,13 +144,9 @@ export function Circles() {
                             c.cycle &&
                             `${t("Cycle {a} of {b}", { a: c.cycle.number, b: c.members })} · ${dayShort(c.cycle.dueOn)}`}
                         </span>
-                      </span>
-                      <span className="col-start-2 md:col-start-auto">
-                        <Seats
-                          total={c.status === "forming" ? c.maxMembers : c.members}
-                          paid={boxes}
-                          hot={c.status === "running" && !c.iPaid ? boxes : undefined}
-                        />
+                        {c.status !== "finished" && (
+                          <span className="mt-1 block font-semibold text-[13.5px]">{meter.word}</span>
+                        )}
                       </span>
                       <span className="col-span-2 flex items-center justify-between gap-5 md:col-span-1 md:block md:text-right">
                         <span className="num font-bold text-[20px]">
@@ -331,9 +328,6 @@ export function NewCircle() {
           <p className="tiny-caps">{t("What everyone is signing up for")}</p>
           <p className="tiny-caps mt-5 text-muted">{t("Each pot")}</p>
           <p className="display mt-2 text-[56px]">{naira(kobo * count)}</p>
-          <div className="mt-4">
-            <Seats total={count} paid={0} />
-          </div>
           <dl className="mt-5 divide-y divide-line text-[14px]">
             {[
               [t("Each member pays"), `${naira(kobo)} ${frequencyWord(frequency, t)}`],
@@ -1264,9 +1258,18 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.25fr]">
         <div className="grid gap-5">
           <Card className="py-5 md:py-7">
-            <div className="grid gap-3">
-              <Seats total={c.maxMembers} paid={d.members.length} />
-              <div>
+            <div className="flex items-center gap-4">
+              <SealMeter
+                seed={c.id}
+                total={c.maxMembers}
+                done={d.members.length}
+                label={t("{a} of {b} joined", { a: d.members.length, b: c.maxMembers })}
+                className="size-[76px]"
+              />
+              <div className="min-w-0">
+                <p className="font-semibold text-[13.5px]">
+                  {t("{a} of {b} joined", { a: d.members.length, b: c.maxMembers })}
+                </p>
                 <h2 className="text-[18px]">
                   {places ? t("{n} places left", { n: places }) : t("The circle is full")}
                 </h2>
@@ -1579,9 +1582,14 @@ function InviteBody({ i }: { i: InviteDto }) {
           </div>
         ))}
       </dl>
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <Seats total={i.maxMembers} paid={i.members} />
-        <span className="type text-[14px] text-muted">{t("{a} of {b} joined", { a: i.members, b: i.maxMembers })}</span>
+      <div className="mt-4 flex items-center gap-3">
+        <SealMeter
+          seed={i.id}
+          total={i.maxMembers}
+          done={i.members}
+          label={t("{a} of {b} joined", { a: i.members, b: i.maxMembers })}
+        />
+        <span className="font-semibold text-[14px]">{t("{a} of {b} joined", { a: i.members, b: i.maxMembers })}</span>
       </div>
       <p className="mt-5 text-[14px] text-ink-2 leading-relaxed">
         {t(

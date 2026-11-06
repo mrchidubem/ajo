@@ -69,6 +69,55 @@ export function Seal({
   return <img src={src} alt="" aria-hidden width={600} height={600} decoding="async" className={className} />;
 }
 
+const polar = (r: number, a: number) => [50 + r * Math.cos(a), 50 + r * Math.sin(a)] as const;
+
+/**
+ * Where a circle stands at a glance: its own seal, with one arc round it for each member.
+ * Solid when that seat is done, stamp ink for the one that needs you, faint when it is still to come.
+ */
+export function SealMeter({
+  seed,
+  total,
+  done,
+  hot,
+  label,
+  className = "size-14",
+}: { seed: string; total: number; done: number; hot?: number; label: string; className?: string }) {
+  const seats = Math.max(total, 1);
+  const step = (2 * Math.PI) / seats;
+  const gap = Math.min(0.09, step * 0.26);
+  return (
+    <span role="img" aria-label={label} className={`relative inline-block shrink-0 ${className}`}>
+      <Seal
+        seed={seed}
+        color={hot === undefined ? "#0d0d0d" : "#c9320f"}
+        className="seal-ink absolute inset-[15%] size-[70%] opacity-80"
+      />
+      <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 size-full">
+        {Array.from({ length: seats }, (_, i) => {
+          const from = i * step - Math.PI / 2 + gap / 2;
+          const to = (i + 1) * step - Math.PI / 2 - gap / 2;
+          const [x0, y0] = polar(45, from);
+          const [x1, y1] = polar(45, to);
+          const lit = i === hot || i < done;
+          return (
+            <path
+              key={i}
+              d={`M${x0.toFixed(2)} ${y0.toFixed(2)}A45 45 0 ${to - from > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`}
+              fill="none"
+              strokeWidth={7}
+              pathLength={1}
+              stroke={i === hot ? "var(--color-hot)" : i < done ? "var(--color-ink)" : "var(--color-line)"}
+              className={lit ? "meter-arc" : undefined}
+              style={lit ? { animationDelay: `${Math.min(i, 12) * 45}ms` } : undefined}
+            />
+          );
+        })}
+      </svg>
+    </span>
+  );
+}
+
 /** The ring of names, lying on the circle's own seal. The amount inside sizes itself to the ring. */
 export function SealedRing({ seed, children }: { seed: string; children: ReactNode }) {
   return (

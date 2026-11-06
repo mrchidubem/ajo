@@ -16,7 +16,7 @@ import { dayLong, dayOfMonth, dayFull, daysUntil, firstName, moment, monthName, 
 import { inked, useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import { Seal } from "../ui/seal";
+import { Seal, SealMeter } from "../ui/seal";
 import { DebtsBand, ReadAloud, ReceiptProof } from "./tools";
 import {
   Badge,
@@ -30,7 +30,6 @@ import {
   Page,
   Paper,
   Scroll,
-  Seats,
   Stamp,
   Stat,
   TextLink,
@@ -45,10 +44,19 @@ export function circleState(c: CircleSummaryDto, t: ReturnType<typeof useLang>["
   if (c.cycle && daysUntil(c.cycle.dueOn) < 0) return { label: t("Late"), tone: "hot" as const };
   return { label: t("You owe"), tone: "hot" as const };
 }
-const paidBoxes = (c: CircleSummaryDto) =>
-  c.status === "forming" ? c.members : c.status === "finished" ? c.maxMembers : (c.cycle?.paidCount ?? 0);
-const hotBox = (c: CircleSummaryDto) => (c.status === "running" && !c.iPaid ? paidBoxes(c) : undefined);
-const seatTotal = (c: CircleSummaryDto) => (c.status === "forming" ? c.maxMembers : c.members);
+/** What a circle's meter shows, and the same thing in words. */
+export function circleMeter(c: CircleSummaryDto, t: ReturnType<typeof useLang>["t"]) {
+  const total = c.status === "forming" ? c.maxMembers : c.members;
+  const done = c.status === "forming" ? c.members : c.status === "finished" ? total : (c.cycle?.paidCount ?? 0);
+  const hot = c.status === "running" && !c.iPaid ? done : undefined;
+  const word =
+    c.status === "forming"
+      ? t("{a} of {b} joined", { a: done, b: total })
+      : c.status === "finished"
+        ? t("Finished")
+        : t("{a} of {b} paid", { a: done, b: total });
+  return { total, done, hot, word };
+}
 
 function Headline({ owed, first }: { owed: OwedDto | undefined; first: string }) {
   const { t } = useLang();
@@ -196,16 +204,21 @@ export function Home() {
                   <ul>
                     {h.circles.slice(0, 4).map((c) => {
                       const state = circleState(c, t);
+                      const meter = circleMeter(c, t);
+                      const places = c.maxMembers - c.members;
                       return (
                         <li key={c.id} className="border-line border-b last:border-b-0">
                           <Link
                             to={`/circles/${c.id}`}
-                            className="group grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-4 transition-colors hover:bg-sunk md:grid-cols-[64px_minmax(0,1fr)_auto] md:gap-x-5 md:px-6 md:py-5"
+                            className="group grid grid-cols-[60px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 px-4 py-4 transition-colors hover:bg-sunk md:grid-cols-[76px_minmax(0,1fr)_auto] md:gap-x-5 md:px-6 md:py-5"
                           >
-                            <Seal
+                            <SealMeter
                               seed={c.id}
-                              color={state.tone === "hot" ? "#c9320f" : "#0d0d0d"}
-                              className="size-12 md:size-16"
+                              total={meter.total}
+                              done={meter.done}
+                              hot={meter.hot}
+                              label={meter.word}
+                              className="size-[60px] md:size-[76px]"
                             />
                             <span className="min-w-0">
                               <span className="block truncate font-bold text-[18px] [font-stretch:112%] group-hover:text-hot md:text-[20px]">
@@ -215,12 +228,12 @@ export function Home() {
                                 {c.cycle
                                   ? t("{name} receives this cycle", { name: c.cycle.recipientName })
                                   : c.status === "forming"
-                                    ? t("{a} of {b} joined", { a: c.members, b: c.maxMembers })
+                                    ? places
+                                      ? t("{n} places left", { n: places })
+                                      : t("The circle is full")
                                     : t("Every member has received")}
                               </span>
-                              <span className="mt-2 block">
-                                <Seats total={seatTotal(c)} paid={paidBoxes(c)} hot={hotBox(c)} />
-                              </span>
+                              <span className="mt-1 block font-semibold text-[13.5px]">{meter.word}</span>
                             </span>
                             <span className="text-right">
                               <span className="num block font-bold text-[17px] md:text-[20px]">

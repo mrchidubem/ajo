@@ -34,11 +34,16 @@ const read = (): Lang => {
   }
 };
 const subscribe = (fn: () => void) => {
+  // another tab, or the page around a preview frame, chose a language: its words must load here too
+  const chosenElsewhere = () => {
+    void loadDictionary(read()).catch(() => {});
+    fn();
+  };
   listeners.add(fn);
-  window.addEventListener("storage", fn);
+  window.addEventListener("storage", chosenElsewhere);
   return () => {
     listeners.delete(fn);
-    window.removeEventListener("storage", fn);
+    window.removeEventListener("storage", chosenElsewhere);
   };
 };
 
