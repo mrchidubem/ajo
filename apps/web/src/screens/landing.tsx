@@ -841,7 +841,7 @@ export function Landing() {
         />
         <div className="relative mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
           <Reveal>
-            <h2 className="display text-[44px] md:text-[clamp(72px,10vw,150px)]">
+            <h2 className="display text-[40px] md:text-[clamp(56px,7.6vw,110px)]">
               {t("Your circle deserves better than a WhatsApp group.")}
             </h2>
           </Reveal>
