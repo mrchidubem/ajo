@@ -214,7 +214,12 @@ test.describe("the first paint", () => {
     test(`the top of the website is there before the code, and doesn't move when the code arrives, at ${width}px`, async ({
       browser,
     }) => {
-      const context = await browser.newContext({ baseURL: "http://localhost:5174", viewport: { width, height: 844 } });
+      // no opening movement here: this compares where things finish
+      const context = await browser.newContext({
+        baseURL: "http://localhost:5174",
+        viewport: { width, height: 844 },
+        reducedMotion: "reduce",
+      });
       const page = await context.newPage();
       await page.route("**/assets/index-*.js", async (route) => {
         await new Promise((r) => setTimeout(r, 1500));
@@ -230,7 +235,7 @@ test.describe("the first paint", () => {
       // the real page hasn't arrived: this section only exists in it
       await expect(page.locator("#how")).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
-      const parts = [".landing h1", ".landing h1 + p", ".landing section img[fetchpriority]", ".landing header a"];
+      const parts = [".landing h1", ".landing h1 + p", ".landing section img[fetchpriority]", ".landing header"];
       const before = await Promise.all(parts.map(box));
       await expect(page.locator("#how")).toHaveCount(1, { timeout: 20_000 });
       await page.evaluate(() => document.fonts.ready);

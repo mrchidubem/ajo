@@ -216,12 +216,14 @@ describe("Google", () => {
 
   it("a state works once, and a link can't send you off the site", async () => {
     const { to } = await viaGoogle("https://evil.test/x");
-    expect(to).toBe(`${w.cfg.APP_URL}/`);
+    expect(to).toBe(`${w.cfg.APP_URL}/?signed-in=1`);
     const start = await w.app.request("/api/v1/auth/google?next=//evil.test");
     const state = new URL(start.headers.get("location")!).searchParams.get("state")!;
     const cookie = start.headers.get("set-cookie")!.split(";")[0]!;
     const url = `/api/v1/auth/google/callback?state=${state}&code=abc`;
-    expect((await w.app.request(url, { headers: { cookie } })).headers.get("location")).toBe(`${w.cfg.APP_URL}/`);
+    expect((await w.app.request(url, { headers: { cookie } })).headers.get("location")).toBe(
+      `${w.cfg.APP_URL}/?signed-in=1`,
+    );
     expect((await w.app.request(url, { headers: { cookie } })).headers.get("location")).toContain("failed=google");
   });
 

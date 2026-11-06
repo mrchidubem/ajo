@@ -23,7 +23,7 @@
   };
   const ahead = (name) => document.querySelector(`meta[name="${name}"]`)?.content;
   const path = window.location.pathname;
-  const signedIn = saved("ajo-signed-in") === "1";
+  const signedIn = saved("ajo-signed-in") === "1" || window.location.search.includes("signed-in");
 
   if (path !== "/" || signedIn) {
     // someone going into the app: its first screens, and none of the website

@@ -29,6 +29,11 @@ const remember = (on: boolean) => {
 const clearOfflineCopy = () => {
   void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage("clear-data")).catch(() => {});
 };
+// back from signing in somewhere else, with only this to say so
+if (new URLSearchParams(window.location.search).has("signed-in")) {
+  remember(true);
+  window.history.replaceState(null, "", window.location.pathname);
+}
 export const looksSignedIn = () => {
   try {
     return localStorage.getItem(HINT) === "1";

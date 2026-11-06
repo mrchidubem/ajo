@@ -95,7 +95,8 @@ export function authRoutes(auth: AuthService, rate: RateLimiter, cfg: Config) {
             return c.redirect(`${cfg.APP_URL}/signin?${q}`);
           }
           setSessionCookie(c, r.token);
-          return c.redirect(`${cfg.APP_URL}${r.next}`);
+          // the browser can't read this cookie, so "/" must be told there's someone here, or it shows the website
+          return c.redirect(`${cfg.APP_URL}${r.next === "/" ? "/?signed-in=1" : r.next}`);
         } catch (e) {
           if (e instanceof AppError || e instanceof ProviderError)
             return c.redirect(`${cfg.APP_URL}/signin?failed=google`);
