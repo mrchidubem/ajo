@@ -439,7 +439,7 @@ export function RecordCard() {
       await links.reload();
     });
   return (
-    <Card>
+    <Card className="pb-5">
       <CardHead title={t("Your payment record")} sub={t("It follows you. Only you decide who sees it.")} />
       <div className="py-3">
         <Loaded query={record}>{(r) => <RecordFigures r={r} />}</Loaded>
