@@ -24,7 +24,8 @@ function useLiveActivity() {
   const look = useCallback(async () => {
     const a = await api.get<ActivityDto>("/me/activity").catch(() => null);
     if (!a) return;
-    setData(a);
+    // this answer may have left the server before the bell was read: it mustn't bring the count back
+    setData((d) => ({ ...a, seenAt: [a.seenAt, d?.seenAt].filter(Boolean).sort().at(-1) ?? null }));
     const top = a.rows[0]?.at ?? "";
     const before = newest.current;
     if (before !== null && top > before) {

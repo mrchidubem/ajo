@@ -219,10 +219,6 @@ test.describe
     test("the last member pays: the pot goes out, once, and the cycle moves on", async () => {
       await pay(friendPage, circleUrl, "₦5,000");
       await expect(friendPage.getByText("Payment confirmed.")).toBeVisible();
-      if (process.env.E2E_SHOTS) {
-        await friendPage.waitForTimeout(1600);
-        await friendPage.screenshot({ path: `${process.env.E2E_SHOTS}/paid.png` });
-      }
       // the one moment the app stops everything: your pot has landed, shown once.
       // Wait for it first: while it is open the page behind it is hidden, statement rows included,
       // and on a fast payout it is already open when the statement loads.
@@ -232,10 +228,6 @@ test.describe
         await expect(potDay).toBeVisible({ timeout: 3000 });
       }).toPass({ timeout: 30_000 });
       await expect(potDay.getByText("SENT")).toBeVisible();
-      if (process.env.E2E_SHOTS) {
-        await friendPage.waitForTimeout(1600);
-        await friendPage.screenshot({ path: `${process.env.E2E_SHOTS}/pot.png` });
-      }
       await potDay.getByRole("button", { name: "Continue" }).click();
       await expect(potDay).toBeHidden();
       await friendPage.reload();
