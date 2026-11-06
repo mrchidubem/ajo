@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
         // a link preview needs a full address for its picture, and scripts can't help: crawlers don't run them
         name: "site-address",
         transformIndexHtml: (html) =>
-          html.replace(/__SITE_URL__/g, env.VITE_SITE_URL ?? "https://ajo.kyrier.workers.dev"),
+          html.replace(/__SITE_URL__/g, env.VITE_SITE_URL ?? "https://ajo.josephokafor.workers.dev"),
       },
       {
         // the page may only talk to its own API: the address is known at build time

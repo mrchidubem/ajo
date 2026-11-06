@@ -3,6 +3,8 @@
   // Before the first deploy: `wrangler hyperdrive create ajo --connection-string=...`, paste its id below,
   // `wrangler queues create ajo-jobs`, set the secrets (see docs/runbook.md), and run the migrations.
   "name": "ajo",
+  // the personal Cloudflare account, named here so a deploy can never land on another one
+  "account_id": "55944c4c30368e3f8622f9aead13c421",
   "main": "src/worker.ts",
   "compatibility_date": "2026-07-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -20,7 +22,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "56fb2ae27b1240f9a87b7ad94191f81c",
+      "id": "61902c2d0e9f42c7afde80157d2bde64",
       "localConnectionString": "postgres://ajo:ajo@localhost:54329/ajo"
     }
   ],

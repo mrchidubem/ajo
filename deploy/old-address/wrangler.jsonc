@@ -1,0 +1,9 @@
+{
+  // The worker behind ajo.kyrier.workers.dev, on the work Cloudflare account. It forwards and does nothing else: no
+  // database, no queue, no scheduled jobs. Those all run at the new address, so nothing can run twice.
+  "name": "ajo",
+  "account_id": "cb2538f43c5961f5759dbfa3538507b3",
+  "main": "worker.js",
+  "compatibility_date": "2026-07-01",
+  "triggers": { "crons": [] }
+}

@@ -36,6 +36,15 @@ Order: migrations, then the API, then the workers. The old code keeps running wh
 
 Roll back by redeploying the previous image. Never roll back a migration that money rows depend on.
 
+The live site is the worker `ajo` on the personal Cloudflare account, and `apps/api/wrangler.jsonc` names that account, so a deploy under any other login is refused. From `apps/api`, with that login:
+
+```
+npm run build -w @ajo/shared && npm run build -w @ajo/web
+XDG_CONFIG_HOME="$HOME/.cf-personal" npx wrangler deploy
+```
+
+The old address is a separate worker on the work account, `deploy/old-address`. It forwards and does nothing else: the database, the queue and the scheduled jobs run only on the live site, so nothing runs twice.
+
 ## Backups
 
 Keep point-in-time recovery on. At least monthly, restore to a new database and run the same checks as `scripts/restore-drill.ts`: row and money totals match, `reconcile` finds nothing, and every seal chain is whole. An untested backup doesn't count.

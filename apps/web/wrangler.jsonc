@@ -1,6 +1,6 @@
 {
   // Ajo's website, served as static files from Cloudflare's edge. Any address the app handles gets index.html.
-  "name": "ajo",
+  "name": "ajo-demo",
   "compatibility_date": "2026-07-01",
   "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
 }

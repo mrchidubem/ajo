@@ -70,6 +70,8 @@ node scripts/check-lighthouse.mjs                              # speed and acces
 | Database | PostgreSQL, such as Neon | Run `npm run migrate -w @ajo/api` first |
 | Queue and codes | Redis 6.2 or newer | |
 
-**The public demo** is the same site with no API behind it: `npm run build:demo -w @ajo/web`, then `wrangler deploy` from `apps/web`. Everything outside `/demo` says real accounts aren't open yet, and search engines are told to stay away. Live at https://ajo.josephokafor.workers.dev.
+**The public demo** is the same site with no API behind it: `npm run build:demo -w @ajo/web`, then `wrangler deploy` from `apps/web`. Everything outside `/demo` says real accounts aren't open yet, and search engines are told to stay away. Its worker is `ajo-demo`, so it can never replace the real site.
 
-The API and workers hold open connections to Postgres and Redis, so they run on a Node host, not Cloudflare Workers. Cloudflare sits in front as CDN and WAF. The variables are in `apps/api/.env.example`. Steps and alerts are in [docs/runbook.md](docs/runbook.md).
+**The live site** is the whole app on one Cloudflare Worker, `apps/api/wrangler.jsonc`, at https://ajo.josephokafor.workers.dev. The old address, ajo.kyrier.workers.dev, only forwards there: see `deploy/old-address`.
+
+On a Node host, the API and workers hold open connections to Postgres and Redis, with Cloudflare in front as CDN and WAF. The variables are in `apps/api/.env.example`. Steps and alerts are in [docs/runbook.md](docs/runbook.md).
