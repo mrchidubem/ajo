@@ -574,7 +574,7 @@ function Receipt({ row, onClose }: { row: PaymentRowDto; onClose: () => void }) 
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2">
               <dt className="text-muted">{k}</dt>
-              <dd className="break-all text-right">{v}</dd>
+              <dd className="text-right [overflow-wrap:anywhere]">{v}</dd>
             </div>
           ))}
         </dl>

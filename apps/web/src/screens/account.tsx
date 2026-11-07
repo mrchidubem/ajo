@@ -337,20 +337,23 @@ function PaymentMethodsTab() {
               <span className="type text-[15px]">{me.card}</span>
               <Badge tone="warn">{t("Test card")}</Badge>
             </div>
-            <Button
-              kind="line"
-              size="s"
-              className="mt-3"
-              onClick={() => {
-                void api
-                  .post("/users/me/card/remove")
-                  .then(() => Promise.all([refresh(), circles.reload()]))
-                  .catch((e) => setError(t(errorText(e))));
-              }}
-            >
-              {t("Remove card")}
-            </Button>
-            <NewMethodButtons />
+            <NewMethodButtons
+              remove={
+                <Button
+                  kind="line"
+                  size="s"
+                  className="w-full justify-center sm:w-auto"
+                  onClick={() => {
+                    void api
+                      .post("/users/me/card/remove")
+                      .then(() => Promise.all([refresh(), circles.reload()]))
+                      .catch((e) => setError(t(errorText(e))));
+                  }}
+                >
+                  {t("Remove card")}
+                </Button>
+              }
+            />
           </>
         ) : (
           <p className="mt-2 text-[15px] text-ink-2">

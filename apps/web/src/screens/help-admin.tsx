@@ -303,7 +303,7 @@ export function Admin() {
                       <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
                         <span className="min-w-[200px] flex-1">
                           <span className="block font-medium text-[14px]">{REVIEW_TITLES[r.action] ?? r.action}</span>
-                          <span className="block break-all text-[13px] text-muted">{reviewNote(r)}</span>
+                          <span className="block text-[13px] text-muted [overflow-wrap:anywhere]">{reviewNote(r)}</span>
                           <span className="type block text-[12.5px] text-muted">{moment(r.at)}</span>
                         </span>
                         {r.refundable && (

@@ -283,7 +283,7 @@ export function BookTab({ id }: { id: string }) {
                   <Spinner />
                 )}
                 <div className="min-w-0 flex-1 basis-[280px]">
-                  <h2 className="display text-[26px] md:text-[34px]">
+                  <h2 className="display text-[26px] leading-[1.06] md:text-[34px]">
                     {!result
                       ? t("Checking every line, here on your device")
                       : sound

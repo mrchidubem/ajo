@@ -770,13 +770,13 @@ export function Landing() {
           <div className="line-up mt-6 flex flex-wrap gap-3 md:mt-7" style={delay(260)}>
             <Door
               to="/start"
-              className="inline-flex min-h-14 items-center rounded-[10px] bg-[#c9320f] px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink"
+              className="inline-flex min-h-14 w-full items-center justify-center rounded-[10px] bg-[#c9320f] px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink sm:w-auto"
             >
               {t("Start a circle")}
             </Door>
             <a
               href="/demo"
-              className="inline-flex min-h-14 items-center rounded-[10px] border-2 border-white px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink"
+              className="inline-flex min-h-14 w-full items-center justify-center rounded-[10px] border-2 border-white px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink sm:w-auto"
             >
               {t("Try the live demo")}
             </a>

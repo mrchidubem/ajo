@@ -6,7 +6,7 @@ import {
   type RecordShareDto,
   SavePhone,
 } from "@ajo/shared";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, ApiError, isDemo, saveText } from "../lib/api";
 import { dayFull } from "../lib/format";
@@ -193,7 +193,7 @@ export function ChangeEmailCard() {
 
 // ---------- Change card, or a bank mandate ----------
 
-export function NewMethodButtons() {
+export function NewMethodButtons({ remove }: { remove?: ReactNode } = {}) {
   const { t } = useLang();
   const me = useMe();
   const { refresh } = useSession();
@@ -241,11 +241,25 @@ export function NewMethodButtons() {
     });
   return (
     <div className="mt-3">
-      <div className="flex flex-wrap gap-2">
-        <Button kind="line" size="s" disabled={f.busy} onClick={() => start("card")}>
+      {/* on a phone the buttons share the width evenly; the long one takes a row of its own */}
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        {remove}
+        <Button
+          kind="line"
+          size="s"
+          className={`w-full justify-center sm:w-auto ${remove ? "" : "col-span-2"}`}
+          disabled={f.busy}
+          onClick={() => start("card")}
+        >
           {me.card ? t("Change card") : t("Add a card")}
         </Button>
-        <Button kind="line" size="s" disabled={f.busy} onClick={() => start("direct_debit")}>
+        <Button
+          kind="line"
+          size="s"
+          className="col-span-2 w-full justify-center sm:w-auto"
+          disabled={f.busy}
+          onClick={() => start("direct_debit")}
+        >
           {t("Pay from my bank by direct debit")}
         </Button>
       </div>

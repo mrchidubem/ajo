@@ -270,7 +270,11 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
 export const Stat = ({ label, value, note, hot }: { label: string; value: string; note?: string; hot?: boolean }) => (
   <div className="min-w-0">
     <p className="tiny-caps text-muted">{label}</p>
-    <p className={`display mt-2 text-[21px] sm:text-[26px] md:text-[34px] ${hot ? "text-hot" : ""}`}>{value}</p>
+    <p
+      className={`display mt-2 whitespace-nowrap ${value.length > 9 ? "text-[17px]" : "text-[21px]"} sm:text-[26px] md:text-[34px] ${hot ? "text-hot" : ""}`}
+    >
+      {value}
+    </p>
     {note && <p className="mt-1.5 text-[13px] text-muted">{note}</p>}
   </div>
 );

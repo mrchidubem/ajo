@@ -635,13 +635,25 @@ function CircleTabs({ label, tabs, id }: { label: string; tabs: readonly (readon
   useEffect(() => {
     const el = nav.current;
     const open = el?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (el && open) el.scrollLeft = open.offsetLeft - (el.clientWidth - open.offsetWidth) / 2;
+    if (el && open) {
+      // the open tab's word starts exactly at the page edge, so nothing is ever cut on the left; the rest fades out on the right.
+      // Near the end of the row a short blank tail gives it the room to get there.
+      const tail = el.querySelector<HTMLElement>("[data-tail]");
+      if (tail) tail.style.width = "0px";
+      const x = open.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
+      if (x + open.offsetWidth <= el.clientWidth - 56) el.scrollLeft = 0;
+      else {
+        const room = el.scrollWidth - el.clientWidth;
+        if (tail && x - 4 > room) tail.style.width = `${x - 4 - room}px`;
+        el.scrollLeft = x - 4;
+      }
+    }
   }, [pathname]);
   return (
     <nav
       ref={nav}
       aria-label={label}
-      className="no-bar -mx-4 flex overflow-x-auto border-white/15 border-t px-4 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-36px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
+      className="no-bar -mx-4 flex overflow-x-auto border-white/15 border-t px-4 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-56px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
     >
       {tabs.map(([path, name]) => (
         <NavLink
@@ -655,6 +667,7 @@ function CircleTabs({ label, tabs, id }: { label: string; tabs: readonly (readon
           {name}
         </NavLink>
       ))}
+      <span aria-hidden data-tail className="shrink-0" />
     </nav>
   );
 }
