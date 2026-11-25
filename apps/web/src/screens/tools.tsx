@@ -62,6 +62,7 @@ import {
   Spinner,
   Stamp,
   Stat,
+  ThemeToggle,
   td,
   th,
 } from "../ui";
@@ -1205,29 +1206,22 @@ export function PayDebtSheet({
       label={t("Pay what you owe")}
       onClose={onClose}
       className="flex items-end justify-end bg-ink/60 md:items-stretch"
-      panelClass="sheet flex max-h-[92svh] w-full flex-col overflow-y-auto bg-white md:max-h-none md:w-[420px]"
+      panelClass="paper sheet flex max-h-[92svh] w-full flex-col overflow-y-auto md:max-h-none md:w-[420px] md:rounded-none md:border-y-0 md:border-r-0"
     >
-      <div className="cover torn relative shrink-0 overflow-hidden px-5 pt-4 md:px-6 md:pt-5">
-        <Seal
-          seed={circleName}
-          fine
-          className="pointer-events-none absolute -top-16 -right-28 w-[300px] max-w-none opacity-20"
-        />
-        <div className="relative flex items-center justify-between gap-3">
+      <div className="paper-head relative shrink-0 px-5 pt-4 pb-4 md:px-6 md:pt-5">
+        <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold text-[15px]">{t("Pay what you owe")}</h2>
           <button
             type="button"
             aria-label={t("Close")}
             onClick={onClose}
-            className="-mr-2 grid size-9 place-items-center rounded-[5px] hover:bg-white/10"
+            className="-mr-2 grid size-9 place-items-center rounded-[5px] text-muted hover:bg-sunk hover:text-ink"
           >
             <Icon name="x" size={16} />
           </button>
         </div>
-        <p className="tiny-caps relative mt-4 text-muted md:mt-5">{circleName}</p>
-        <p className="display relative mt-1.5 mb-4 text-[26px] md:mb-5 md:text-[32px]">
-          {naira(amountMinor + paymentFeeMinor(amountMinor))}
-        </p>
+        <p className="tiny-caps mt-3.5 text-muted">{circleName}</p>
+        <p className="display mt-1 text-[26px] md:text-[30px]">{naira(amountMinor + paymentFeeMinor(amountMinor))}</p>
       </div>
       <div className="grid flex-1 gap-4 px-5 pb-5 md:px-7">
         <FeeLines amountMinor={amountMinor} />
@@ -1319,61 +1313,64 @@ export function ReceiptCheck() {
   const q = useQuery<PublicReceiptDto>(`/receipts/${encodeURIComponent(token)}`);
   const notFound = q.error instanceof ApiError && q.error.status === 404;
   return (
-    // clipped sideways: the stamp lands at 2.4x its size and would widen the page while it settles
-    <main className="relative grid min-h-svh place-items-center overflow-hidden bg-ink px-4 py-8">
-      <Seal
-        seed={token}
-        fine
-        className="seal-in pointer-events-none absolute top-1/2 left-1/2 w-[max(120vw,900px)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 md:w-[1100px]"
-      />
-      <div className="rise relative w-full max-w-[440px]">
-        <div className="torn rounded-t-[6px] bg-white p-6 md:p-7">
-          <Brand />
-          {q.loading && !q.data && !q.error && (
-            <div className="mt-6">
-              <Loading />
-            </div>
-          )}
-          {notFound && (
-            <div role="alert" className="mt-6">
-              <Stamp size="wide" r={-4} land>
-                {t("NOT GENUINE")}
-              </Stamp>
-              <h1 className="mt-5 text-[24px]">{t("Ajo has no receipt like this.")}</h1>
-              <p className="mt-1 text-[15px] text-ink-2">
-                {t(
-                  "Don't release goods or money on this receipt. Ask the person to pay again, or to show you the real one.",
-                )}
-              </p>
-            </div>
-          )}
-          {q.error && !notFound && <Failed error={q.error} retry={() => void q.reload()} />}
-          {q.data && (
-            <div className="mt-6">
-              <Stamp size="l" r={-6} land>
-                {t("GENUINE")}
-              </Stamp>
-              <h1 className="display mt-5 text-[40px]">{naira(q.data.amountMinor)}</h1>
-              <dl className="type mt-4 border-ink border-t-2 text-[14px]">
-                {[
-                  [q.data.kind === "paid" ? t("Paid by") : t("Received by"), q.data.name],
-                  [t("Circle"), q.data.circle],
-                  [t("Cycle"), String(q.data.number)],
-                  [t("Date"), moment(q.data.at)],
-                  ...(q.data.seal ? [[t("Sealed in the book"), t("Line {n}", { n: q.data.seal.seq })]] : []),
-                ].map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2">
-                    <dt className="text-muted">{k}</dt>
-                    <dd className="text-right">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="mt-4 text-[13px] text-muted">{t("Test mode: no real money moved.")}</p>
-            </div>
-          )}
+    <div className="flex min-h-svh flex-col bg-sunk text-ink">
+      <header className="shell-bar shrink-0">
+        <div className="mx-auto flex h-[54px] max-w-[1160px] items-center justify-between gap-4 px-4 md:px-8">
+          <Link to="/" aria-label="Ajo home">
+            <Brand />
+          </Link>
+          <ThemeToggle />
         </div>
-      </div>
-    </main>
+      </header>
+      <main className="grid flex-1 place-items-center px-4 py-8">
+        <div className="rise w-full max-w-[460px]">
+          <div className="paper p-6 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.1)] md:p-7">
+            <div className="flex items-center justify-between border-line border-b pb-3.5">
+              <Brand />
+              <span className="font-mono text-[11.5px] text-muted">SHA-256</span>
+            </div>
+            {q.loading && !q.data && !q.error && (
+              <div className="mt-6">
+                <Loading />
+              </div>
+            )}
+            {notFound && (
+              <div role="alert" className="mt-5">
+                <Stamp size="wide">{t("NOT GENUINE")}</Stamp>
+                <h1 className="mt-4 text-[22px]">{t("Ajo has no receipt like this.")}</h1>
+                <p className="mt-1.5 text-[14.5px] text-ink-2 leading-relaxed">
+                  {t(
+                    "Don't release goods or money on this receipt. Ask the person to pay again, or to show you the real one.",
+                  )}
+                </p>
+              </div>
+            )}
+            {q.error && !notFound && <Failed error={q.error} retry={() => void q.reload()} />}
+            {q.data && (
+              <div className="mt-5">
+                <Stamp size="l">{t("GENUINE")}</Stamp>
+                <h1 className="display mt-4 text-[34px]">{naira(q.data.amountMinor)}</h1>
+                <dl className="mt-4 divide-y divide-line border-line border-y text-[13.5px]">
+                  {[
+                    [q.data.kind === "paid" ? t("Paid by") : t("Received by"), q.data.name],
+                    [t("Circle"), q.data.circle],
+                    [t("Cycle"), String(q.data.number)],
+                    [t("Date"), moment(q.data.at)],
+                    ...(q.data.seal ? [[t("Sealed in the book"), t("Line {n}", { n: q.data.seal.seq })]] : []),
+                  ].map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-4 py-2.5">
+                      <dt className="text-muted">{k}</dt>
+                      <dd className="text-right font-medium">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-4 text-[12.5px] text-muted">{t("Test mode: no real money moved.")}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }
 
@@ -1411,9 +1408,10 @@ export function SharedRecord() {
   const q = useQuery<RecordDto>(`/records/${encodeURIComponent(token)}`);
   const notFound = q.error instanceof ApiError && q.error.status === 404;
   return (
-    <main className="flex min-h-svh flex-col bg-sunk">
-      <div className="cover flex h-[54px] shrink-0 items-center border-white/12 border-b px-4 md:px-10">
-        <Brand light />
+    <main className="flex min-h-svh flex-col bg-sunk text-ink">
+      <div className="shell-bar flex h-[54px] shrink-0 items-center justify-between px-4 md:px-10">
+        <Brand />
+        <ThemeToggle />
       </div>
       <div className="rise paper mx-auto my-6 w-[calc(100%-32px)] max-w-[720px] p-5 md:my-8 md:p-8">
         {q.loading && !q.data && !q.error && (
@@ -1722,26 +1720,21 @@ export function PotDay({ d }: { d: CircleDetailDto }) {
     <Dialog
       label={t("Your pot has landed")}
       onClose={close}
-      className="cover overflow-y-auto"
-      panelClass="flex min-h-svh flex-col items-center justify-center px-5 py-8 text-white"
+      className="overflow-y-auto bg-sunk"
+      panelClass="flex min-h-svh flex-col items-center justify-center px-5 py-8 text-ink"
     >
-      {/* never taller than half the screen, so the words and buttons below it stay in view */}
-      <div className="w-full max-w-[52svh]">
+      <div className="cover-pod w-full max-w-[380px] p-6">
         <SealedRing seed={d.circle.id}>
-          <NameRing names={names} light label={t("Every name is solid. Your pot has been sent.")}>
-            <p className="tiny-caps text-white/70">{t("Your pot")}</p>
-            <p className="display my-2 text-[length:min(10.5cqi,56px)] text-white">{amount}</p>
-            <Stamp size="m" r={-9} land>
-              {t("SENT")}
-            </Stamp>
+          <NameRing names={names} label={t("Every name is solid. Your pot has been sent.")}>
+            <p className="tiny-caps text-muted">{t("Your pot")}</p>
+            <p className="display my-2 text-[length:min(10.5cqi,52px)]">{amount}</p>
+            <Stamp size="m">{t("SENT")}</Stamp>
           </NameRing>
         </SealedRing>
       </div>
-      <h2 className="display mt-6 text-center text-[32px] text-white md:text-[40px]">
-        {t("Your turn came. It's on its way.")}
-      </h2>
+      <h2 className="display mt-6 text-center text-[28px] md:text-[34px]">{t("Your turn came. It's on its way.")}</h2>
       {mine.holdbackMinor > 0 && (
-        <p className="mt-3 max-w-[50ch] text-center text-[15px] text-white/80">
+        <p className="mt-2.5 max-w-[50ch] text-center text-[14.5px] text-ink-2">
           {t("{held} waits behind and comes home as you finish paying.", { held: naira(mine.holdbackMinor) })}
         </p>
       )}
@@ -1754,14 +1747,14 @@ export function PotDay({ d }: { d: CircleDetailDto }) {
         </Button>
       </div>
       {note && (
-        <p role="status" className="mt-3 text-[14px] text-white/80">
+        <p role="status" className="mt-3 text-[13.5px] text-ink-2">
           {note}
         </p>
       )}
       <Link
         to={`/circles/${d.circle.id}/book`}
         onClick={close}
-        className="mt-4 text-[14px] text-white underline underline-offset-4"
+        className="mt-4 text-[13.5px] font-medium text-ink-2 underline underline-offset-4 hover:text-hot"
       >
         {t("See it in the sealed book")}
       </Link>
@@ -1793,9 +1786,10 @@ export function Status() {
       ]
     : [];
   return (
-    <main className="flex min-h-svh flex-col bg-sunk">
-      <div className="cover flex h-[54px] shrink-0 items-center border-white/12 border-b px-4 md:px-10">
-        <Brand light />
+    <main className="flex min-h-svh flex-col bg-sunk text-ink">
+      <div className="shell-bar flex h-[54px] shrink-0 items-center justify-between px-4 md:px-10">
+        <Brand />
+        <ThemeToggle />
       </div>
       <div className="rise paper mx-auto my-6 w-[calc(100%-32px)] max-w-[720px] p-5 md:my-8 md:p-8">
         <h1 className="display text-[24px] md:text-[30px]">

@@ -44,7 +44,6 @@ const Status = page(tools, "Status");
 
 const Shell = lazy(() => import("./ui/shell").then((m) => ({ default: m.Shell })));
 import "./index.css";
-import { Seal } from "./ui/seal";
 
 const signedIn = (screen: ReactElement) => (
   <RequireSession fallback={<CheckingSession />}>
@@ -96,24 +95,19 @@ class ScreenFailed extends Component<{ children: ReactNode }, { failed: boolean 
 /** On the public demo, everything that would need a real account lands here. */
 function NotOpenYet() {
   return (
-    <main className="cover relative grid min-h-svh place-items-center overflow-hidden p-6">
-      <Seal
-        seed="not open yet"
-        fine
-        className="seal-in pointer-events-none absolute top-1/2 left-1/2 w-[max(120vw,900px)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 md:w-[1100px]"
-      />
-      <div className="relative max-w-[600px]">
+    <main className="grid min-h-svh place-items-center bg-sunk p-6 text-ink">
+      <div className="paper max-w-[540px] p-7 sm:p-9">
         <a href="/" className="display text-[21px] tracking-[-0.045em]">
           ajo<span className="text-hot">.</span>
         </a>
-        <h1 className="display mt-6 text-[32px] md:text-[44px]">Real accounts aren't open yet.</h1>
-        <p className="mt-3 max-w-[46ch] text-[15.5px] text-ink-2 leading-relaxed">
+        <h1 className="display mt-5 text-[28px] md:text-[36px]">Real accounts aren't open yet.</h1>
+        <p className="mt-2.5 max-w-[46ch] text-[14.5px] text-ink-2 leading-relaxed">
           This is a demo. Every screen works, with sample people and no real money. Accounts open when Ajo has a
           licensed payments partner.
         </p>
         <a
           href="/demo"
-          className="mt-5 inline-flex min-h-[42px] items-center rounded-[6px] bg-hot px-5 font-semibold text-[14px] text-white transition-colors hover:bg-hot-2"
+          className="mt-5 inline-flex min-h-[40px] items-center rounded-[6px] bg-hot px-5 font-semibold text-[14px] text-white transition-colors hover:bg-hot-2"
         >
           Try the live demo
         </a>

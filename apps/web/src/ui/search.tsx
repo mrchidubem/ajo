@@ -201,9 +201,9 @@ export function Search() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t("Search")}
-        className="grid size-9 place-items-center rounded-[5px] text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+        className="grid size-9 place-items-center rounded-[6px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink"
       >
-        <Icon name="search" size={18} />
+        <Icon name="search" size={17} />
       </button>
       {open &&
         createPortal(

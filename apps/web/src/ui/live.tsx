@@ -118,13 +118,13 @@ export function Bell() {
         onClick={toggle}
         aria-expanded={open}
         aria-label={unread ? t("Notifications, {n} new", { n: unread }) : t("Notifications")}
-        className="relative grid size-9 place-items-center rounded-[5px] text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+        className="relative grid size-9 place-items-center rounded-[6px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink"
       >
-        <Icon name="bell" size={18} />
+        <Icon name="bell" size={17} />
         {unread > 0 && (
           <span
             aria-hidden
-            className="absolute top-0.5 right-0.5 grid h-4 min-w-4 place-items-center rounded-[3px] bg-hot px-1 font-bold text-[10px] text-white"
+            className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-[3px] bg-hot px-1 font-bold text-[10px] text-white"
           >
             {unread > 9 ? "9+" : unread}
           </span>
@@ -139,7 +139,7 @@ export function Bell() {
             onClick={() => setOpen(false)}
             className="fixed inset-0 z-30 cursor-default"
           />
-          <div className="uncover paper rise absolute inset-x-2 top-full z-40 shadow-lg md:inset-x-auto md:right-0 md:w-[360px]">
+          <div className="paper rise absolute inset-x-2 top-full z-40 mt-1 shadow-lg md:inset-x-auto md:right-0 md:w-[360px]">
             <div className="paper-head flex items-center justify-between gap-3 px-3.5 py-2.5">
               <h2 className="font-semibold text-[13.5px]">{t("Notifications")}</h2>
               <span onClick={() => setOpen(false)} onKeyDown={() => setOpen(false)}>

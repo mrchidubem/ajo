@@ -199,8 +199,8 @@ export function Home() {
             <Cover top>
               <div className="relative grid items-center gap-5 py-5 md:py-7 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,400px)] lg:gap-10">
                 <div className="min-w-0">
-                  <span className="tiny-caps inline-flex items-center gap-1.5 rounded-[4px] border border-white/14 bg-white/[0.05] px-2 py-0.5 text-white/85">
-                    <span aria-hidden className={`size-1.5 rounded-full ${owed ? "bg-[#ff6a3d]" : "bg-[#6ee7b7]"}`} />
+                  <span className="tiny-caps inline-flex items-center gap-1.5 rounded-[5px] border border-line bg-sunk px-2.5 py-1 text-ink-2">
+                    <span aria-hidden className={`size-1.5 rounded-full ${owed ? "bg-hot" : "bg-good"}`} />
                     {owed ? owed.circle : t("Your circles")}
                   </span>
                   <h1 className="display mt-2.5 max-w-[22ch] text-[22px] leading-[1.18] md:text-[26px]">
@@ -234,9 +234,9 @@ export function Home() {
                       total={heroMeter.total}
                       done={heroMeter.done}
                       hot={heroMeter.hot}
-                      dark
+                      hero
                       label={heroMeter.word || t("Your circles")}
-                      className="size-[68px] md:size-[78px]"
+                      className="size-[68px] md:size-[76px]"
                     />
                     <div className="min-w-0 flex-1">
                       {owed ? (
@@ -263,8 +263,8 @@ export function Home() {
                     </div>
                   </div>
                   {activeCircle && (
-                    <div className="flex items-center justify-between gap-3 border-white/10 border-t bg-white/[0.03] px-4 py-2 text-[12px] md:px-5">
-                      <span className="truncate font-medium text-white/85">
+                    <div className="flex items-center justify-between gap-3 border-line border-t bg-sunk/60 px-4 py-2 text-[12px] md:px-5">
+                      <span className="truncate font-medium text-ink-2">
                         {activeCircle.name}
                         {activeCircle.cycle
                           ? ` · ${t("Cycle {a} of {b}", { a: activeCircle.cycle.number, b: activeCircle.members })}`
@@ -272,10 +272,7 @@ export function Home() {
                       </span>
                       {heroMeter.word && (
                         <span className="type inline-flex shrink-0 items-center gap-1.5 text-muted">
-                          <span
-                            aria-hidden
-                            className={`size-1.5 rounded-[1px] ${owed ? "bg-[#ff6a3d]" : "bg-[#6ee7b7]"}`}
-                          />
+                          <span aria-hidden className={`size-1.5 rounded-full ${owed ? "bg-hot" : "bg-good"}`} />
                           {heroMeter.word}
                         </span>
                       )}
@@ -467,19 +464,17 @@ function CalendarRow({ r }: { r: UpcomingRowDto }) {
     pot: t("Your turn. The pot comes to you."),
   }[r.kind];
   return (
-    <li className={`border-line border-b last:border-b-0 ${pot ? "bg-ink text-white" : ""}`}>
+    <li className={`border-line border-b last:border-b-0 ${pot ? "bg-good-tint/50" : ""}`}>
       <Link
         to={`/circles/${r.circleId}`}
-        className={`grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors md:grid-cols-[48px_minmax(0,1fr)_auto] md:px-5 ${pot ? "" : "hover:bg-sunk"}`}
+        className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-sunk md:grid-cols-[48px_minmax(0,1fr)_auto] md:px-5"
       >
         <span className={`num font-semibold text-[18px] tabular-nums md:text-[20px] ${owes ? "text-hot" : ""}`}>
           {dayOfMonth(r.date)}
         </span>
         <span className="min-w-0">
           <span className="block truncate font-semibold text-[14.5px]">{r.circle}</span>
-          <span className={`block text-[13px] ${pot ? "text-white/85" : owes ? "text-hot" : "text-muted"}`}>
-            {note}
-          </span>
+          <span className={`block text-[13px] ${pot ? "text-good" : owes ? "text-hot" : "text-muted"}`}>{note}</span>
         </span>
         <span className="flex flex-col items-end gap-1">
           <span className="num font-semibold text-[14.5px]">
@@ -617,39 +612,37 @@ function Receipt({ row, onClose }: { row: PaymentRowDto; onClose: () => void }) 
       label={t("Receipt")}
       onClose={onClose}
       closeOnBackdrop
-      className="grid place-items-center overflow-y-auto bg-ink/70 p-4"
-      panelClass="w-full max-w-[380px]"
+      className="grid place-items-center overflow-y-auto bg-ink/60 p-4"
+      panelClass="w-full max-w-[400px]"
     >
-      <div className="torn sheet rounded-t-[6px] bg-white p-5">
-        <div className="flex items-center justify-between">
-          <span className="display text-[21px]">
+      <div className="paper sheet p-5 shadow-xl">
+        <div className="flex items-center justify-between border-line border-b pb-3.5">
+          <span className="display text-[20px]">
             ajo<span className="text-hot">.</span>
           </span>
-          <span className="type text-[12px] text-muted">
-            RECEIPT Nº {shortRef(row.reference).replace(/^ajo_/, "").slice(0, 8).toUpperCase()}
+          <span className="font-mono text-[11.5px] text-muted">
+            #{shortRef(row.reference).replace(/^ajo_/, "").slice(0, 8).toUpperCase()}
           </span>
         </div>
-        <div className="relative mt-5 border-ink border-y py-4">
-          <p className="type pr-[110px] text-[12.5px] text-muted">
-            {received ? t("You received the pot") : t("Cycle {n} contribution", { n: row.number })}
-          </p>
-          <p className="display mt-4 text-[length:clamp(28px,9vw,36px)]">{naira(row.amountMinor)}</p>
-          <div className="absolute top-3 right-0">
-            <Stamp size="m" r={-12} land>
-              {received ? "RECEIVED" : "PAID"}
-            </Stamp>
+        <div className="mt-4 flex items-start justify-between gap-3 border-line border-b pb-4">
+          <div>
+            <p className="text-[12.5px] text-muted">
+              {received ? t("You received the pot") : t("Cycle {n} contribution", { n: row.number })}
+            </p>
+            <p className="display mt-1.5 text-[28px]">{naira(row.amountMinor)}</p>
           </div>
+          <Stamp size="m">{received ? "RECEIVED" : "PAID"}</Stamp>
         </div>
-        <dl className="type mt-3 text-[13px]">
+        <dl className="mt-3 divide-y divide-line text-[13px]">
           {[
             [t("Circle"), row.circle],
             [t("Date"), `${moment(row.at)}, ${dayFull(row.at.slice(0, 10)).slice(-4)}`],
             [t("Through"), t("Paystack, test mode")],
             [t("Reference"), row.reference],
           ].map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2">
+            <div key={k} className="flex justify-between gap-4 py-2">
               <dt className="text-muted">{k}</dt>
-              <dd className="text-right [overflow-wrap:anywhere]">{v}</dd>
+              <dd className="text-right font-medium [overflow-wrap:anywhere]">{v}</dd>
             </div>
           ))}
         </dl>

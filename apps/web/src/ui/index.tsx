@@ -3,48 +3,51 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, api } from "../lib/api";
 import { useLang } from "../lib/lang";
+import { toggleTheme, useIsDark } from "../lib/theme";
 import type { Query } from "../lib/use-query";
 
-/** Makes stamps look like real ink: worn and slightly uneven. Rendered once at the app root. */
-export const InkFilter = () => (
-  <svg width="0" height="0" aria-hidden style={{ position: "absolute" }}>
-    <filter id="ink-s">
-      <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="1" seed="3" result="n" />
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.7" />
-    </filter>
-    <filter id="ink">
-      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n" />
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" result="d" />
-      <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="3" seed="9" result="w" />
-      <feColorMatrix in="w" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.5" result="m" />
-      <feComposite in="d" in2="m" operator="in" />
-    </filter>
-  </svg>
-);
+/** Retained as a zero-cost no-op so existing root mounts stay clean without blotchy paper filters. */
+export const InkFilter = () => null;
 
 const STAMP_SIZE = {
-  s: "stamp-s px-1.5 py-0.5 text-[11.5px]",
-  m: "px-2.5 py-1 text-[15px]",
-  l: "border-2 px-3 py-1.5 text-[20px] sm:px-4 sm:py-2 sm:text-[24px]",
-  wide: "border-2 px-3 py-1.5 text-[17px] sm:px-4 sm:py-2 sm:text-[22px]",
+  s: "px-2 py-0.5 text-[11px]",
+  m: "px-2.5 py-1 text-[12px]",
+  l: "px-3 py-1.5 text-[13px]",
+  wide: "px-3 py-1.5 text-[13px]",
 };
+
+const NEGATIVE_STAMPS = new Set(["NOT GENUINE", "BROKEN"]);
+
+/** Upright, precision enterprise verification badge (zero tilt, zero paper blotches). */
 export const Stamp = ({
   children = "PAID",
   size = "s",
-  r = -8,
-  land,
-}: { children?: ReactNode; size?: keyof typeof STAMP_SIZE; r?: number; land?: boolean }) => (
-  <span
-    className={`stamp ${land ? "stamp-land" : ""} ${STAMP_SIZE[size]}`}
-    style={{ "--r": `${r}deg` } as CSSProperties}
-  >
-    {children}
-  </span>
-);
-/** A different lean per row, so a column of stamps looks hand-pressed. */
-export const stampLean = (i: number) => [-7, 4, -3, 6, -9][i % 5]!;
+}: { children?: ReactNode; size?: keyof typeof STAMP_SIZE; r?: number; land?: boolean }) => {
+  const raw = typeof children === "string" ? children.trim().toUpperCase() : "";
+  const negative = NEGATIVE_STAMPS.has(raw) || raw.includes("NOT ") || raw.includes("BROKEN");
+  return (
+    <span className={`stamp ${negative ? "text-hot" : "text-good"} ${STAMP_SIZE[size]}`}>
+      <svg
+        viewBox="0 0 16 16"
+        width={size === "s" ? 11 : 13}
+        height={size === "s" ? 11 : 13}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+        className="shrink-0"
+      >
+        {negative ? <path d="M4 4l8 8M12 4l-8 8" /> : <path d="M3 8.5l3.2 3.2L13 4.8" />}
+      </svg>
+      {children}
+    </span>
+  );
+};
+export const stampLean = (_i: number) => 0;
 
-/** The signature: a ring made of the members' names. Paid names are solid; an unpaid name is only an outline. */
+/** The signature: a geometric ring made of the members' names. Paid names are solid; unpaid names are outlined. */
 export function NameRing({
   names,
   unpaid = [],
@@ -58,25 +61,34 @@ export function NameRing({
   const c = 2 * Math.PI * r;
   const longest = Math.max(1, ...names.map((n) => n.length));
   const font = Math.min(size * 0.082, ((c / Math.max(1, names.length)) * 0.88) / (longest * 0.82));
-  const ink = light ? "#ffffff" : "#0d0d0d";
+  const ink = light ? "#ffffff" : "var(--color-ink)";
+  const accent = light ? "#ff784f" : "var(--color-hot)";
   return (
     <div style={{ width: "100%", maxWidth: size, aspectRatio: "1 / 1" }} className="relative mx-auto">
       <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="block size-full overflow-visible">
         <defs>
           <path id={id} d={`M ${size / 2} ${size / 2 - r} a ${r} ${r} 0 1 1 -0.01 0`} fill="none" />
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r - font * 0.5} fill="none" stroke={ink} strokeWidth={2} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r - font * 0.5}
+          fill="none"
+          stroke={ink}
+          strokeWidth={1.6}
+          opacity={0.3}
+        />
         <g className="turning">
           {names.map((n, i) => {
             const out = unpaid.includes(i);
             return (
               <text
                 key={i}
-                style={{ fontSize: font, fontWeight: 800, fontStretch: "125%", letterSpacing: "0.01em" }}
+                style={{ fontSize: font, fontWeight: 760, fontStretch: "120%", letterSpacing: "0.015em" }}
                 className="name-seg"
                 fill={out ? "transparent" : ink}
-                stroke={out ? (light ? "#ff6a3d" : "#c9320f") : "none"}
-                strokeWidth={out ? 1.4 : 0}
+                stroke={out ? accent : "none"}
+                strokeWidth={out ? 1.5 : 0}
               >
                 <textPath
                   href={`#${id}`}
@@ -97,8 +109,9 @@ export function NameRing({
                 key={i}
                 cx={size / 2 + (r + font * 0.32) * Math.cos(a)}
                 cy={size / 2 + (r + font * 0.32) * Math.sin(a)}
-                r={size * 0.008}
+                r={size * 0.007}
                 fill={ink}
+                opacity={0.55}
               />
             );
           })}
@@ -117,12 +130,12 @@ type BtnKind = "hot" | "ink" | "line" | "ghost";
 type BtnSize = "s" | "m" | "l";
 const btnClass = (kind: BtnKind = "ink", size: BtnSize = "m") =>
   `inline-flex items-center justify-center gap-1.5 rounded-[6px] font-semibold whitespace-nowrap select-none transition-[background-color,border-color,color,transform,box-shadow] duration-150 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 ${
-    { s: "min-h-8 px-2.5 text-[12.5px]", m: "min-h-9 px-3.5 text-[13.5px]", l: "min-h-[42px] px-5 text-[14px]" }[size]
+    { s: "min-h-8 px-2.5 text-[12.5px]", m: "min-h-9 px-3.5 text-[13.5px]", l: "min-h-[40px] px-4.5 text-[14px]" }[size]
   } ${
     {
-      hot: "bg-hot text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(13_13_13/0.08)] hover:bg-hot-2",
-      ink: "btn-ink bg-ink text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(13_13_13/0.08)] hover:bg-[#26262b]",
-      line: "btn-line border border-ink/18 bg-white text-ink shadow-[0_1px_1px_rgb(13_13_13/0.04)] hover:border-ink/35 hover:bg-sunk",
+      hot: "bg-hot text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(15_23_42/0.08)] hover:bg-hot-2",
+      ink: "btn-ink bg-ink text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_1px_2px_rgb(15_23_42/0.08)] hover:bg-[#1e293b]",
+      line: "btn-line border border-line bg-white text-ink shadow-[0_1px_1px_rgb(15_23_42/0.03)] hover:border-ink/25 hover:bg-sunk",
       ghost: "text-ink-2 hover:bg-sunk hover:text-ink",
     }[kind]
   }`;
@@ -155,14 +168,32 @@ export const TextLink = ({ to, children }: { to: string; children: ReactNode }) 
   </Link>
 );
 
-/** The cover: solid ink, edge to edge, under the top bar. `top` is for the first one on a screen. */
+/** 1-click calm Light / Dark theme toggle for top navigation and auth bars. */
+export function ThemeToggle() {
+  const { t } = useLang();
+  const isDark = useIsDark();
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={t("Appearance")}
+      aria-pressed={isDark}
+      title={t("Appearance")}
+      className="grid size-9 shrink-0 place-items-center rounded-[6px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink"
+    >
+      <Icon name={isDark ? "sun" : "moon"} size={17} />
+    </button>
+  );
+}
+
+/** Calm dual-theme executive header stage across the top of a screen. */
 export const Cover = ({
   children,
   top,
   className = "",
 }: { children: ReactNode; top?: boolean; className?: string }) => (
-  <div className={`cover -mx-4 overflow-x-clip md:-mx-10 ${top ? "-mt-6 md:-mt-9" : ""} ${className}`}>
-    <div className="relative mx-auto max-w-[1280px] px-4 md:px-10">{children}</div>
+  <div className={`cover -mx-4 overflow-x-clip md:-mx-10 ${top ? "-mt-6 md:-mt-8" : ""} ${className}`}>
+    <div className="relative mx-auto max-w-[1240px] px-4 md:px-10">{children}</div>
   </div>
 );
 
@@ -176,7 +207,7 @@ export const Paper = ({
   <section className={`paper ${className}`}>
     {title && (
       <div className="paper-head flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 md:px-5">
-        <h2 className="font-semibold text-[14.5px] tracking-[-0.01em]">{title}</h2>
+        <h2 className="font-semibold text-[14px] tracking-[-0.01em]">{title}</h2>
         {right}
       </div>
     )}
@@ -184,15 +215,14 @@ export const Paper = ({
   </section>
 );
 
-/** A padded enterprise card on the workspace desk. */
 export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
   <section className={`paper px-4 md:px-5 ${className}`}>{children}</section>
 );
 export const CardHead = ({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) => (
   <div className="paper-head -mx-4 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 md:-mx-5 md:px-5">
     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-      <h2 className="font-semibold text-[14.5px] tracking-[-0.01em]">{title}</h2>
-      {sub && <p className="text-[13px] text-muted">{sub}</p>}
+      <h2 className="font-semibold text-[14px] tracking-[-0.01em]">{title}</h2>
+      {sub && <p className="text-[12.5px] text-muted">{sub}</p>}
     </div>
     {right}
   </div>
@@ -201,12 +231,12 @@ export const CardHead = ({ title, sub, right }: { title: string; sub?: string; r
 const TONES = { good: "text-good", hot: "text-hot", warn: "text-warn", none: "text-ink-2", ink: "text-ink" };
 export const Badge = ({ tone = "none", children }: { tone?: keyof typeof TONES; children: ReactNode }) => (
   <span className={`pill-badge ${TONES[tone]}`}>
-    <span aria-hidden className="size-1.5 rounded-[1px] bg-current" />
+    <span aria-hidden className="size-1.5 rounded-full bg-current" />
     {children}
   </span>
 );
 
-/** A member's chop: their initials, stamped. */
+/** Upright, level enterprise member avatar (zero paper rotation). */
 export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: number; photoOf?: string | null }) => {
   const [photo, setPhoto] = useState<string | null>(null);
   useEffect(() => {
@@ -230,11 +260,11 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
     .toUpperCase();
   const code = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);
   const inks = [
-    "var(--chop-0, #0d0d0d)",
+    "var(--chop-0, #0f172a)",
     "var(--chop-1, #c9320f)",
-    "var(--chop-2, #1f2a6b)",
-    "var(--chop-3, #0f6b4c)",
-    "var(--chop-4, #6b1f5a)",
+    "var(--chop-2, #1d4ed8)",
+    "var(--chop-3, #0d6b4b)",
+    "var(--chop-4, #6d28d9)",
   ];
   if (photo) {
     return (
@@ -244,22 +274,23 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
         width={size}
         height={size}
         style={{ width: size, height: size }}
-        className="shrink-0 rounded-[4px] border border-ink/25 object-cover"
+        className="shrink-0 rounded-[6px] border border-line object-cover"
       />
     );
   }
+  const color = inks[code % inks.length]!;
   return (
     <span
       aria-hidden
       style={{
         width: size,
         height: size,
-        fontSize: size * 0.42,
-        color: inks[code % inks.length],
-        transform: `rotate(${(code % 9) - 4}deg)`,
-        borderWidth: Math.max(1.5, size * 0.05),
+        fontSize: Math.max(10, Math.round(size * 0.38)),
+        color,
+        backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)`,
+        borderColor: `color-mix(in srgb, ${color} 22%, transparent)`,
       }}
-      className="type stamp-s grid shrink-0 place-items-center border-current font-bold"
+      className="grid shrink-0 place-items-center rounded-[6px] border font-semibold tracking-tight"
     >
       {initials}
     </span>
@@ -296,9 +327,8 @@ export const Stat = ({
   </div>
 );
 
-/** Sleek enterprise input styling: 16px on mobile to avoid iOS zoom, 14px crisp density on desktop. */
 const fieldBase =
-  "block min-h-10 w-full rounded-[6px] border border-ink/18 bg-white px-3 text-[16px] shadow-[inset_0_1px_1px_rgb(13_13_13/0.03)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 hover:border-ink/32 focus:border-ink focus:shadow-[0_0_0_2px_rgb(13_13_13/0.08)] disabled:bg-sunk disabled:text-muted md:text-[14px]";
+  "block min-h-10 w-full rounded-[6px] border border-line bg-white px-3 text-[16px] shadow-[0_1px_1px_rgb(15_23_42/0.03)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 hover:border-ink/25 focus:border-ink focus:shadow-[0_0_0_2px_rgb(15_23_42/0.08)] disabled:bg-sunk disabled:text-muted md:text-[14px]";
 export const fieldClass = `mt-1 ${fieldBase}`;
 
 export function Field({
@@ -374,10 +404,10 @@ export function Toggle({
       className="group grid min-h-9 shrink-0 cursor-pointer place-items-center disabled:opacity-50"
     >
       <span
-        className={`switch relative block h-[24px] w-[42px] rounded-full transition-colors duration-200 ${on ? "switch-on bg-ink" : "bg-ink/25"}`}
+        className={`switch relative block h-[22px] w-[40px] rounded-full transition-colors duration-200 ${on ? "switch-on bg-ink" : "bg-ink/20"}`}
       >
         <span
-          className={`absolute top-[2px] left-[2px] block size-[20px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.25)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.2,0.5,1)] ${on ? "translate-x-[18px]" : ""}`}
+          className={`absolute top-[2px] left-[2px] block size-[18px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.2,0.5,1)] ${on ? "translate-x-[18px]" : ""}`}
         />
       </span>
     </button>
@@ -392,10 +422,10 @@ export const Page = ({
 }: { title: string; sub?: string; right?: ReactNode; children: ReactNode }) => (
   <div className="rise desk">
     <Cover top>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 py-5 md:py-7">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 py-5 md:py-6">
         <div className="min-w-0">
-          <h1 className="display text-[22px] md:text-[26px]">{title}</h1>
-          {sub && <p className="mt-1.5 max-w-[64ch] text-[14px] text-ink-2 md:text-[14.5px]">{sub}</p>}
+          <h1 className="display text-[21px] md:text-[25px]">{title}</h1>
+          {sub && <p className="mt-1 max-w-[64ch] text-[13.5px] text-ink-2 md:text-[14px]">{sub}</p>}
         </div>
         {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
       </div>
@@ -431,6 +461,9 @@ const ICONS: Record<string, string> = {
   bank: "M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18",
   ring: "M12 3a9 9 0 109 9",
   mail: "M3 6h18v12H3zM3 7l9 7 9-7",
+  sun: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  moon: "M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z",
+  shield: "M12 3l7 3v5c0 5-3.2 8.5-7 10-3.8-1.5-7-5-7-10V6l7-3Z",
 };
 export const Icon = ({
   name,
@@ -443,9 +476,9 @@ export const Icon = ({
     height={size}
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="square"
-    strokeLinejoin="miter"
+    strokeWidth="1.9"
+    strokeLinecap="round"
+    strokeLinejoin="round"
     aria-hidden
     className={`shrink-0 ${className}`}
   >
@@ -457,7 +490,6 @@ export const Spinner = () => (
   <span aria-hidden className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />
 );
 
-/** Skeleton placeholder matching the enterprise card grid */
 export function Loading({ rows = 3 }: { rows?: number }) {
   const { t } = useLang();
   return (
@@ -477,14 +509,14 @@ export function PageLoading() {
     <div role="status" className="desk">
       <span className="sr-only">{t("Opening the book")}</span>
       <Cover top>
-        <div className="py-6 md:py-9">
-          <div className="skel h-7 w-[60%] max-w-[420px] md:h-9" />
+        <div className="py-6 md:py-8">
+          <div className="skel h-7 w-[60%] max-w-[420px] md:h-8" />
           <div className="skel mt-3 h-4 w-[45%] max-w-[320px]" />
         </div>
       </Cover>
       <div className="mx-auto mt-5 grid max-w-[1240px] gap-2.5 md:mt-6">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="skel h-[76px]" />
+          <div key={i} className="skel h-[72px]" />
         ))}
       </div>
     </div>
@@ -503,7 +535,7 @@ export function Failed({ error, retry }: { error: ApiError; retry?: () => void }
         {offline ? t("Your circles are safe. Try again when you're back.") : t(error.message)}
       </p>
       {error.requestId && (
-        <p className="type mt-2 text-[12px] text-muted">
+        <p className="mt-2 font-mono text-[12px] text-muted">
           {t("Reference")}: {error.requestId}
         </p>
       )}

@@ -15,9 +15,9 @@ import { API_BASE, ApiError, api, type FieldErrors, isDemo } from "../lib/api";
 import { useLang } from "../lib/lang";
 import { safeNext, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import { Button, Field, fieldClass, Notice } from "../ui";
+import { Badge, Button, Field, fieldClass, Icon, Notice, Stamp, ThemeToggle } from "../ui";
 import { LangSelect } from "../ui/pickers";
-import { Seal } from "../ui/seal";
+import { SealMeter } from "../ui/seal";
 import { Brand } from "../ui/brand";
 
 /** The same rules the API uses, so the form says the same thing the server would. */
@@ -66,35 +66,94 @@ function AuthFrame({
   foot,
 }: { title: string; sub: string; children: ReactNode; foot?: ReactNode }) {
   const { t } = useLang();
+  const pillars = [
+    [
+      "shield",
+      t("No one can edit the book."),
+      t(
+        "Every kobo is written twice in a ledger that only ever grows. If the books don't balance, the database refuses the entry.",
+      ),
+    ],
+    [
+      "check",
+      t("A retry can't pay twice."),
+      t("One claim, one reference. Run the payout a hundred times and it still pays once."),
+    ],
+    [
+      "lock",
+      t("Paystack's word gets checked."),
+      t("Every confirmation is signature-checked, then verified again before it counts."),
+    ],
+  ] as const;
+
   return (
-    <div className="grid min-h-svh bg-white md:grid-cols-[1fr_1fr]">
-      <div className="flex flex-col">
-        <div className="cover flex h-[54px] items-center justify-between border-white/12 border-b px-4 md:hidden">
-          <Link to="/" aria-label="Ajo home">
-            <Brand light />
-          </Link>
-          <LangSelect light />
-        </div>
-        <div className="hidden items-center justify-between px-10 pt-7 md:flex">
+    <div className="flex min-h-svh flex-col bg-sunk text-ink">
+      <header className="shell-bar shrink-0">
+        <div className="mx-auto flex h-[54px] max-w-[1160px] items-center justify-between gap-4 px-4 md:px-8">
           <Link to="/" aria-label="Ajo home">
             <Brand />
           </Link>
-          <LangSelect />
+          <div className="flex items-center gap-2">
+            <LangSelect />
+            <ThemeToggle />
+          </div>
         </div>
-        <main className="rise mx-auto my-auto w-full max-w-[380px] px-5 py-8 md:px-0">
-          <h1 className="display text-[24px] md:text-[28px]">{title}</h1>
-          <p className="mt-2 mb-6 text-[14.5px] text-ink-2">{sub}</p>
+      </header>
+
+      <div className="mx-auto grid w-full max-w-[1160px] flex-1 items-center gap-8 px-4 py-8 md:px-8 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)] lg:gap-12">
+        <main className="paper rise mx-auto w-full max-w-[430px] p-6 shadow-[0_8px_28px_-12px_rgb(15_23_42/0.08)] sm:p-8">
+          <span className="pill-badge text-ink-2">
+            <Icon name="shield" size={11} />
+            Ajo
+          </span>
+          <h1 className="display mt-3 text-[22px] md:text-[25px]">{title}</h1>
+          <p className="mt-1.5 mb-6 text-[14px] text-ink-2 leading-relaxed">{sub}</p>
           {children}
-          {foot && <p className="mt-5 text-[13.5px] text-ink-2">{foot}</p>}
+          {foot && <p className="mt-5 border-line border-t pt-4 text-[13.5px] text-ink-2">{foot}</p>}
         </main>
-      </div>
-      <div className="cover relative hidden overflow-hidden border-white/10 border-l p-12 md:block">
-        <Seal
-          seed="ajo"
-          fine
-          className="seal-in absolute top-1/2 left-1/2 w-[min(118%,900px)] max-w-none -translate-x-1/3 -translate-y-1/3 opacity-45"
-        />
-        <p className="display relative max-w-[12ch] text-[clamp(26px,2.4vw,34px)]">{t("Every kobo, on one page.")}</p>
+
+        <aside aria-label="Ajo security" className="paper hidden overflow-hidden lg:block">
+          <div className="paper-head flex items-center justify-between gap-3 px-6 py-3.5">
+            <span className="font-semibold text-[14px] tracking-[-0.01em]">{t("Every kobo, on one page.")}</span>
+            <Stamp>{t("SEALED")}</Stamp>
+          </div>
+          <div className="flex items-center gap-5 border-line border-b bg-sunk/50 px-6 py-5">
+            <SealMeter
+              seed="ajo-auth-ring"
+              total={5}
+              done={4}
+              hot={4}
+              hero
+              label={t("{a} of {b} paid", { a: 4, b: 5 })}
+              className="size-[72px]"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="tiny-caps text-muted">{t("Each pot")}</p>
+              <p className="display mt-1 text-[24px]">₦50,000</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+                <span>{t("{a} of {b} paid", { a: 4, b: 5 })}</span>
+                <span>·</span>
+                <Badge tone="good">SHA-256</Badge>
+              </div>
+            </div>
+          </div>
+          <ul className="divide-y divide-line px-6">
+            {pillars.map(([icon, heading, copy]) => (
+              <li key={heading} className="flex items-start gap-3.5 py-4">
+                <span
+                  aria-hidden
+                  className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[6px] border border-line bg-sunk text-ink-2"
+                >
+                  <Icon name={icon} size={15} />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-semibold text-[14px]">{heading}</p>
+                  <p className="mt-0.5 text-[13px] text-ink-2 leading-relaxed">{copy}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
     </div>
   );
@@ -124,7 +183,6 @@ const CodeField = ({
   inputMode?: "numeric" | "text";
 }) => {
   const [focused, setFocused] = useState(false);
-  // a recovery code is longer, and has letters: that one stays a plain box
   const boxes = maxLength === 6;
   const at = Math.min(value.length, 5);
   return (
@@ -138,12 +196,12 @@ const CodeField = ({
             <span
               key={i}
               aria-hidden
-              className={`type grid aspect-[5/6] max-h-13 place-items-center rounded-[6px] border bg-white font-bold text-[20px] transition-[border-color,box-shadow] ${
+              className={`num grid aspect-[5/6] max-h-13 place-items-center rounded-[6px] border bg-white font-bold text-[20px] transition-[border-color,box-shadow] ${
                 error
                   ? "border-hot"
                   : focused && i === at
-                    ? "border-ink shadow-[0_0_0_2px_rgb(13_13_13/0.08)]"
-                    : "border-ink/18"
+                    ? "border-ink shadow-[0_0_0_2px_rgb(15_23_42/0.08)]"
+                    : "border-line"
               }`}
             >
               {value[i] ?? ""}
@@ -161,7 +219,7 @@ const CodeField = ({
           className={
             boxes
               ? "absolute inset-0 size-full cursor-text text-transparent caret-transparent opacity-0 outline-none"
-              : `${fieldClass} type min-h-12 min-w-0 text-center text-[20px] tracking-[0.2em] ${error ? "border-hot focus:border-hot" : ""}`
+              : `${fieldClass} font-mono min-h-12 min-w-0 text-center text-[19px] tracking-[0.18em] ${error ? "border-hot focus:border-hot" : ""}`
           }
         />
       </div>
@@ -179,7 +237,7 @@ function GoogleButton({ next }: { next: string }) {
     <>
       <a
         href={`${API_BASE}/auth/google?next=${encodeURIComponent(next)}`}
-        className="btn-line flex min-h-[42px] items-center justify-center gap-2.5 rounded-[6px] border border-ink/18 bg-white font-semibold text-[14px] text-ink shadow-[0_1px_1px_rgb(13_13_13/0.04)] transition-colors hover:border-ink/35 hover:bg-sunk"
+        className="btn-line flex min-h-[40px] items-center justify-center gap-2.5 rounded-[6px] border border-line bg-white font-semibold text-[13.5px] text-ink shadow-[0_1px_1px_rgb(15_23_42/0.03)] transition-colors hover:border-ink/25 hover:bg-sunk"
       >
         <svg viewBox="0 0 24 24" aria-hidden className="size-4">
           <path

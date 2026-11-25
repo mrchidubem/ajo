@@ -1,50 +1,51 @@
 @import "tailwindcss";
 @import "./fonts.css";
-@import "@fontsource/reenie-beanie/400.css";
 
-/* The esusu collector's passbook, engineered to enterprise standard:
-   crisp hairline panels, tabular typewriter figures, signature rings, and precision stamps.
-   Vermilion is stamp ink. It only ever means "this needs you" or "this is done". */
+/* Tier-1 Enterprise Design System:
+   Calm dual-theme elevation ladder, geometric tabular numerals, upright cryptographic badges,
+   and precision signature rings. Zero paper-passbook skeuomorphism. */
 @theme {
-  --color-chop-0: var(--chop-0, #0b0f17);
+  --color-chop-0: var(--chop-0, #0f172a);
   --color-page: #ffffff;
   --color-card: #ffffff;
   --color-head: #f8fafc;
-  --color-sunk: #f1f4f8;
-  --color-line: #dfe4ec;
-  --color-line-2: #0b0f17;
-  --color-ink: #0b0f17;
-  --color-ink-2: #333b48;
-  --color-muted: #525d6d;
+  --color-sunk: #f6f8fa;
+  --color-line: #e2e8f0;
+  --color-line-2: #0f172a;
+  --color-ink: #0f172a;
+  --color-ink-2: #334155;
+  --color-muted: #526075;
   --color-hot: #c9320f;
   --color-hot-2: #a82809;
-  --color-hot-tint: #fdeee9;
-  --color-good: #0d6849;
-  --color-good-tint: #e6f5ef;
-  --color-warn: #854d00;
-  --color-warn-tint: #fdf3e0;
-  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Courier Prime", ui-monospace, Consolas, monospace;
+  --color-hot-tint: #fef1ed;
+  --color-good: #0d6b4b;
+  --color-good-tint: #ecfdf5;
+  --color-warn: #854d0e;
+  --color-warn-tint: #fefce8;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 @layer base {
   html {
-    background: #fff;
+    background: var(--color-page);
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
   }
   body {
+    background: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 14.5px;
+    font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   h1,
   h2,
   h3 {
     font-weight: 640;
-    letter-spacing: -0.018em;
+    letter-spacing: -0.02em;
     text-wrap: balance;
     overflow-wrap: break-word;
   }
@@ -57,7 +58,8 @@
     outline-offset: 2px;
   }
   input,
-  select {
+  select,
+  textarea {
     font: inherit;
   }
   ::selection {
@@ -66,15 +68,14 @@
   }
 }
 
-/* Mature, calm display typography with tight architectural tracking */
 .display {
-  font-weight: 680;
+  font-weight: 660;
   letter-spacing: -0.028em;
-  line-height: 1.08;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: break-word;
 }
 
-/* Rules for the landing page only */
 .landing {
   font-size: 14.5px;
 }
@@ -82,38 +83,18 @@
   scroll-margin-top: 72px;
 }
 
-/* GPU-composited ring rotation so scrolling never repaints text paths */
+/* GPU-composited ring rotation */
 svg:has(> g.turning) {
-  animation: turn 150s linear infinite;
+  animation: turn 160s linear infinite;
   transform-origin: 50% 50%;
   will-change: transform;
 }
-.stamp-land {
-  will-change: transform, opacity;
-}
-.landing .tiny-caps {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-}
-.landing .display {
-  font-weight: 680;
-  letter-spacing: -0.028em;
-  line-height: 1.06;
-}
-.landing h1,
-.landing h2,
-.landing h3 {
-  font-weight: 640;
-  letter-spacing: -0.018em;
-}
 
-/* Progressive scroll reveal — visible by default if JS hasn't attached */
+/* Progressive scroll reveal */
 .watching .reveal {
   opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.65s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform: translateY(16px);
+  transition: opacity 0.55s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
   transition-delay: var(--d, 0ms);
 }
 .watching .reveal.in {
@@ -123,171 +104,164 @@ svg:has(> g.turning) {
 @keyframes line-up {
   from {
     opacity: 0;
-    transform: translateY(0.25em);
+    transform: translateY(0.22em);
   }
 }
 .line-up {
-  animation: line-up 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: line-up 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--d, 0ms) - var(--elapsed, 0ms));
 }
+
+/* Clean tabular typography — geometric sans for figures, crisp mono only where font-mono is requested */
 .type {
-  font-family: var(--font-mono);
-  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.005em;
 }
 .num {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.022em;
 }
 .grid > * {
   min-width: 0;
 }
 
-/* Crisp enterprise micro-labels */
 .tiny-caps {
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  line-height: 1.2;
+  letter-spacing: 0.055em;
+  line-height: 1.25;
 }
 
 /* Sleek semantic status pill */
-.pill-badge {
+@layer components {
+  .pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.35;
+    white-space: nowrap;
+    background: color-mix(in srgb, currentColor 9%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  }
+}
+
+/* Upright enterprise verification badge (replaces crooked rubber stamps) */
+.stamp {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 11px;
-  font-weight: 600;
+  border-radius: 5px;
+  font-weight: 650;
   text-transform: uppercase;
   letter-spacing: 0.045em;
-  line-height: 1.3;
+  line-height: 1.25;
   white-space: nowrap;
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
-/* The passbook's ink cover: executive obsidian-slate stage across the top of a screen */
+/* Sticky navigation chrome — calm frosted white in Light, calm graphite in Dark */
+.shell-bar {
+  background: rgb(255 255 255 / 0.92);
+  -webkit-backdrop-filter: saturate(160%) blur(12px);
+  backdrop-filter: saturate(160%) blur(12px);
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* Executive header stage — calm luminous surface in Light, calm elevated graphite in Dark */
 .cover {
-  --color-ink: #ffffff;
-  --color-ink-2: rgb(241 245 249 / 0.86);
-  --color-muted: rgb(203 213 225 / 0.74);
-  --color-line: rgb(255 255 255 / 0.12);
-  --color-warn: #f4b84b;
-  --color-good: #6ee7b7;
-  background-color: #0d1117;
-  background-image: radial-gradient(75% 120% at 82% 50%, rgb(255 106 61 / 0.08) 0%, transparent 62%),
-    linear-gradient(180deg, #0b0f16 0%, #111621 100%);
-  border-bottom: 1px solid rgb(255 255 255 / 0.08);
-  color: #fff;
-}
-.cover.cover-nav {
-  background-color: #080b11;
-  background-image: none;
-  border-bottom: 1px solid rgb(255 255 255 / 0.09);
-}
-.cover .text-hot {
-  color: #ff6a3d;
-}
-.cover :focus-visible {
-  outline-color: #fff;
-}
-.cover .btn-ink {
-  background: #fff;
-  color: #0b0f17;
-}
-.cover .btn-ink:hover {
-  background: #e2e8f0;
-  color: #0b0f17;
-}
-.cover .btn-line {
-  background: rgb(255 255 255 / 0.045);
-  border-color: rgb(255 255 255 / 0.22);
-  color: #fff;
-}
-.cover .btn-line:hover {
-  background: rgb(255 255 255 / 0.1);
-  border-color: rgb(255 255 255 / 0.4);
-  color: #fff;
-}
-.cover .stamp {
-  color: #ff6a3d;
-  mix-blend-mode: normal;
+  background-color: #ffffff;
+  background-image: radial-gradient(65% 120% at 85% 45%, rgb(201 50 15 / 0.04) 0%, transparent 65%),
+    linear-gradient(180deg, #ffffff 0%, #fafbfd 100%);
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink);
 }
 
-/* Framed obsidian-glass module inside .cover (e.g. Home Seal Payout Pod) */
+/* Precision Payout & Ring Pod inside .cover */
 .cover-pod {
-  border: 1px solid rgb(255 255 255 / 0.13);
-  border-radius: 6px;
-  background-color: #131923;
-  background-image: radial-gradient(110% 100% at 16% 45%, rgb(255 106 61 / 0.1) 0%, transparent 56%),
-    linear-gradient(180deg, rgb(255 255 255 / 0.05) 0%, rgb(255 255 255 / 0.015) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 10px 28px -14px rgb(0 0 0 / 0.55);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background-color: #f8fafc;
+  background-image: radial-gradient(110% 100% at 15% 45%, rgb(201 50 15 / 0.05) 0%, transparent 55%);
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgb(15 23 42 / 0.04);
 }
 
-/* Dark theme */
+/* Enterprise Card Architecture: 8px architectural radius, 1px crisp structural border, subtle elevation */
+.paper {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  overflow: clip;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 1px rgb(15 23 42 / 0.02);
+}
+.paper-head {
+  background: var(--color-head);
+  border-bottom: 1px solid var(--color-line);
+}
+.app:has(.desk) {
+  background: var(--color-sunk);
+}
+
+/* Native 4-Tier Calm Dark Theme (Linear / AWS / Fluent Dark elevation ladder) */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --color-page: #121214;
-  --color-card: #18181b;
-  --color-head: rgb(255 255 255 / 0.025);
-  --color-sunk: #0c0c0e;
-  --color-line: rgb(255 255 255 / 0.13);
-  --color-line-2: #f2f2ee;
-  --color-ink: #f2f2ee;
-  --color-ink-2: #d0d0cc;
-  --color-muted: #a3a3a7;
-  --color-hot: #ff7a52;
-  --color-hot-tint: #3b1a10;
-  --color-good: #7fe0b5;
-  --color-good-tint: #11291f;
-  --color-warn: #f2b544;
-  --color-warn-tint: #2e2410;
-  --chop-0: #f2f2ee;
-  --chop-1: #ff7a52;
-  --chop-2: #a9b4ff;
-  --chop-3: #7fe0b5;
-  --chop-4: #e7a6d8;
+  --color-sunk: #121214;
+  --color-card: #181a20;
+  --color-head: #1c1f26;
+  --color-line: rgb(255 255 255 / 0.09);
+  --color-line-2: #f1f5f9;
+  --color-ink: #f1f5f9;
+  --color-ink-2: #cbd5e1;
+  --color-muted: #94a3b8;
+  --color-hot: #ff784f;
+  --color-hot-2: #e04f26;
+  --color-hot-tint: rgb(255 120 79 / 0.14);
+  --color-good: #6ee7b7;
+  --color-good-tint: rgb(110 231 183 / 0.13);
+  --color-warn: #fbbf24;
+  --color-warn-tint: rgb(251 191 36 / 0.13);
+  --chop-0: #f1f5f9;
+  --chop-1: #ff784f;
+  --chop-2: #93c5fd;
+  --chop-3: #6ee7b7;
+  --chop-4: #d8b4fe;
 }
 :root[data-theme="dark"] html,
-:root[data-theme="dark"] body {
-  background: var(--color-page);
-}
+:root[data-theme="dark"] body,
 :root[data-theme="dark"] {
   background: var(--color-page);
 }
-
-/* Public website stays in its approved light palette */
-:root[data-theme="dark"] .landing {
-  color-scheme: light;
-  --color-page: #ffffff;
-  --color-card: #ffffff;
-  --color-head: #f8fafc;
-  --color-sunk: #f1f4f8;
-  --color-line: #dfe4ec;
-  --color-line-2: #0b0f17;
-  --color-ink: #0b0f17;
-  --color-ink-2: #333b48;
-  --color-muted: #525d6d;
-  --color-hot: #c9320f;
-  --color-hot-tint: #fdeee9;
-  --color-good: #0d6849;
-  --color-good-tint: #e6f5ef;
-  --color-warn: #854d00;
-  --color-warn-tint: #fdf3e0;
-  background: #fff;
-  color: #0b0f17;
+:root[data-theme="dark"] .shell-bar {
+  background: rgb(22 24 30 / 0.92);
+  border-bottom-color: var(--color-line);
 }
-:root[data-theme="dark"] .landing .cover,
-:root[data-theme="dark"] .cover {
-  --color-ink: #ffffff;
-  --color-ink-2: rgb(241 245 249 / 0.86);
-  --color-muted: rgb(203 213 225 / 0.74);
-  --color-line: rgb(255 255 255 / 0.12);
-  --color-warn: #f4b84b;
-  --color-good: #6ee7b7;
+:root[data-theme="dark"] .cover:not(.landing *) {
+  background-color: #16181e;
+  background-image: radial-gradient(65% 120% at 85% 45%, rgb(255 120 79 / 0.065) 0%, transparent 65%),
+    linear-gradient(180deg, #16181e 0%, #14161b 100%);
+  border-bottom-color: var(--color-line);
+}
+:root[data-theme="dark"] .cover-pod:not(.landing *) {
+  background-color: #1c1f27;
+  background-image: radial-gradient(110% 100% at 15% 45%, rgb(255 120 79 / 0.08) 0%, transparent 55%);
+  border-color: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 4px 16px -6px rgb(0 0 0 / 0.4);
+}
+:root[data-theme="dark"] .paper:not(.landing *) {
+  border-color: rgb(255 255 255 / 0.09);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 2px 8px -2px rgb(0 0 0 / 0.35);
+}
+:root[data-theme="dark"] .paper .bg-sunk:not(.landing *) {
+  background-color: #13151a;
 }
 :root[data-theme="dark"] .bg-white:not(.landing *) {
   background-color: var(--color-card);
@@ -299,63 +273,47 @@ svg:has(> g.turning) {
   background-color: #a82809;
 }
 :root[data-theme="dark"] .seg-on:not(.landing *) {
-  background-color: #2c2c31;
-  color: #f2f2ee;
+  background-color: #262a34;
+  color: #f1f5f9;
 }
 :root[data-theme="dark"] .switch:not(.switch-on) {
   background-color: rgb(255 255 255 / 0.22);
 }
 :root[data-theme="dark"] .switch-on > span {
-  background-color: #0d0d0d;
+  background-color: #121214;
 }
 :root[data-theme="dark"] .tabbar {
-  background: rgb(18 18 20 / 0.94);
+  background: rgb(22 24 30 / 0.94);
 }
 :root[data-theme="dark"] input:focus:not(.landing *),
 :root[data-theme="dark"] textarea:focus:not(.landing *) {
   box-shadow: 0 0 0 2px rgb(255 255 255 / 0.14);
 }
 :root[data-theme="dark"] .bg-ink.text-white:not(.landing *),
-:root[data-theme="dark"] .btn-ink:not(.landing *),
-:root[data-theme="dark"] .cover .btn-ink {
-  background-color: #f2f2ee;
-  color: #0d0d0d;
+:root[data-theme="dark"] .btn-ink:not(.landing *) {
+  background-color: #f1f5f9;
+  color: #0f172a;
 }
 :root[data-theme="dark"] .btn-ink:hover:not(.landing *) {
-  background-color: #d9d9d4;
-  color: #0d0d0d;
+  background-color: #e2e8f0;
+  color: #0f172a;
 }
 :root[data-theme="dark"] .btn-line:hover:not(.landing *) {
-  background-color: rgb(255 255 255 / 0.08);
+  background-color: rgb(255 255 255 / 0.06);
 }
-:root[data-theme="dark"] .bg-ink.text-white .text-white\/85:not(.landing *) {
-  color: rgb(13 13 13 / 0.8);
-}
-:root[data-theme="dark"] main.bg-ink {
-  background-color: #0d0d0d;
-}
-:root[data-theme="dark"] .bg-ink\/60:not(.landing *) {
-  background-color: rgb(0 0 0 / 0.6);
-}
+:root[data-theme="dark"] .bg-ink\/60:not(.landing *),
 :root[data-theme="dark"] .bg-ink\/70:not(.landing *) {
-  background-color: rgb(0 0 0 / 0.7);
+  background-color: rgb(0 0 0 / 0.68);
 }
-:root[data-theme="dark"] .border-ink\/30:not(.landing *) {
-  border-color: rgb(255 255 255 / 0.3);
-}
+:root[data-theme="dark"] .border-ink\/30:not(.landing *),
+:root[data-theme="dark"] .border-ink\/25:not(.landing *),
 :root[data-theme="dark"] .border-ink\/20:not(.landing *),
-:root[data-theme="dark"] .border-ink\/18:not(.landing *) {
-  border-color: rgb(255 255 255 / 0.2);
-}
+:root[data-theme="dark"] .border-ink\/18:not(.landing *),
 :root[data-theme="dark"] .border-ink\/15:not(.landing *) {
-  border-color: rgb(255 255 255 / 0.15);
+  border-color: rgb(255 255 255 / 0.16);
 }
 :root[data-theme="dark"] .border-ink\/40:not(.landing *) {
-  border-color: rgb(255 255 255 / 0.4);
-}
-:root[data-theme="dark"] .stamp:not(.landing *) {
-  color: #ff7a52;
-  mix-blend-mode: normal;
+  border-color: rgb(255 255 255 / 0.3);
 }
 :root[data-theme="dark"] .app.bg-white {
   background-color: var(--color-page);
@@ -364,21 +322,27 @@ svg:has(> g.turning) {
 :root[data-theme="dark"] .desk.bg-sunk {
   background-color: var(--color-sunk);
 }
-:root[data-theme="dark"] .uncover {
-  --color-ink: #f2f2ee;
-  --color-ink-2: #d0d0cc;
-  --color-muted: #a3a3a7;
-  --color-line: rgb(255 255 255 / 0.13);
-  --color-warn: #f2b544;
-  --color-good: #7fe0b5;
-  color: #f2f2ee;
-}
-:root[data-theme="dark"] .seal-ink:not(.landing *) {
-  filter: invert(1);
-}
-:root[data-theme="dark"] .paper:not(.landing *) {
-  border-color: rgb(255 255 255 / 0.12);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+
+/* Public website preserves its approved crisp light surface palette */
+:root[data-theme="dark"] .landing {
+  color-scheme: light;
+  --color-page: #ffffff;
+  --color-card: #ffffff;
+  --color-head: #f8fafc;
+  --color-sunk: #f6f8fa;
+  --color-line: #e2e8f0;
+  --color-line-2: #0f172a;
+  --color-ink: #0f172a;
+  --color-ink-2: #334155;
+  --color-muted: #526075;
+  --color-hot: #c9320f;
+  --color-hot-tint: #fef1ed;
+  --color-good: #0d6b4b;
+  --color-good-tint: #ecfdf5;
+  --color-warn: #854d0e;
+  --color-warn-tint: #fefce8;
+  background: #fff;
+  color: #0f172a;
 }
 
 /* Seal & meter animations */
@@ -412,25 +376,11 @@ svg:has(> g.turning) {
 @keyframes seal-in {
   from {
     opacity: 0;
-    transform: rotate(-14deg) scale(0.97);
+    transform: scale(0.98);
   }
 }
 .seal-in {
-  animation: seal-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-/* Paper laid on top of the cover goes back to dark ink on white */
-.uncover {
-  --color-ink: #0b0f17;
-  --color-ink-2: #333b48;
-  --color-muted: #525d6d;
-  --color-line: #dfe4ec;
-  --color-warn: #854d00;
-  --color-good: #0d6849;
-  color: #0b0f17;
-}
-.uncover :focus-visible {
-  outline-color: var(--color-hot);
+  animation: seal-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 html {
@@ -443,7 +393,7 @@ label {
   touch-action: manipulation;
 }
 
-/* Sleek enterprise checkbox */
+/* Enterprise checkbox */
 input[type="checkbox"] {
   display: inline-grid;
   place-content: center;
@@ -451,34 +401,26 @@ input[type="checkbox"] {
   width: 18px;
   height: 18px;
   appearance: none;
-  border: 1px solid rgb(13 13 13 / 0.3);
+  border: 1px solid rgb(15 23 42 / 0.28);
   border-radius: 4px;
-  background: #fff;
+  background: var(--color-card);
   cursor: pointer;
   transition: background-color 150ms, border-color 150ms;
 }
 input[type="checkbox"]:checked {
-  border-color: #0d0d0d;
-  background: #0d0d0d;
+  border-color: var(--color-ink);
+  background: var(--color-ink);
 }
 input[type="checkbox"]:checked::after {
   content: "";
   width: 9px;
   height: 5px;
-  border-bottom: 2px solid #fff;
-  border-left: 2px solid #fff;
+  border-bottom: 2px solid var(--color-card);
+  border-left: 2px solid var(--color-card);
   transform: translateY(-1px) rotate(-45deg);
 }
 :root[data-theme="dark"] input[type="checkbox"] {
-  border-color: rgb(255 255 255 / 0.32);
-  background: transparent;
-}
-:root[data-theme="dark"] input[type="checkbox"]:checked {
-  border-color: #f2f2ee;
-  background: #f2f2ee;
-}
-:root[data-theme="dark"] input[type="checkbox"]:checked::after {
-  border-color: #0d0d0d;
+  border-color: rgb(255 255 255 / 0.28);
 }
 
 /* Active segment tile */
@@ -486,30 +428,14 @@ input[type="checkbox"]:checked::after {
   border-radius: 5px;
   background: #fff;
   color: var(--color-ink);
-  box-shadow: 0 1px 2px rgb(13 13 13 / 0.1), 0 0 0 1px rgb(13 13 13 / 0.06);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 0 0 1px rgb(15 23 42 / 0.06);
 }
 
-/* Bottom navigation bar on mobile */
+/* Mobile bottom navigation bar */
 .tabbar {
   background: rgb(255 255 255 / 0.94);
   -webkit-backdrop-filter: saturate(180%) blur(16px);
   backdrop-filter: saturate(180%) blur(16px);
-}
-
-/* Enterprise Card Architecture: crisp 6px radius, 1px cool-slate border, subtle top highlight */
-.paper {
-  background: var(--color-card);
-  border: 1px solid #d8dee8;
-  border-radius: 6px;
-  overflow: clip;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 3px rgb(11 15 23 / 0.045), 0 1px 2px rgb(11 15 23 / 0.025);
-}
-.paper-head {
-  background: var(--color-head, #f8fafc);
-  border-bottom: 1px solid var(--color-line);
-}
-.app:has(.desk) {
-  background: var(--color-sunk);
 }
 
 /* Responsive ledger table -> stacked rows on mobile without horizontal scrolling */
@@ -547,11 +473,11 @@ input[type="checkbox"]:checked::after {
     grid-column: 1;
     grid-row: 1;
     font-weight: 600;
-    font-size: 14.5px;
+    font-size: 14px;
   }
   .ledger td[data-c="sub"] {
     grid-column: 1;
-    font-size: 13px;
+    font-size: 12.5px;
   }
   .ledger td[data-c="end"] {
     grid-column: 2;
@@ -562,7 +488,7 @@ input[type="checkbox"]:checked::after {
     grid-column: 2;
     grid-row: 2;
     text-align: right;
-    font-size: 13px;
+    font-size: 12.5px;
   }
   .ledger td[data-label]::before {
     content: attr(data-label) ": ";
@@ -585,101 +511,26 @@ input[type="checkbox"]:checked::after {
   transition: fill 700ms ease, stroke 700ms ease;
 }
 
-/* Rubber stamp physics */
-@keyframes stamp-in {
-  0% {
-    transform: rotate(var(--r, -8deg)) scale(2.2);
-    opacity: 0;
-  }
-  55% {
-    transform: rotate(var(--r, -8deg)) scale(0.95);
-    opacity: 1;
-  }
-  100% {
-    transform: rotate(var(--r, -8deg)) scale(1);
-    opacity: 1;
-  }
-}
-.stamp {
-  display: inline-block;
-  transform: rotate(var(--r, -8deg));
-  border: 1.5px solid currentColor;
-  color: var(--color-hot);
-  font-family: var(--font-mono);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  filter: url(#ink);
-  mix-blend-mode: multiply;
-  white-space: nowrap;
-}
-.stamp-s {
-  filter: url(#ink-s);
-}
-.stamp-land {
-  animation: stamp-in 400ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
-  animation-delay: var(--sd, 0ms);
-}
-
-/* Torn receipt edge */
-.torn {
-  --t: 8px;
-  padding-bottom: 18px;
-  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--t))
-    51% repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - var(--t) + 1px) no-repeat;
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--t)) 51%
-    repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - var(--t) + 1px) no-repeat;
-}
-
-/* Handwritten notebook comparison on Landing */
-.notebook {
-  padding: 34px 20px 34px 58px;
-  background-color: #fbfaf5;
-  border: 1px solid rgb(13 13 13 / 0.1);
-  border-radius: 6px;
-  background-image: radial-gradient(
-      circle at 82% 16%,
-      transparent 44px,
-      rgb(139 94 40 / 0.16) 46px,
-      rgb(139 94 40 / 0.05) 53px,
-      transparent 56px
-    ),
-    linear-gradient(90deg, transparent 44px, rgb(201 50 15 / 0.45) 44px, rgb(201 50 15 / 0.45) 46px, transparent 46px),
-    repeating-linear-gradient(transparent 0 33px, rgb(31 42 107 / 0.2) 33px 34px);
-}
-.hand {
-  font-family: "Reenie Beanie", cursive;
-  font-size: 31px;
-  line-height: 34px;
-  color: #1f2a6b;
-}
-.hand s {
-  text-decoration-thickness: 2px;
-}
-.far .hand {
-  font-family: inherit;
-}
-
 @keyframes rise {
   from {
     opacity: 0;
   }
 }
 .rise {
-  animation: rise 0.25s ease both;
+  animation: rise 0.2s ease both;
 }
 @keyframes sheet {
   from {
-    transform: translateX(24px);
+    transform: translateX(20px);
     opacity: 0;
   }
 }
 .sheet {
-  animation: sheet 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: sheet 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 @keyframes up {
   from {
-    transform: translateY(24px);
+    transform: translateY(20px);
     opacity: 0;
   }
 }
@@ -723,7 +574,6 @@ input[type="checkbox"]:checked::after {
   .meter-arc,
   .rise,
   .sheet,
-  .stamp-land,
   .line-up {
     animation: none;
   }
@@ -740,7 +590,6 @@ input[type="checkbox"]:checked::after {
   }
 }
 
-/* Print only the receipt dialog */
 @media print {
   body > #root {
     display: none;
@@ -754,7 +603,7 @@ input[type="checkbox"]:checked::after {
   }
 }
 
-/* WCAG 2.5.8 44px touch targets without shifting visual layout */
+/* WCAG 2.5.8 touch target padding without shifting layout */
 :where(a, button).underline:not(p *),
 .tap,
 .landing header a,

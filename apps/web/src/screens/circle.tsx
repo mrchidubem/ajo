@@ -58,6 +58,7 @@ import {
   Spinner,
   Stamp,
   Stat,
+  ThemeToggle,
   stampLean,
   td,
   th,
@@ -249,13 +250,12 @@ function RingPreview({ draft }: { draft: Draft }) {
   const rounds = draft.frequency === "weekly" ? t("{n} weeks", { n: count }) : t("{n} months", { n: count });
   return (
     <div className="grid gap-4">
-      <div className="cover relative overflow-hidden rounded-[6px] border border-ink px-4 py-5 md:px-6 md:py-6">
+      <div className="paper bg-sunk/40 px-4 py-5 md:px-6 md:py-6">
         <p className="tiny-caps text-muted">{t("What everyone is signing up for")}</p>
         <div className="mt-4">
           <SealedRing seed={draft.name || "your circle"}>
             <NameRing
               names={seats}
-              light
               unpaid={seats.flatMap((_, i) => (i === 0 ? [] : [i]))}
               label={t("{a} of {b} joined", { a: 1, b: count })}
             >
@@ -529,23 +529,24 @@ export function StartCircle() {
     nav(`/signup?next=${encodeURIComponent("/start?resume=1")}`);
   };
   return (
-    <div className="desk min-h-svh bg-sunk">
-      <header className="cover border-white/12 border-b">
-        <div className="mx-auto flex h-[54px] max-w-[1280px] items-center justify-between gap-4 px-4 md:px-10">
+    <div className="desk min-h-svh bg-sunk text-ink">
+      <header className="shell-bar">
+        <div className="mx-auto flex h-[54px] max-w-[1240px] items-center justify-between gap-4 px-4 md:px-10">
           <Link to="/" aria-label="Ajo home">
-            <Brand light />
+            <Brand />
           </Link>
-          <span className="flex items-center gap-4">
-            <LangSelect light />
+          <span className="flex items-center gap-2.5">
+            <LangSelect />
+            <ThemeToggle />
             {!me && !checking && (
-              <Link to="/signin" className="font-semibold text-[13.5px] text-white hover:text-[#ff7a52]">
+              <Link to="/signin" className="font-semibold text-[13.5px] text-ink-2 hover:text-hot">
                 {t("Sign in")}
               </Link>
             )}
           </span>
         </div>
       </header>
-      <main className="mx-auto max-w-[1280px] px-4 pt-6 pb-14 md:px-10 md:pt-9">
+      <main className="mx-auto max-w-[1240px] px-4 pt-6 pb-14 md:px-10 md:pt-8">
         <h1 className="display text-[24px] md:text-[28px]">{t("Build your circle.")}</h1>
         <p className="mt-2 mb-5 max-w-[54ch] text-[14.5px] text-ink-2 md:mb-6">
           {t("See exactly what it looks like first. You only tell us who you are when you're ready to invite people.")}
@@ -653,7 +654,7 @@ function CircleTabs({ label, tabs, id }: { label: string; tabs: readonly (readon
     <nav
       ref={nav}
       aria-label={label}
-      className="no-bar -mx-4 flex overflow-x-auto border-white/12 border-t px-4 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-56px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
+      className="no-bar -mx-4 flex overflow-x-auto border-line border-t px-4 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-56px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
     >
       {tabs.map(([path, name]) => (
         <NavLink
@@ -661,7 +662,9 @@ function CircleTabs({ label, tabs, id }: { label: string; tabs: readonly (readon
           to={`/circles/${id}${path ? `/${path}` : ""}`}
           end
           className={({ isActive }) =>
-            `flex min-h-10 items-center whitespace-nowrap border-b-2 px-3 font-medium text-[13.5px] transition-colors first:pl-0 md:px-3.5 md:first:pl-0 ${isActive ? "border-[#ff6a3d] font-semibold text-white" : "border-transparent text-white/65 hover:text-white"}`
+            `flex min-h-10 items-center whitespace-nowrap border-b-2 px-3 font-medium text-[13.5px] transition-colors first:pl-0 md:px-3.5 md:first:pl-0 ${
+              isActive ? "border-hot font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
+            }`
           }
         >
           {name}
@@ -744,8 +747,8 @@ function RunAgain({ d }: { d: CircleDetailDto }) {
       nav(`/circles/${r.id}`);
     });
   return (
-    <div className="uncover paper mt-6 max-w-[440px] p-4 md:p-5">
-      <h3 className="text-[18px]">{t("Run it again")}</h3>
+    <div className="paper mt-6 max-w-[440px] p-4 md:p-5">
+      <h3 className="text-[17px]">{t("Run it again")}</h3>
       <p className="mt-1 text-[14px] text-ink-2">
         {t("Same rules, same amount. Everyone from this round is told, and joins with one tap.")}
       </p>
@@ -791,7 +794,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
     return (
       <>
         <Cover>
-          <div className="grid items-center gap-6 border-white/12 border-t py-6 md:py-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-12">
+          <div className="grid items-center gap-6 border-line border-t py-6 md:py-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-12">
             <div>
               <p className="display text-[21px] md:text-[25px]">
                 {t("Every member has received. The ring is closed.")}
@@ -807,16 +810,16 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
               </Link>
               <RunAgain d={d} />
             </div>
-            <SealedRing seed={d.circle.id}>
-              <NameRing names={names} light label={t("Every name is solid. This circle is finished.")}>
-                <p className="tiny-caps text-muted">{t("Finished")}</p>
-                <div className="mt-2">
-                  <Stamp size="m" r={-9}>
-                    DONE
-                  </Stamp>
-                </div>
-              </NameRing>
-            </SealedRing>
+            <div className="cover-pod px-4 py-4 md:px-5 md:py-5">
+              <SealedRing seed={d.circle.id}>
+                <NameRing names={names} label={t("Every name is solid. This circle is finished.")}>
+                  <p className="tiny-caps text-muted">{t("Finished")}</p>
+                  <div className="mt-2">
+                    <Stamp size="m">DONE</Stamp>
+                  </div>
+                </NameRing>
+              </SealedRing>
+            </div>
           </div>
         </Cover>
         <div className="mx-auto mt-5 max-w-[1240px] md:mt-6">
@@ -837,7 +840,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
   return (
     <>
       <Cover>
-        <div className="grid items-center gap-6 border-white/12 border-t py-5 md:py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-12">
+        <div className="grid items-center gap-6 border-line border-t py-5 md:py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-12">
           {/* what you have to do comes first, on a phone as well: the ring follows it */}
           <div className="min-w-0">
             {iOwe ? (
@@ -893,7 +896,6 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
             <SealedRing seed={d.circle.id}>
               <NameRing
                 names={names}
-                light
                 unpaid={unpaid}
                 label={t("{a} of {b} have paid. Names not yet paid are shown as an outline.", {
                   a: cur.paidCount,
@@ -1095,27 +1097,22 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
       label={t("Confirm your payment")}
       onClose={onClose}
       className="flex items-end justify-end bg-ink/60 md:items-stretch"
-      panelClass="sheet flex max-h-[92svh] w-full flex-col overflow-y-auto bg-white md:max-h-none md:w-[420px]"
+      panelClass="paper sheet flex max-h-[92svh] w-full flex-col overflow-y-auto md:max-h-none md:w-[420px] md:rounded-none md:border-y-0 md:border-r-0"
     >
-      <div className="cover torn relative shrink-0 overflow-hidden px-5 pt-4 md:px-6 md:pt-5">
-        <Seal
-          seed={d.circle.id}
-          fine
-          className="pointer-events-none absolute -top-16 -right-28 w-[300px] max-w-none opacity-20"
-        />
-        <div className="relative flex items-center justify-between gap-3">
+      <div className="paper-head relative shrink-0 px-5 pt-4 pb-4 md:px-6 md:pt-5">
+        <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold text-[15px]">{t("Confirm your payment")}</h2>
           <button
             type="button"
             aria-label={t("Close")}
             onClick={onClose}
-            className="-mr-2 grid size-9 place-items-center rounded-[5px] hover:bg-white/10"
+            className="-mr-2 grid size-9 place-items-center rounded-[5px] text-muted hover:bg-sunk hover:text-ink"
           >
             <Icon name="x" size={16} />
           </button>
         </div>
-        <p className="tiny-caps relative mt-4 text-muted md:mt-5">{t("You pay")}</p>
-        <p className="display relative mt-1.5 mb-4 text-[26px] md:mb-5 md:text-[32px]">
+        <p className="tiny-caps mt-3.5 text-muted">{t("You pay")}</p>
+        <p className="display mt-1 text-[26px] md:text-[30px]">
           {naira(d.circle.contributionMinor + paymentFeeMinor(d.circle.contributionMinor))}
         </p>
       </div>
@@ -1240,20 +1237,19 @@ export function PaymentReturn() {
               </LinkButton>
             </div>
             {d && (
-              <SealedRing seed={d.circle.id}>
-                <NameRing
-                  names={ringNames(d.members.map((m) => m.name))}
-                  light
-                  unpaid={d.members.flatMap((m, i) => (m.status === "paid" ? [] : [i]))}
-                  label={t("Your name is solid now. Your payment is confirmed.")}
-                >
-                  <p className="tiny-caps text-muted">{t("Cycle {n}", { n: state.number })}</p>
-                  <p className="display my-2 text-[length:min(10.5cqi,56px)]">{naira(state.amountMinor)}</p>
-                  <Stamp size="m" r={-11} land>
-                    PAID
-                  </Stamp>
-                </NameRing>
-              </SealedRing>
+              <div className="cover-pod px-4 py-4 md:px-5 md:py-5">
+                <SealedRing seed={d.circle.id}>
+                  <NameRing
+                    names={ringNames(d.members.map((m) => m.name))}
+                    unpaid={d.members.flatMap((m, i) => (m.status === "paid" ? [] : [i]))}
+                    label={t("Your name is solid now. Your payment is confirmed.")}
+                  >
+                    <p className="tiny-caps text-muted">{t("Cycle {n}", { n: state.number })}</p>
+                    <p className="display my-2 text-[length:min(10.5cqi,56px)]">{naira(state.amountMinor)}</p>
+                    <Stamp size="m">PAID</Stamp>
+                  </NameRing>
+                </SealedRing>
+              </div>
             )}
           </div>
         </Cover>
@@ -2002,77 +1998,82 @@ export function Invite() {
     join();
   }, [params, me, i, join]);
   return (
-    <main className="relative grid min-h-svh place-items-center overflow-hidden bg-ink px-4 py-8">
-      <div className="cover absolute top-3 right-4 z-10 bg-transparent">
-        <LangSelect light />
-      </div>
-      <Seal
-        seed={token}
-        fine
-        className="seal-in pointer-events-none absolute top-1/2 left-1/2 w-[max(120vw,900px)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 md:w-[1100px]"
-      />
-      <div className="rise relative w-full max-w-[440px]">
-        <div className="torn rounded-t-[6px] bg-white p-6 md:p-7">
-          <div className="flex items-center justify-between">
+    <div className="flex min-h-svh flex-col bg-sunk text-ink">
+      <header className="shell-bar shrink-0">
+        <div className="mx-auto flex h-[54px] max-w-[1160px] items-center justify-between gap-4 px-4 md:px-8">
+          <Link to="/" aria-label="Ajo home">
             <Brand />
-            <span className="type text-[12px] text-muted">{t("INVITATION")}</span>
+          </Link>
+          <div className="flex items-center gap-2">
+            <LangSelect />
+            <ThemeToggle />
           </div>
-          {invite.loading && !invite.data && !invite.error && (
-            <div className="mt-6">
-              <Loading />
-            </div>
-          )}
-          {invite.error && (
-            <div className="mt-6">
-              {invite.error.status === 404 ? (
-                <div role="alert">
-                  <span className="grid size-10 place-items-center rounded-[10px] bg-sunk text-ink-2">
-                    <Icon name="lock" />
-                  </span>
-                  <h1 className="mt-3 text-[24px]">{t("This invite has expired")}</h1>
-                  <p className="mt-1 text-[15px] text-ink-2">{t("Ask the person who sent it for a new link.")}</p>
-                </div>
-              ) : (
-                <Failed error={invite.error} retry={() => void invite.reload()} />
-              )}
-            </div>
-          )}
-          {invite.data && <InviteBody i={invite.data} />}
-          {invite.data && (
-            <>
-              {f.error && (
-                <div className="mt-4">
-                  <Notice tone="hot">{f.error}</Notice>
-                </div>
-              )}
-              {invite.data.alreadyMember ? (
-                <LinkButton to={`/circles/${invite.data.id}`} kind="ink" size="l" className="mt-5 w-full">
-                  {t("You're already in. Open the circle")}
-                </LinkButton>
-              ) : invite.data.status !== "forming" ? (
-                <p className="mt-5 text-[15px] text-hot">{t("This circle has already started.")}</p>
-              ) : invite.data.members >= invite.data.maxMembers ? (
-                <p className="mt-5 text-[15px] text-hot">{t("This circle is full.")}</p>
-              ) : me ? (
-                <Button kind="hot" size="l" className="mt-5 w-full" disabled={f.busy} onClick={join}>
-                  {t("Join this circle")}
-                </Button>
-              ) : !checking ? (
-                <div className="mt-5 grid gap-2">
-                  <LinkButton to={`/signup?next=${encodeURIComponent(here)}`} kind="hot" size="l" className="w-full">
-                    {t("Create an account to join")}
-                  </LinkButton>
-                  <LinkButton to={`/signin?next=${encodeURIComponent(here)}`} kind="line" size="l" className="w-full">
-                    {t("I already have an account")}
-                  </LinkButton>
-                </div>
-              ) : null}
-              <p className="type mt-3 text-center text-[13px] text-muted">{t("This invite expires in 7 days.")}</p>
-            </>
-          )}
         </div>
-      </div>
-    </main>
+      </header>
+      <main className="grid flex-1 place-items-center px-4 py-8">
+        <div className="rise w-full max-w-[460px]">
+          <div className="paper p-6 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.1)] md:p-7">
+            <div className="flex items-center justify-between border-line border-b pb-3.5">
+              <Brand />
+              <Badge tone="ink">{t("INVITATION")}</Badge>
+            </div>
+            {invite.loading && !invite.data && !invite.error && (
+              <div className="mt-6">
+                <Loading />
+              </div>
+            )}
+            {invite.error && (
+              <div className="mt-6">
+                {invite.error.status === 404 ? (
+                  <div role="alert">
+                    <span className="grid size-10 place-items-center rounded-[10px] bg-sunk text-ink-2">
+                      <Icon name="lock" />
+                    </span>
+                    <h1 className="mt-3 text-[24px]">{t("This invite has expired")}</h1>
+                    <p className="mt-1 text-[15px] text-ink-2">{t("Ask the person who sent it for a new link.")}</p>
+                  </div>
+                ) : (
+                  <Failed error={invite.error} retry={() => void invite.reload()} />
+                )}
+              </div>
+            )}
+            {invite.data && <InviteBody i={invite.data} />}
+            {invite.data && (
+              <>
+                {f.error && (
+                  <div className="mt-4">
+                    <Notice tone="hot">{f.error}</Notice>
+                  </div>
+                )}
+                {invite.data.alreadyMember ? (
+                  <LinkButton to={`/circles/${invite.data.id}`} kind="ink" size="l" className="mt-5 w-full">
+                    {t("You're already in. Open the circle")}
+                  </LinkButton>
+                ) : invite.data.status !== "forming" ? (
+                  <p className="mt-5 text-[15px] text-hot">{t("This circle has already started.")}</p>
+                ) : invite.data.members >= invite.data.maxMembers ? (
+                  <p className="mt-5 text-[15px] text-hot">{t("This circle is full.")}</p>
+                ) : me ? (
+                  <Button kind="hot" size="l" className="mt-5 w-full" disabled={f.busy} onClick={join}>
+                    {t("Join this circle")}
+                  </Button>
+                ) : !checking ? (
+                  <div className="mt-5 grid gap-2">
+                    <LinkButton to={`/signup?next=${encodeURIComponent(here)}`} kind="hot" size="l" className="w-full">
+                      {t("Create an account to join")}
+                    </LinkButton>
+                    <LinkButton to={`/signin?next=${encodeURIComponent(here)}`} kind="line" size="l" className="w-full">
+                      {t("I already have an account")}
+                    </LinkButton>
+                  </div>
+                ) : null}
+                <p className="type mt-3 text-center text-[13px] text-muted">{t("This invite expires in 7 days.")}</p>
+              </>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }
 
