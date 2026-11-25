@@ -107,10 +107,10 @@ export function Circles() {
       <Loaded query={circles}>
         {({ circles: list }) =>
           !list.length ? (
-            <Card className="py-8">
+            <Card className="py-6">
               <SealMeter seed="first circle" total={5} done={0} label={t("{a} of {b} joined", { a: 0, b: 5 })} />
-              <h2 className="mt-4 text-[18px]">{t("Start your first circle")}</h2>
-              <p className="mt-1 max-w-[42ch] text-[15px] text-ink-2">
+              <h2 className="mt-3 font-semibold text-[16px]">{t("Start your first circle")}</h2>
+              <p className="mt-1 max-w-[42ch] text-[14px] text-ink-2">
                 {t("Create one and invite your people, or open an invite link someone sent you.")}
               </p>
               <LinkButton to="/circles/new" kind="ink" className="mt-4">
@@ -126,7 +126,7 @@ export function Circles() {
                   <li key={c.id} className="border-line border-b last:border-b-0">
                     <Link
                       to={`/circles/${c.id}`}
-                      className="group grid grid-cols-[60px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-3 px-4 py-5 transition-colors hover:bg-sunk md:grid-cols-[88px_minmax(0,1.5fr)_auto] md:gap-x-7 md:px-6 md:py-6"
+                      className="group grid grid-cols-[36px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 px-4 py-3 transition-colors hover:bg-sunk md:grid-cols-[40px_minmax(0,1.5fr)_auto] md:gap-x-3.5 md:px-5"
                     >
                       <SealMeter
                         seed={c.id}
@@ -134,11 +134,13 @@ export function Circles() {
                         done={meter.done}
                         hot={meter.hot}
                         label={meter.word}
-                        className="size-[60px] md:size-[88px]"
+                        className="size-9 md:size-10"
                       />
                       <span className="min-w-0">
-                        <span className="display block text-[24px] group-hover:text-hot md:text-[34px]">{c.name}</span>
-                        <span className="mt-1.5 block text-[14px] text-muted">
+                        <span className="block truncate font-semibold text-[14.5px] tracking-[-0.01em] group-hover:text-hot md:text-[15px]">
+                          {c.name}
+                        </span>
+                        <span className="block text-[12.5px] text-muted md:text-[13px]">
                           {c.status === "forming" && t("Not started. Starts {date}", { date: dayShort(c.startsOn) })}
                           {c.status === "finished" && t("Finished")}
                           {c.status === "running" &&
@@ -146,13 +148,13 @@ export function Circles() {
                             `${t("Cycle {a} of {b}", { a: c.cycle.number, b: c.members })} · ${dayShort(c.cycle.dueOn)}`}
                         </span>
                         {c.status !== "finished" && (
-                          <span className="mt-1 block font-semibold text-[13.5px]">{meter.word}</span>
+                          <span className="mt-0.5 block text-[12.5px] text-ink-2">{meter.word}</span>
                         )}
                       </span>
-                      <span className="col-span-2 flex items-center justify-between gap-5 md:col-span-1 md:block md:text-right">
-                        <span className="num font-bold text-[20px]">
+                      <span className="col-span-2 flex items-center justify-between gap-4 md:col-span-1 md:block md:text-right">
+                        <span className="num font-semibold text-[14.5px] md:text-[15px]">
                           {naira(c.contributionMinor)}{" "}
-                          <span className="font-normal text-[13px] text-muted">
+                          <span className="font-normal text-[12.5px] text-muted">
                             / {c.frequency === "weekly" ? t("wk") : t("mo")}
                           </span>
                         </span>
@@ -217,15 +219,15 @@ function Segments<V extends string>({
 }: { label: string; value: V; onChange: (v: V) => void; options: readonly (readonly [V, string])[] }) {
   return (
     <fieldset>
-      <legend className="font-semibold text-[14px]">{label}</legend>
-      <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-[11px] bg-sunk p-1">
+      <legend className="font-medium text-[12.5px] text-ink-2">{label}</legend>
+      <div className="mt-1 grid grid-cols-2 gap-0.5 rounded-[6px] border border-line bg-sunk p-0.5">
         {options.map(([x, word]) => (
           <button
             key={x}
             type="button"
             aria-pressed={value === x}
             onClick={() => onChange(x)}
-            className={`min-h-10 px-2 text-[14px] ${value === x ? "seg-on font-semibold" : "text-ink-2"}`}
+            className={`min-h-9 px-2 text-[13px] transition-colors ${value === x ? "seg-on font-semibold" : "text-ink-2 hover:text-ink"}`}
           >
             {word}
           </button>
@@ -246,10 +248,10 @@ function RingPreview({ draft }: { draft: Draft }) {
   );
   const rounds = draft.frequency === "weekly" ? t("{n} weeks", { n: count }) : t("{n} months", { n: count });
   return (
-    <div className="grid gap-5">
-      <div className="cover relative overflow-hidden px-4 py-6 md:px-6 md:py-8">
+    <div className="grid gap-4">
+      <div className="cover relative overflow-hidden rounded-[6px] border border-ink px-4 py-5 md:px-6 md:py-6">
         <p className="tiny-caps text-muted">{t("What everyone is signing up for")}</p>
-        <div className="mt-5">
+        <div className="mt-4">
           <SealedRing seed={draft.name || "your circle"}>
             <NameRing
               names={seats}
@@ -258,12 +260,12 @@ function RingPreview({ draft }: { draft: Draft }) {
               label={t("{a} of {b} joined", { a: 1, b: count })}
             >
               <p className="tiny-caps text-muted">{t("Each pot")}</p>
-              <p className="display my-2 text-[length:min(10.5cqi,56px)]">{naira(pot)}</p>
+              <p className="display my-1.5 text-[length:min(10cqi,48px)]">{naira(pot)}</p>
               <p className="tiny-caps text-muted">{rounds}</p>
             </NameRing>
           </SealedRing>
         </div>
-        <p className="mt-5 text-[16px] leading-snug">
+        <p className="mt-4 text-[14px] text-ink-2 leading-relaxed">
           {t(
             "Saving alone, {pot} takes {rounds}. Here, the first person has it from the start, and everyone gets a turn. No loan, no interest.",
             {
@@ -274,7 +276,7 @@ function RingPreview({ draft }: { draft: Draft }) {
         </p>
       </div>
       <Card>
-        <dl className="divide-y divide-line text-[14px]">
+        <dl className="divide-y divide-line text-[13.5px]">
           {[
             [t("Each member pays"), `${naira(kobo)} ${frequencyWord(draft.frequency, t)}`],
             [t("Each member receives"), t("{amount}, once", { amount: naira(pot) })],
@@ -322,7 +324,7 @@ function CircleBuilder({
   const moreHasError = !!(f.fields.startsOn || f.fields.graceDays || f.fields.holdbackPct);
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
-      <Card className="py-5 md:py-7">
+      <Card className="py-5 md:py-6">
         <form className="grid gap-4" onSubmit={onSubmit} noValidate>
           <Field
             label={t("Circle name")}
@@ -364,7 +366,7 @@ function CircleBuilder({
             onToggle={(e) => setMore(e.currentTarget.open)}
             className="border-line border-t pt-3"
           >
-            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-[15px] underline-offset-4 hover:underline">
+            <summary className="flex min-h-10 cursor-pointer items-center font-semibold text-[13.5px] underline-offset-4 hover:underline">
               {t("More choices")}
             </summary>
             <div className="mt-2 grid gap-4">
@@ -528,24 +530,24 @@ export function StartCircle() {
   };
   return (
     <div className="desk min-h-svh bg-sunk">
-      <header className="cover border-white/15 border-b">
-        <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 md:px-10">
+      <header className="cover border-white/12 border-b">
+        <div className="mx-auto flex h-[54px] max-w-[1280px] items-center justify-between gap-4 px-4 md:px-10">
           <Link to="/" aria-label="Ajo home">
             <Brand light />
           </Link>
           <span className="flex items-center gap-4">
             <LangSelect light />
             {!me && !checking && (
-              <Link to="/signin" className="font-semibold text-[15px] text-white hover:text-[#ff7a52]">
+              <Link to="/signin" className="font-semibold text-[13.5px] text-white hover:text-[#ff7a52]">
                 {t("Sign in")}
               </Link>
             )}
           </span>
         </div>
       </header>
-      <main className="mx-auto max-w-[1320px] px-4 pt-7 pb-16 md:px-10 md:pt-12">
-        <h1 className="display text-[40px] md:text-[64px]">{t("Build your circle.")}</h1>
-        <p className="mt-3 mb-6 max-w-[52ch] text-[17px] text-ink-2 md:mb-9">
+      <main className="mx-auto max-w-[1280px] px-4 pt-6 pb-14 md:px-10 md:pt-9">
+        <h1 className="display text-[24px] md:text-[28px]">{t("Build your circle.")}</h1>
+        <p className="mt-2 mb-5 max-w-[54ch] text-[14.5px] text-ink-2 md:mb-6">
           {t("See exactly what it looks like first. You only tell us who you are when you're ready to invite people.")}
         </p>
         <CircleBuilder
@@ -595,12 +597,10 @@ export function CircleDetail() {
         return (
           <div className="rise desk">
             <Cover top>
-              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pt-6 pb-4 md:pt-10 md:pb-6">
+              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2.5 pt-4 pb-3 md:pt-6 md:pb-4">
                 <div className="min-w-0">
-                  <h1 className={`display ${tab ? "text-[28px] md:text-[40px]" : "text-[34px] md:text-[60px]"}`}>
-                    {c.name}
-                  </h1>
-                  <p className="mt-2 text-[14px] text-ink-2 md:text-[16px]">{sub}</p>
+                  <h1 className="display text-[22px] md:text-[26px]">{c.name}</h1>
+                  <p className="mt-1 text-[13px] text-ink-2 md:text-[14px]">{sub}</p>
                 </div>
                 <ShareRing d={d} />
               </div>
@@ -609,7 +609,7 @@ export function CircleDetail() {
             <PotDay d={d} />
             {!tab && <Overview d={d} id={id} reload={detail.reload} />}
             {tab && (
-              <div className="mx-auto mt-6 max-w-[1240px] md:mt-8">
+              <div className="mx-auto mt-5 max-w-[1240px] md:mt-6">
                 {tab === "members" && <MembersTab d={d} id={id} />}
                 {tab === "schedule" && <ScheduleTab d={d} />}
                 {tab === "statement" && <StatementTab id={id} />}
@@ -653,7 +653,7 @@ function CircleTabs({ label, tabs, id }: { label: string; tabs: readonly (readon
     <nav
       ref={nav}
       aria-label={label}
-      className="no-bar -mx-4 flex overflow-x-auto border-white/15 border-t px-4 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-56px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
+      className="no-bar -mx-4 flex overflow-x-auto border-white/12 border-t px-4 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-56px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
     >
       {tabs.map(([path, name]) => (
         <NavLink
@@ -661,7 +661,7 @@ function CircleTabs({ label, tabs, id }: { label: string; tabs: readonly (readon
           to={`/circles/${id}${path ? `/${path}` : ""}`}
           end
           className={({ isActive }) =>
-            `flex min-h-12 items-center whitespace-nowrap border-b-[3px] px-3 font-semibold text-[14px] transition-colors first:pl-0 md:px-4 md:first:pl-0 ${isActive ? "border-[#ff6a3d] text-white" : "border-transparent text-white/65 hover:text-white"}`
+            `flex min-h-10 items-center whitespace-nowrap border-b-2 px-3 font-medium text-[13.5px] transition-colors first:pl-0 md:px-3.5 md:first:pl-0 ${isActive ? "border-[#ff6a3d] font-semibold text-white" : "border-transparent text-white/65 hover:text-white"}`
           }
         >
           {name}
@@ -791,17 +791,17 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
     return (
       <>
         <Cover>
-          <div className="grid items-center gap-8 border-white/15 border-t py-8 md:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16">
+          <div className="grid items-center gap-6 border-white/12 border-t py-6 md:py-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-12">
             <div>
-              <p className="display text-[34px] md:text-[48px]">
+              <p className="display text-[21px] md:text-[25px]">
                 {t("Every member has received. The ring is closed.")}
               </p>
-              <p className="mt-5 text-[15px]">
+              <p className="mt-4 text-[14px]">
                 {t("In the pool")}: <b className="num font-bold">{naira(d.circle.poolBalanceMinor)}</b>
               </p>
               <Link
                 to={`/circles/${id}/statement`}
-                className="mt-2 inline-block font-semibold text-[14px] underline underline-offset-4"
+                className="mt-1.5 inline-block font-semibold text-[13.5px] underline underline-offset-4"
               >
                 {t("See every kobo")}
               </Link>
@@ -819,7 +819,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
             </SealedRing>
           </div>
         </Cover>
-        <div className="mx-auto mt-5 max-w-[1240px] md:mt-8">
+        <div className="mx-auto mt-5 max-w-[1240px] md:mt-6">
           <ProtectionPanel d={d} onPay={payDebt} />
         </div>
         {debtSheet}
@@ -837,25 +837,25 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
   return (
     <>
       <Cover>
-        <div className="grid items-center gap-8 border-white/15 border-t py-7 md:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16">
+        <div className="grid items-center gap-6 border-white/12 border-t py-5 md:py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-12">
           {/* what you have to do comes first, on a phone as well: the ring follows it */}
           <div className="min-w-0">
             {iOwe ? (
               <>
-                <h2 className="display text-[34px] md:text-[clamp(44px,4.6vw,64px)]">
+                <h2 className="display text-[20px] md:text-[24px]">
                   {inked(
                     unpaid.length === 1
                       ? t("Your name is the only one *missing.*")
                       : t("Your name is still *missing.*"),
                   )}
                 </h2>
-                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 md:mt-8">
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2.5 md:mt-5">
                   {d.circle.moneyMode === "cash" ? (
-                    <LinkButton to={`/circles/${id}/cash`} kind="hot" size="l" className="w-full sm:w-auto sm:px-12">
+                    <LinkButton to={`/circles/${id}/cash`} kind="hot" size="l" className="w-full sm:w-auto sm:px-7">
                       {t("Record your cash")}
                     </LinkButton>
                   ) : (
-                    <Button kind="hot" size="l" className="w-full sm:w-auto sm:px-12" onClick={() => setSheet(true)}>
+                    <Button kind="hot" size="l" className="w-full sm:w-auto sm:px-7" onClick={() => setSheet(true)}>
                       {t("Pay {amount}", { amount: naira(d.circle.contributionMinor) })}
                     </Button>
                   )}
@@ -867,7 +867,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
                     })}
                   />
                 </div>
-                <p className={`mt-4 text-[15px] ${days < 0 ? "font-bold text-hot" : "text-ink-2"}`}>
+                <p className={`mt-3 text-[13.5px] ${days < 0 ? "font-bold text-hot" : "text-ink-2"}`}>
                   {days < 0
                     ? t("{n} days late. {name} is waiting.", { n: -days, name: firstName(cur.recipientName) })
                     : t("Due {date}", { date: dayFull(cur.dueOn) })}
@@ -875,7 +875,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
                 {d.circle.moneyMode === "online" && (
                   <Link
                     to={`/circles/${id}/disputes`}
-                    className="mt-2 inline-block font-semibold text-[14px] underline underline-offset-4"
+                    className="mt-1.5 inline-block font-semibold text-[13px] underline underline-offset-4"
                   >
                     {t("I paid but it doesn't show")}
                   </Link>
@@ -884,32 +884,34 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
             ) : everyonePaid ? (
               <EveryonePaid d={d} iReceive={iReceive} hasAccount={!!me.payoutAccount} />
             ) : (
-              <h2 className="display text-[32px] md:text-[clamp(40px,4.2vw,56px)]">
+              <h2 className="display text-[20px] md:text-[24px]">
                 {t("You've paid. Waiting on {n} more.", { n: unpaid.length })}
               </h2>
             )}
           </div>
-          <SealedRing seed={d.circle.id}>
-            <NameRing
-              names={names}
-              light
-              unpaid={unpaid}
-              label={t("{a} of {b} have paid. Names not yet paid are shown as an outline.", {
-                a: cur.paidCount,
-                b: cur.memberCount,
-              })}
-            >
-              <p className="tiny-caps text-muted">
-                {iReceive ? t("You receive") : t("{name} receives", { name: firstName(cur.recipientName) })}
-              </p>
-              <p className="display my-2 text-[length:min(10.5cqi,56px)]">{naira(cur.potMinor)}</p>
-              <p className="tiny-caps text-muted">{t("Cycle {a} of {b}", { a: cur.number, b: d.cycles.length })}</p>
-            </NameRing>
-          </SealedRing>
+          <div className="cover-pod px-4 py-4 md:px-5 md:py-5">
+            <SealedRing seed={d.circle.id}>
+              <NameRing
+                names={names}
+                light
+                unpaid={unpaid}
+                label={t("{a} of {b} have paid. Names not yet paid are shown as an outline.", {
+                  a: cur.paidCount,
+                  b: cur.memberCount,
+                })}
+              >
+                <p className="tiny-caps text-muted">
+                  {iReceive ? t("You receive") : t("{name} receives", { name: firstName(cur.recipientName) })}
+                </p>
+                <p className="display my-1.5 text-[length:min(10cqi,48px)]">{naira(cur.potMinor)}</p>
+                <p className="tiny-caps text-muted">{t("Cycle {a} of {b}", { a: cur.number, b: d.cycles.length })}</p>
+              </NameRing>
+            </SealedRing>
+          </div>
         </div>
       </Cover>
       {myTurn && !(iReceive && everyonePaid) && (
-        <div className="mx-auto mt-5 max-w-[1240px] md:mt-8">
+        <div className="mx-auto mt-5 max-w-[1240px] md:mt-6">
           <PotBand
             circle={d.circle.name}
             date={myTurn.dueOn}
@@ -918,17 +920,24 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
           />
         </div>
       )}
-      <div className="mx-auto mt-5 grid max-w-[1240px] items-start gap-5 md:mt-8 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
-        <Paper>
+      <div className="mx-auto mt-5 grid max-w-[1240px] items-start gap-4 md:mt-6 lg:grid-cols-[1.5fr_1fr] lg:gap-5">
+        <Paper
+          title={t("Members")}
+          right={
+            <span className="text-[12.5px] text-muted">
+              {t("{a} of {b}", { a: cur.paidCount, b: cur.memberCount })}
+            </span>
+          }
+        >
           <ol>
             {d.members.map((m, i) => (
               <li
                 key={m.userId}
-                className="grid min-h-[68px] grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-2 border-line border-b px-4 py-2.5 last:border-b-0 md:px-6"
+                className="grid min-h-[56px] grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-2 border-line border-b px-4 py-2 last:border-b-0 md:px-5"
               >
-                <span className="num text-[14px] text-muted">{m.position}.</span>
+                <span className="num text-[13px] text-muted">{m.position}.</span>
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold text-[16.5px]">
+                  <span className="block truncate font-semibold text-[14.5px]">
                     <Link
                       to={`/people/${id}/${m.userId}`}
                       className="underline-offset-4 hover:text-hot hover:underline"
@@ -940,7 +949,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
                       <span className="tiny-caps ml-2 font-semibold text-muted">{t("Receives")}</span>
                     )}
                   </span>
-                  <span className="block text-[13.5px] text-muted">
+                  <span className="block text-[12.5px] text-muted">
                     {m.paidAt ? moment(m.paidAt) : m.status === "pending" ? t("Payment under way") : t("Not paid yet")}
                   </span>
                 </span>
@@ -950,7 +959,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
                   <span className="flex flex-wrap items-center justify-end gap-2">
                     {canRemind(m) && <RemindButton m={m} circleId={id} reload={reload} />}
                     <span
-                      className={`tiny-caps border border-dashed px-2 py-1 ${m.overdue ? "border-hot bg-hot-tint text-hot" : "border-hot text-hot"}`}
+                      className={`tiny-caps rounded-[3px] border border-dashed px-2 py-0.5 ${m.overdue ? "border-hot bg-hot-tint text-hot" : "border-hot text-hot"}`}
                     >
                       {m.overdue ? t("Late") : t("Due")}
                     </span>
@@ -960,22 +969,50 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
             ))}
           </ol>
         </Paper>
-        <div className="grid gap-5 lg:gap-6">
-          <Paper className="px-4 py-5 md:px-6">
-            <p className="tiny-caps text-muted">
-              {t("In the pool")}:{" "}
-              <b className="display mt-1.5 block text-[34px] text-ink normal-case tracking-[-0.035em]">
-                {naira(d.circle.poolBalanceMinor)}
-              </b>
-            </p>
-            <Link
-              to={`/circles/${id}/statement`}
-              className="mt-3 inline-block font-semibold text-[14px] underline underline-offset-4 hover:text-hot"
-            >
-              {t("See every kobo")}
-            </Link>
+        <div className="grid gap-4 lg:gap-5">
+          <Paper
+            title={t("Circle rules")}
+            right={
+              <Link
+                to={`/circles/${id}/statement`}
+                className="font-semibold text-[13px] text-ink-2 underline underline-offset-4 hover:text-hot"
+              >
+                {t("See every kobo")}
+              </Link>
+            }
+          >
+            <div className="flex items-center justify-between gap-3 border-line border-b px-4 py-3.5 md:px-5">
+              <div>
+                <p className="tiny-caps text-muted">{t("In the pool")}</p>
+                <p className="display mt-1 text-[22px] text-ink tracking-[-0.03em]">
+                  {naira(d.circle.poolBalanceMinor)}
+                </p>
+              </div>
+              <span
+                aria-hidden
+                className="grid size-9 shrink-0 place-items-center rounded-[5px] border border-line bg-sunk text-ink-2"
+              >
+                <Icon name="bank" size={16} />
+              </span>
+            </div>
+            <dl className="divide-y divide-line px-4 text-[13px] md:px-5">
+              {[
+                [
+                  t("Contribution"),
+                  `${naira(d.circle.contributionMinor)} / ${d.circle.frequency === "weekly" ? t("wk") : t("mo")}`,
+                ],
+                [t("Days of grace"), String(d.circle.graceDays)],
+                [t("Held back from early pots"), d.circle.holdbackPct ? `${d.circle.holdbackPct}%` : t("Nothing")],
+                [t("Owner"), d.circle.ownerName],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-muted">{k}</dt>
+                  <dd className="text-right font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
           </Paper>
-          <Paper className="px-4 py-5 md:px-6 [&_details]:border-t-0 [&_details]:pt-0">
+          <Paper className="px-4 py-4 md:px-5 [&_details]:border-t-0 [&_details]:pt-0">
             <ProtectionPanel d={d} onPay={payDebt} />
           </Paper>
         </div>
@@ -992,7 +1029,7 @@ function EveryonePaid({ d, iReceive, hasAccount }: { d: CircleDetailDto; iReceiv
   const cur = d.current!;
   if (cur.status === "paying")
     return (
-      <h2 className="display text-[34px] md:text-[48px]">
+      <h2 className="display text-[24px] md:text-[28px]">
         {iReceive
           ? t("Everyone has paid. {pot} is on its way to you.", { pot: naira(cur.potMinor) })
           : t("Everyone has paid. {pot} is on its way to {name}.", {
@@ -1058,33 +1095,33 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
       label={t("Confirm your payment")}
       onClose={onClose}
       className="flex items-end justify-end bg-ink/60 md:items-stretch"
-      panelClass="sheet flex max-h-[92svh] w-full flex-col overflow-y-auto bg-white md:max-h-none md:w-[460px]"
+      panelClass="sheet flex max-h-[92svh] w-full flex-col overflow-y-auto bg-white md:max-h-none md:w-[420px]"
     >
-      <div className="cover torn relative shrink-0 overflow-hidden px-5 pt-4 md:px-7 md:pt-6">
+      <div className="cover torn relative shrink-0 overflow-hidden px-5 pt-4 md:px-6 md:pt-5">
         <Seal
           seed={d.circle.id}
           fine
-          className="pointer-events-none absolute -top-16 -right-28 w-[340px] max-w-none opacity-20"
+          className="pointer-events-none absolute -top-16 -right-28 w-[300px] max-w-none opacity-20"
         />
         <div className="relative flex items-center justify-between gap-3">
-          <h2 className="text-[17px]">{t("Confirm your payment")}</h2>
+          <h2 className="font-semibold text-[15px]">{t("Confirm your payment")}</h2>
           <button
             type="button"
             aria-label={t("Close")}
             onClick={onClose}
-            className="-mr-2 grid size-11 place-items-center hover:bg-white/10"
+            className="-mr-2 grid size-9 place-items-center rounded-[5px] hover:bg-white/10"
           >
-            <Icon name="x" />
+            <Icon name="x" size={16} />
           </button>
         </div>
-        <p className="tiny-caps relative mt-6 text-muted md:mt-8">{t("You pay")}</p>
-        <p className="display relative mt-2 mb-5 text-[46px] md:mb-7 md:text-[56px]">
+        <p className="tiny-caps relative mt-4 text-muted md:mt-5">{t("You pay")}</p>
+        <p className="display relative mt-1.5 mb-4 text-[26px] md:mb-5 md:text-[32px]">
           {naira(d.circle.contributionMinor + paymentFeeMinor(d.circle.contributionMinor))}
         </p>
       </div>
-      <div className="flex-1 px-5 pb-5 md:px-7">
+      <div className="flex-1 px-5 pb-4 md:px-6">
         <FeeLines amountMinor={d.circle.contributionMinor} />
-        <dl className="mt-5 divide-y divide-line border-line border-y text-[14.5px]">
+        <dl className="mt-4 divide-y divide-line border-line border-y text-[13.5px]">
           {[
             [t("Circle"), d.circle.name],
             [t("Cycle"), t("{a} of {b}", { a: cur.number, b: d.cycles.length })],
@@ -1096,7 +1133,7 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
             ],
             [t("Due"), dayFull(cur.dueOn)],
           ].map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-4 py-3">
+            <div key={k} className="flex justify-between gap-4 py-2.5">
               <dt className="text-muted">{k}</dt>
               <dd className="text-right font-medium">{v}</dd>
             </div>
@@ -1106,18 +1143,18 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
           <PayMethodPicker value={method} onChange={setMethod} />
         </div>
         {method === "card" && (
-          <label className="mt-4 flex min-h-11 items-center gap-3 border-line border-b pb-3 text-[14px]">
+          <label className="mt-3.5 flex min-h-10 items-center gap-2.5 border-line border-b pb-3 text-[13.5px]">
             <input
               type="checkbox"
               checked={autopay}
               onChange={(e) => setAutopay(e.target.checked)}
-              className="size-5 accent-[#c9320f]"
+              className="size-[18px] accent-[#c9320f]"
             />
             {t("Pay automatically from next cycle")}
           </label>
         )}
-        <p className="mt-4 flex gap-2 text-[13px] text-ink-2 leading-relaxed">
-          <Icon name="lock" size={16} className="mt-0.5" />
+        <p className="mt-3.5 flex gap-2 text-[12.5px] text-ink-2 leading-relaxed">
+          <Icon name="lock" size={15} className="mt-0.5" />
           {t(
             "You'll finish on Paystack's secure page. The amount is set by the circle and can't be changed, and pressing twice can't charge you twice.",
           )}
@@ -1128,7 +1165,7 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
           </div>
         )}
       </div>
-      <div className="sticky bottom-0 border-line border-t bg-white p-5 md:px-7">
+      <div className="sticky bottom-0 border-line border-t bg-white p-4 md:px-6">
         <Button kind="hot" size="l" className="w-full" disabled={f.busy} onClick={go}>
           {f.busy ? (
             <>
@@ -1194,7 +1231,7 @@ export function PaymentReturn() {
         <Cover top>
           <div className="grid items-center gap-8 py-8 md:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16">
             <div>
-              <p role="status" className="display text-[40px] md:text-[64px]">
+              <p role="status" className="display text-[32px] md:text-[40px]">
                 {t("Payment confirmed.")}
               </p>
               <p className="mt-4 text-[16px] text-ink-2 md:text-[18px]">{t("Your receipt is on its way by email.")}</p>
@@ -1347,7 +1384,7 @@ function ScheduleTab({ d }: { d: CircleDetailDto }) {
               <span className="num text-right font-medium text-[15px]">
                 {naira(past && y.netMinor !== null ? y.netMinor : pot)}
                 {past && y.holdbackMinor > 0 && (
-                  <span className="block font-normal text-[12.5px] text-muted">
+                  <span className="block font-normal text-[12px] text-muted">
                     {t("{held} held back", { held: naira(y.holdbackMinor) })}
                   </span>
                 )}
@@ -1371,22 +1408,38 @@ function StatementTab({ id }: { id: string }) {
   return (
     <Loaded query={statement}>
       {(s) => (
-        <div className="grid gap-5">
-          <Card className="grid grid-cols-2 gap-5 py-5 md:grid-cols-4 md:py-7">
-            <Stat label={t("In the pool")} value={naira(s.balanceMinor)} />
-            <Stat label={t("Paid in, all time")} value={naira(s.paidInMinor)} />
-            <Stat label={t("Paid out, all time")} value={naira(s.paidOutMinor)} />
-            <div>
-              <p className="tiny-caps text-muted">{t("Last checked")}</p>
+        <div className="grid gap-4">
+          <section className="paper grid grid-cols-2 divide-y divide-line md:grid-cols-4 md:divide-x md:divide-y-0">
+            <div className="p-4 md:px-5">
+              <Stat label={t("In the pool")} value={naira(s.balanceMinor)} icon="bank" />
+            </div>
+            <div className="border-line border-l p-4 md:px-5">
+              <Stat label={t("Paid in, all time")} value={naira(s.paidInMinor)} icon="up" />
+            </div>
+            <div className="p-4 md:px-5">
+              <Stat label={t("Paid out, all time")} value={naira(s.paidOutMinor)} icon="arrow" />
+            </div>
+            <div className="border-line border-l p-4 md:px-5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="tiny-caps text-muted">{t("Last checked")}</p>
+                <span
+                  aria-hidden
+                  className={`grid size-[26px] shrink-0 place-items-center rounded-[5px] border ${
+                    s.books.balanced ? "border-good/25 bg-good-tint text-good" : "border-hot/25 bg-hot-tint text-hot"
+                  }`}
+                >
+                  <Icon name={s.books.balanced ? "check" : "alert"} size={13} />
+                </span>
+              </div>
               <p
-                className={`mt-2 flex items-center gap-1.5 font-medium text-[15px] ${s.books.balanced ? "text-good" : "text-hot"}`}
+                className={`mt-1.5 flex items-center gap-1.5 font-semibold text-[14.5px] ${s.books.balanced ? "text-good" : "text-hot"}`}
               >
-                <Icon name={s.books.balanced ? "check" : "alert"} size={17} />
+                <Icon name={s.books.balanced ? "check" : "alert"} size={16} />
                 {s.books.balanced ? t("Balanced") : t("Being looked at")}
               </p>
-              <p className="text-[13px] text-muted">{moment(s.books.checkedAt)}</p>
+              <p className="mt-1 text-[12.5px] text-muted">{moment(s.books.checkedAt)}</p>
             </div>
-          </Card>
+          </section>
           <Card>
             <CardHead
               title={t("Every movement")}
@@ -1424,7 +1477,7 @@ function StatementTab({ id }: { id: string }) {
                         <td className={td} data-c="lead">
                           {l.memo}
                         </td>
-                        <td className={`${td} font-mono text-[12.5px] text-muted`} title={l.reference} data-c="sub">
+                        <td className={`${td} font-mono text-[12px] text-muted`} title={l.reference} data-c="sub">
                           {shortRef(l.reference)}
                         </td>
                         <td
@@ -1487,7 +1540,7 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
       <div className="grid gap-5 lg:gap-6">
         {c.status === "running" && (
           <Card className="py-4 md:py-6">
-            <h2 className="text-[17px]">{t("Autopay for this circle")}</h2>
+            <h2 className="text-[16px]">{t("Autopay for this circle")}</h2>
             {me.card ? (
               <>
                 <p className="mt-1 text-[14px] text-ink-2">{me.card}</p>
@@ -1504,7 +1557,7 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
           </Card>
         )}
         <Card className="py-4 md:py-6">
-          <h2 className="text-[17px]">{t("Leaving this circle")}</h2>
+          <h2 className="text-[16px]">{t("Leaving this circle")}</h2>
           <p className="mt-1 text-[14px] text-ink-2">
             {t(
               "A circle that has started can't be left until every member has received, because others are counting on your payments. If there's a problem, talk to the owner, {name}.",
@@ -1562,7 +1615,7 @@ function InviteCard({ c, places }: { c: CircleDetailDto["circle"]; places: numbe
   const share = () => void navigator.share?.({ text: message }).catch(() => {});
   return (
     <Card className="py-5 md:py-7">
-      <h2 className="text-[17px]">{t("Invite people")}</h2>
+      <h2 className="text-[16px]">{t("Invite people")}</h2>
       <p className="mt-0.5 text-[14px] text-ink-2">
         {places
           ? t("Anyone with this link can join until the circle is full. It expires in 7 days.")
@@ -1580,9 +1633,9 @@ function InviteCard({ c, places }: { c: CircleDetailDto["circle"]; places: numbe
               href={`https://wa.me/?text=${encodeURIComponent(message)}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[52px] flex-1 basis-[200px] items-center justify-center gap-2 rounded-[10px] bg-hot px-5 font-semibold text-[16px] text-white transition-colors hover:bg-hot-2"
+              className="inline-flex min-h-[42px] flex-1 basis-[180px] items-center justify-center gap-2 rounded-[6px] bg-hot px-4 font-semibold text-[14px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(13_13_13/0.08)] transition-colors hover:bg-hot-2"
             >
-              {t("Send on WhatsApp")} <Icon name="arrow" />
+              {t("Send on WhatsApp")} <Icon name="arrow" size={16} />
             </a>
             {"share" in navigator && (
               <Button kind="line" size="l" onClick={share}>
@@ -1596,9 +1649,9 @@ function InviteCard({ c, places }: { c: CircleDetailDto["circle"]; places: numbe
               aria-label={t("Invite link")}
               value={invite.url}
               onFocus={(e) => e.target.select()}
-              className="type min-h-11 min-w-0 flex-1 bg-sunk px-3 text-[14px]"
+              className="type min-h-9 min-w-0 flex-1 rounded-[6px] border border-line bg-sunk px-3 text-[13px]"
             />
-            <Button kind="line" onClick={() => void copy()}>
+            <Button kind="line" size="s" onClick={() => void copy()}>
               {copied ? t("Copied") : t("Copy")}
             </Button>
           </div>
@@ -1681,10 +1734,10 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
                 total={c.maxMembers}
                 done={d.members.length}
                 label={t("{a} of {b} joined", { a: d.members.length, b: c.maxMembers })}
-                className="size-[76px]"
+                className="size-12"
               />
               <div className="min-w-0">
-                <p className="font-semibold text-[13.5px]">
+                <p className="font-semibold text-[13px]">
                   {t("{a} of {b} joined", { a: d.members.length, b: c.maxMembers })}
                 </p>
                 <h2 className="text-[18px]">
@@ -1700,7 +1753,7 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
             <InviteCard c={c} places={places} />
           ) : (
             <Card className="py-5 md:py-7">
-              <h2 className="text-[17px]">{t("Waiting for {name} to start", { name: c.ownerName })}</h2>
+              <h2 className="text-[16px]">{t("Waiting for {name} to start", { name: c.ownerName })}</h2>
               <p className="mt-0.5 text-[14px] text-ink-2">{t("You can leave any time before the start.")}</p>
               <Button kind="line" size="s" className="mt-3" disabled={f.busy} onClick={leave}>
                 {t("Leave this circle")}
@@ -1868,7 +1921,7 @@ export function Person() {
               <div className="mt-5 flex flex-wrap items-center gap-5">
                 <Avatar name={r.name} size={84} />
                 <div className="min-w-0">
-                  <h1 className="display text-[38px] md:text-[60px]">{r.name}</h1>
+                  <h1 className="display text-[28px] md:text-[32px]">{r.name}</h1>
                   <p className="mt-2 text-[15px] text-ink-2">{t("In your {name}.", { name: r.circle })}</p>
                 </div>
               </div>
@@ -1877,7 +1930,7 @@ export function Person() {
           <div className="mx-auto mt-5 grid max-w-[1240px] items-start gap-5 md:mt-8 lg:grid-cols-[1.6fr_1fr] lg:gap-6">
             <Paper className="p-4 md:p-8">
               <p className="tiny-caps text-muted">{t("Paid on time")}</p>
-              <p className="display mt-2 text-[56px] md:text-[88px]">{t("{a} of {b}", { a: r.onTime, b: r.total })}</p>
+              <p className="display mt-2 text-[28px] md:text-[32px]">{t("{a} of {b}", { a: r.onTime, b: r.total })}</p>
               <div
                 className="mt-5 flex flex-wrap gap-1.5"
                 role="img"
@@ -1903,7 +1956,7 @@ export function Person() {
                 ].map(([k, v]) => (
                   <div key={k} className="border-line border-b px-4 py-4 md:px-6">
                     <dt className="tiny-caps text-muted">{k}</dt>
-                    <dd className="display mt-1.5 text-[26px]">{v}</dd>
+                    <dd className="display mt-1.5 text-[24px]">{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -1958,11 +2011,11 @@ export function Invite() {
         fine
         className="seal-in pointer-events-none absolute top-1/2 left-1/2 w-[max(120vw,900px)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 md:w-[1100px]"
       />
-      <div className="rise relative w-full max-w-[480px]">
-        <div className="torn bg-white p-6 md:p-8">
+      <div className="rise relative w-full max-w-[440px]">
+        <div className="torn rounded-t-[6px] bg-white p-6 md:p-7">
           <div className="flex items-center justify-between">
             <Brand />
-            <span className="type text-[13px]">{t("INVITATION")}</span>
+            <span className="type text-[12px] text-muted">{t("INVITATION")}</span>
           </div>
           {invite.loading && !invite.data && !invite.error && (
             <div className="mt-6">
@@ -2029,9 +2082,9 @@ function InviteBody({ i }: { i: InviteDto }) {
   const plural = i.frequency === "weekly" ? t("{n} weeks", { n: i.maxMembers }) : t("{n} months", { n: i.maxMembers });
   return (
     <>
-      <p className="mt-7 text-[16px]">{t("{name} wants you in", { name: i.ownerName })}</p>
-      <h1 className="display mt-2 text-[52px]">{i.name}</h1>
-      <dl className="type mt-6 border-ink border-t-2 text-[15px]">
+      <p className="mt-5 text-[14px] text-ink-2">{t("{name} wants you in", { name: i.ownerName })}</p>
+      <h1 className="display mt-1.5 text-[26px] md:text-[32px]">{i.name}</h1>
+      <dl className="type mt-5 border-ink border-t-2 text-[13.5px]">
         {[
           [t("You pay"), `${naira(i.contributionMinor)} / ${per}`],
           [t("You receive"), t("{amount}, once", { amount: naira(i.contributionMinor * i.maxMembers) })],

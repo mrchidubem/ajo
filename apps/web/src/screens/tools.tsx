@@ -84,15 +84,15 @@ export function PayMethodPicker({ value, onChange }: { value: PayMethod; onChang
   const { t } = useLang();
   return (
     <fieldset>
-      <legend className="font-semibold text-[14px]">{t("How you'll pay")}</legend>
-      <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-[11px] bg-sunk p-1">
+      <legend className="font-medium text-[12.5px] text-ink-2">{t("How you'll pay")}</legend>
+      <div className="mt-1 grid grid-cols-3 gap-0.5 rounded-[6px] border border-line bg-sunk p-0.5">
         {METHODS.map(([id, label]) => (
           <button
             key={id}
             type="button"
             aria-pressed={value === id}
             onClick={() => onChange(id)}
-            className={`min-h-11 px-1 text-[13.5px] ${value === id ? "seg-on font-semibold" : "text-ink-2"}`}
+            className={`min-h-9 px-1 text-[13px] transition-colors ${value === id ? "seg-on font-semibold" : "text-ink-2 hover:text-ink"}`}
           >
             {t(label)}
           </button>
@@ -107,7 +107,7 @@ export function FeeLines({ amountMinor }: { amountMinor: number }) {
   const { t } = useLang();
   const fee = paymentFeeMinor(amountMinor);
   return (
-    <dl className="type mt-3 text-[14px]">
+    <dl className="type mt-3 text-[13.5px]">
       <div className="flex justify-between gap-4 py-1.5">
         <dt className="text-muted">{t("Goes to the circle")}</dt>
         <dd>{naira(amountMinor)}</dd>
@@ -146,7 +146,7 @@ export function ProtectionPanel({
     <div className="grid gap-6">
       {mine.map((m) => (
         <div key={m.id} role="alert" className="border-hot border-t-4 pt-4">
-          <h2 className="display text-[28px] md:text-[38px]">
+          <h2 className="display text-[24px] md:text-[32px]">
             {inked(t("You owe *{amount}* from cycle {n}.", { amount: naira(m.owedMinor), n: m.number }))}
           </h2>
           <p className="mt-2 max-w-[52ch] text-[15px] text-ink-2">
@@ -162,7 +162,7 @@ export function ProtectionPanel({
       {p.heldFromMeMinor > 0 && (
         <div className="border-ink border-t-2 pt-4">
           <p className="tiny-caps text-muted">{t("Held back from your pot")}</p>
-          <p className="display mt-1 text-[34px]">{naira(p.heldFromMeMinor)}</p>
+          <p className="display mt-1 text-[28px]">{naira(p.heldFromMeMinor)}</p>
           <p className="mt-1 max-w-[52ch] text-[14px] text-ink-2">
             {t("It comes home to your bank as you finish paying. It only protects the people still to collect.")}
           </p>
@@ -283,7 +283,7 @@ export function BookTab({ id }: { id: string }) {
                   <Spinner />
                 )}
                 <div className="min-w-0 flex-1 basis-[280px]">
-                  <h2 className="display text-[26px] leading-[1.06] md:text-[34px]">
+                  <h2 className="display text-[20px] leading-[1.1] md:text-[24px]">
                     {!result
                       ? t("Checking every line, here on your device")
                       : sound
@@ -335,7 +335,7 @@ export function BookTab({ id }: { id: string }) {
                 </p>
               ) : (
                 <Scroll>
-                  <table className="ledger w-full min-w-[680px] text-[13.5px]">
+                  <table className="ledger w-full min-w-[680px] text-[13px]">
                     <thead>
                       <tr className="border-line border-b">
                         <th className={th}>{t("Line")}</th>
@@ -362,7 +362,7 @@ export function BookTab({ id }: { id: string }) {
                             <td className={`${td} num text-right ${c.pool > 0 ? "text-good" : ""}`} data-c="end">
                               {c.pool === 0 ? "-" : `${c.pool > 0 ? "+" : "−"}${naira(Math.abs(c.pool))}`}
                             </td>
-                            <td className={`${td} font-mono text-[12.5px] text-muted`} title={l.hash} data-c="sub">
+                            <td className={`${td} font-mono text-[12px] text-muted`} title={l.hash} data-c="sub">
                               {short(l.hash)}
                             </td>
                           </tr>
@@ -444,7 +444,7 @@ export function TurnsTab({ d, id, reload }: { d: CircleDetailDto; id: string; re
             {open && v.openVote && (
               <Card className="py-5">
                 <p className="tiny-caps text-hot">{t("Voting now")}</p>
-                <h2 className="display mt-2 text-[28px] md:text-[38px]">
+                <h2 className="display mt-2 text-[24px] md:text-[32px]">
                   {open.kind === "emergency_turn"
                     ? t("{name} asks to go next.", { name: open.subjectName })
                     : t("{name} proposed as the new owner.", { name: open.subjectName })}
@@ -514,7 +514,7 @@ export function TurnsTab({ d, id, reload }: { d: CircleDetailDto; id: string; re
                   <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[14px]">
                     <span className="min-w-0 flex-1 basis-[240px]">
                       <b>{s.fromName}</b> {t("and")} <b>{s.toName}</b>
-                      {s.reason && <span className="block text-[13.5px] text-ink-2">"{s.reason}"</span>}
+                      {s.reason && <span className="block text-[13px] text-ink-2">"{s.reason}"</span>}
                       <span className="type block text-[13px] text-muted">{moment(s.at)}</span>
                     </span>
                     {s.forMe ? (
@@ -789,7 +789,7 @@ function Wall({ id }: { id: string }) {
           placeholder={t("Say something to the circle")}
           className={`${fieldClass} min-h-[76px] resize-y py-3 text-[16px]`}
         />
-        {f.fields.body && <p className="mt-1.5 text-[13.5px] text-hot">{f.fields.body}</p>}
+        {f.fields.body && <p className="mt-1.5 text-[13px] text-hot">{f.fields.body}</p>}
         {f.error && <Notice tone="hot">{f.error}</Notice>}
         <Button kind="ink" type="submit" className="mt-2" disabled={f.busy}>
           {t("Post")}
@@ -946,7 +946,7 @@ export function CashTab({ d, id, reload }: { d: CircleDetailDto; id: string; rel
             <>
               {forMe.map((r) => (
                 <Card key={r.id} className="py-4">
-                  <h2 className="text-[19px]">{t("Did this happen?")}</h2>
+                  <h2 className="text-[18px]">{t("Did this happen?")}</h2>
                   <p className="mt-1 text-[15px]">
                     {t(KIND[r.kind] ?? r.kind)}: <b className="num">{naira(r.amountMinor)}</b>, {r.userName}.{" "}
                     {t("Recorded by {name}.", { name: r.recordedByName })}
@@ -1115,7 +1115,7 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
                         <ol className="mt-2 grid gap-1.5 border-ink border-l-2 pl-3 text-[14px]">
                           {x.events.map((ev, i) => (
                             <li key={i}>
-                              <span className="type block text-[12.5px] text-muted">{moment(ev.at)}</span>
+                              <span className="type block text-[12px] text-muted">{moment(ev.at)}</span>
                               {t(ev.what)}
                             </li>
                           ))}
@@ -1131,7 +1131,7 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
       </Loaded>
       {unpaid ? (
         <form className="paper grid gap-4 p-4 md:p-6" onSubmit={submit} noValidate>
-          <h2 className="text-[19px]">{t("Tell us what happened")}</h2>
+          <h2 className="text-[18px]">{t("Tell us what happened")}</h2>
           <p className="text-[14px] text-ink-2">
             {t("While we check, nobody can mark this payment as missed. We answer within 48 hours.")}
           </p>
@@ -1157,7 +1157,7 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => void pick(e.target.files?.[0])}
-              className="mt-1.5 block w-full text-[14px] text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-[10px] file:border file:border-solid file:border-ink/20 file:bg-white file:px-4 file:font-semibold file:text-[14px] file:text-ink"
+              className="mt-1.5 block w-full text-[13.5px] text-muted file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-[6px] file:border file:border-solid file:border-ink/20 file:bg-white file:px-3.5 file:font-semibold file:text-[13px] file:text-ink"
             />
             {proofError && <p className="mt-1 text-[13px] text-hot">{proofError}</p>}
             {proof && <p className="mt-1 text-[13px] text-good">{t("Picture ready.")}</p>}
@@ -1205,27 +1205,27 @@ export function PayDebtSheet({
       label={t("Pay what you owe")}
       onClose={onClose}
       className="flex items-end justify-end bg-ink/60 md:items-stretch"
-      panelClass="sheet flex max-h-[92svh] w-full flex-col overflow-y-auto bg-white md:max-h-none md:w-[460px]"
+      panelClass="sheet flex max-h-[92svh] w-full flex-col overflow-y-auto bg-white md:max-h-none md:w-[420px]"
     >
-      <div className="cover torn relative shrink-0 overflow-hidden px-5 pt-4 md:px-7 md:pt-6">
+      <div className="cover torn relative shrink-0 overflow-hidden px-5 pt-4 md:px-6 md:pt-5">
         <Seal
           seed={circleName}
           fine
-          className="pointer-events-none absolute -top-16 -right-28 w-[340px] max-w-none opacity-20"
+          className="pointer-events-none absolute -top-16 -right-28 w-[300px] max-w-none opacity-20"
         />
         <div className="relative flex items-center justify-between gap-3">
-          <h2 className="text-[17px]">{t("Pay what you owe")}</h2>
+          <h2 className="font-semibold text-[15px]">{t("Pay what you owe")}</h2>
           <button
             type="button"
             aria-label={t("Close")}
             onClick={onClose}
-            className="-mr-2 grid size-11 place-items-center hover:bg-white/10"
+            className="-mr-2 grid size-9 place-items-center rounded-[5px] hover:bg-white/10"
           >
-            <Icon name="x" />
+            <Icon name="x" size={16} />
           </button>
         </div>
-        <p className="tiny-caps relative mt-6 text-muted md:mt-8">{circleName}</p>
-        <p className="display relative mt-2 mb-5 text-[46px] md:mb-7 md:text-[56px]">
+        <p className="tiny-caps relative mt-4 text-muted md:mt-5">{circleName}</p>
+        <p className="display relative mt-1.5 mb-4 text-[26px] md:mb-5 md:text-[32px]">
           {naira(amountMinor + paymentFeeMinor(amountMinor))}
         </p>
       </div>
@@ -1326,8 +1326,8 @@ export function ReceiptCheck() {
         fine
         className="seal-in pointer-events-none absolute top-1/2 left-1/2 w-[max(120vw,900px)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 md:w-[1100px]"
       />
-      <div className="rise relative w-full max-w-[460px]">
-        <div className="torn bg-white p-6 md:p-8">
+      <div className="rise relative w-full max-w-[440px]">
+        <div className="torn rounded-t-[6px] bg-white p-6 md:p-7">
           <Brand />
           {q.loading && !q.data && !q.error && (
             <div className="mt-6">
@@ -1353,7 +1353,7 @@ export function ReceiptCheck() {
               <Stamp size="l" r={-6} land>
                 {t("GENUINE")}
               </Stamp>
-              <h1 className="display mt-5 text-[52px]">{naira(q.data.amountMinor)}</h1>
+              <h1 className="display mt-5 text-[40px]">{naira(q.data.amountMinor)}</h1>
               <dl className="type mt-4 border-ink border-t-2 text-[14px]">
                 {[
                   [q.data.kind === "paid" ? t("Paid by") : t("Received by"), q.data.name],
@@ -1412,10 +1412,10 @@ export function SharedRecord() {
   const notFound = q.error instanceof ApiError && q.error.status === 404;
   return (
     <main className="flex min-h-svh flex-col bg-sunk">
-      <div className="cover flex h-16 shrink-0 items-center px-4 md:px-10">
+      <div className="cover flex h-[54px] shrink-0 items-center border-white/12 border-b px-4 md:px-10">
         <Brand light />
       </div>
-      <div className="rise paper mx-auto my-6 w-[calc(100%-32px)] max-w-[760px] p-5 md:my-10 md:p-10">
+      <div className="rise paper mx-auto my-6 w-[calc(100%-32px)] max-w-[720px] p-5 md:my-8 md:p-8">
         {q.loading && !q.data && !q.error && (
           <div className="mt-8">
             <Loading />
@@ -1423,7 +1423,7 @@ export function SharedRecord() {
         )}
         {notFound && (
           <div role="alert" className="mt-8">
-            <h1 className="display text-[38px]">{t("This link has stopped working.")}</h1>
+            <h1 className="display text-[32px]">{t("This link has stopped working.")}</h1>
             <p className="mt-2 text-[15px] text-ink-2">
               {t("Its owner may have taken it back. Ask them for a new one.")}
             </p>
@@ -1433,7 +1433,7 @@ export function SharedRecord() {
         {q.data && (
           <>
             <p className="tiny-caps mt-8 text-muted">{t("Payment record, as Ajo's books show it")}</p>
-            <h1 className="display mt-2 text-[44px] md:text-[72px]">{q.data.name}</h1>
+            <h1 className="display mt-2 text-[28px] md:text-[32px]">{q.data.name}</h1>
             <div className="mt-6">
               <RecordFigures r={q.data} />
             </div>
@@ -1488,70 +1488,76 @@ export function Goals() {
           <Loaded query={goals}>
             {({ goals: list }) =>
               !list.length ? (
-                <p className="paper p-4 text-[15px] text-muted md:p-6">{t("Nothing yet. Add your first one.")}</p>
+                <p className="paper p-4 text-[14.5px] text-muted md:p-5">{t("Nothing yet. Add your first one.")}</p>
               ) : (
-                <ul className="paper px-4 md:px-6">
-                  {list.map((g) => {
-                    const short2 = Math.max(0, g.targetMinor - g.expectedMinor);
-                    return (
-                      <li key={g.id} className="border-line border-b py-5 last:border-b-0">
-                        <div className="flex flex-wrap items-baseline justify-between gap-3">
-                          <h2 className="display text-[26px] md:text-[34px]">{g.name}</h2>
-                          <p className="type text-[14px] text-muted">
-                            {naira(g.targetMinor)} · {t("by {date}", { date: dayLong(g.byDate) })}
-                          </p>
-                        </div>
-                        <div
-                          className="mt-3 h-3 bg-sunk"
-                          role="img"
-                          aria-label={t("{a} of {b} is coming", { a: naira(g.expectedMinor), b: naira(g.targetMinor) })}
-                        >
+                <Paper title={t("What are you saving for?")}>
+                  <ul className="px-4 md:px-5">
+                    {list.map((g) => {
+                      const short2 = Math.max(0, g.targetMinor - g.expectedMinor);
+                      return (
+                        <li key={g.id} className="border-line border-b py-4 last:border-b-0">
+                          <div className="flex flex-wrap items-baseline justify-between gap-3">
+                            <h2 className="display text-[18px] md:text-[21px]">{g.name}</h2>
+                            <p className="type text-[13px] text-muted">
+                              {naira(g.targetMinor)} · {t("by {date}", { date: dayLong(g.byDate) })}
+                            </p>
+                          </div>
                           <div
-                            className="h-full bg-ink"
-                            style={{ width: `${Math.min(100, (g.expectedMinor / g.targetMinor) * 100)}%` }}
-                          />
-                        </div>
-                        <p className={`mt-2 text-[15px] ${short2 ? "text-hot" : "text-good"}`}>
-                          {short2
-                            ? t("Your pots bring {a}. You're {b} short.", {
-                                a: naira(g.expectedMinor),
-                                b: naira(short2),
-                              })
-                            : t("Your pots cover it, in time.")}
-                        </p>
-                        {g.pots.length > 0 && (
-                          <ul className="type mt-2 text-[13.5px] text-ink-2">
-                            {g.pots.map((p) => (
-                              <li key={p.circleId + p.date}>
-                                {dayLong(p.date)}: {naira(p.amountMinor)}, {p.circle}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                        <div className="mt-3 flex flex-wrap gap-3">
-                          {short2 > 0 && (
-                            <LinkButton
-                              to={`/circles/new?goal=${encodeURIComponent(g.name)}&target=${short2}&by=${g.byDate}`}
-                              kind="ink"
-                              size="s"
-                            >
-                              {t("Start a circle for the rest")}
-                            </LinkButton>
+                            className="mt-2.5 h-2 overflow-hidden rounded-[3px] bg-sunk"
+                            role="img"
+                            aria-label={t("{a} of {b} is coming", {
+                              a: naira(g.expectedMinor),
+                              b: naira(g.targetMinor),
+                            })}
+                          >
+                            <div
+                              className={`h-full ${short2 ? "bg-hot" : "bg-good"}`}
+                              style={{ width: `${Math.min(100, (g.expectedMinor / g.targetMinor) * 100)}%` }}
+                            />
+                          </div>
+                          <p className={`mt-2 font-medium text-[14px] ${short2 ? "text-hot" : "text-good"}`}>
+                            {short2
+                              ? t("Your pots bring {a}. You're {b} short.", {
+                                  a: naira(g.expectedMinor),
+                                  b: naira(short2),
+                                })
+                              : t("Your pots cover it, in time.")}
+                          </p>
+                          {g.pots.length > 0 && (
+                            <ul className="type mt-1.5 text-[12.5px] text-ink-2">
+                              {g.pots.map((p) => (
+                                <li key={p.circleId + p.date}>
+                                  {dayLong(p.date)}: {naira(p.amountMinor)}, {p.circle}
+                                </li>
+                              ))}
+                            </ul>
                           )}
-                          <Button kind="ghost" size="s" onClick={() => remove(g.id)}>
-                            {t("Remove")}
-                          </Button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                          <div className="mt-3 flex flex-wrap gap-2.5">
+                            {short2 > 0 && (
+                              <LinkButton
+                                to={`/circles/new?goal=${encodeURIComponent(g.name)}&target=${short2}&by=${g.byDate}`}
+                                kind="ink"
+                                size="s"
+                              >
+                                {t("Start a circle for the rest")}
+                              </LinkButton>
+                            )}
+                            <Button kind="ghost" size="s" onClick={() => remove(g.id)}>
+                              {t("Remove")}
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Paper>
               )
             }
           </Loaded>
         </div>
-        <Card className="py-5">
-          <form className="grid gap-4" onSubmit={submit} noValidate>
+        <Card className="pb-5">
+          <CardHead title={t("Add it")} />
+          <form className="mt-4 grid gap-4" onSubmit={submit} noValidate>
             <Field
               label={t("What it's for")}
               placeholder={t("School fees")}
@@ -1581,7 +1587,7 @@ export function Goals() {
               value={people || ""}
               onChange={(e) => setPeople(Number(e.target.value))}
             />
-            <p className="border-ink border-y-2 py-3 text-[15px]">
+            <p className="rounded-[6px] border border-line bg-sunk px-3.5 py-2.5 text-[14px]">
               {inked(t("Each person would pay *{amount}* a cycle.", { amount: naira(each) }))}
             </p>
             {f.error && <Notice tone="hot">{f.error}</Notice>}
@@ -1731,7 +1737,7 @@ export function PotDay({ d }: { d: CircleDetailDto }) {
           </NameRing>
         </SealedRing>
       </div>
-      <h2 className="display mt-6 text-center text-[38px] text-white md:text-[64px]">
+      <h2 className="display mt-6 text-center text-[32px] text-white md:text-[40px]">
         {t("Your turn came. It's on its way.")}
       </h2>
       {mine.holdbackMinor > 0 && (
@@ -1788,23 +1794,23 @@ export function Status() {
     : [];
   return (
     <main className="flex min-h-svh flex-col bg-sunk">
-      <div className="cover flex h-16 shrink-0 items-center px-4 md:px-10">
+      <div className="cover flex h-[54px] shrink-0 items-center border-white/12 border-b px-4 md:px-10">
         <Brand light />
       </div>
-      <div className="rise paper mx-auto my-6 w-[calc(100%-32px)] max-w-[760px] p-5 md:my-10 md:p-10">
-        <h1 className="display text-[40px] md:text-[60px]">
+      <div className="rise paper mx-auto my-6 w-[calc(100%-32px)] max-w-[720px] p-5 md:my-8 md:p-8">
+        <h1 className="display text-[24px] md:text-[30px]">
           {q.error ? "We can't reach Ajo." : q.data?.status === "degraded" ? "Something is slow." : "Ajo is working."}
         </h1>
-        {q.error && <p className="mt-3 text-[16px] text-ink-2">Your money is safe. Try again in a few minutes.</p>}
-        <ul className="mt-8 border-ink border-t-2">
+        {q.error && <p className="mt-2 text-[14.5px] text-ink-2">Your money is safe. Try again in a few minutes.</p>}
+        <ul className="mt-6 border-ink border-t-2">
           {rows.map(([name, good, note]) => (
-            <li key={name} className="flex flex-wrap items-baseline justify-between gap-3 border-line border-b py-4">
-              <span className="font-bold text-[17px]">{name}</span>
+            <li key={name} className="flex flex-wrap items-baseline justify-between gap-3 border-line border-b py-3.5">
+              <span className="font-semibold text-[15px]">{name}</span>
               <Badge tone={good === null ? "none" : good ? "good" : "hot"}>{note}</Badge>
             </li>
           ))}
         </ul>
-        {q.data && <p className="type mt-4 text-[13px] text-muted">Checked {moment(q.data.at)}</p>}
+        {q.data && <p className="type mt-4 text-[12.5px] text-muted">Checked {moment(q.data.at)}</p>}
       </div>
     </main>
   );

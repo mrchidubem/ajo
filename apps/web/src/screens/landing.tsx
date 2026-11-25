@@ -108,34 +108,31 @@ function TopBar({ shown }: { shown: boolean }) {
   const { t } = useLang();
   return (
     <div
-      className={`fixed inset-x-0 top-0 z-40 border-ink border-b-2 bg-white transition-transform duration-300 ${shown ? "visible translate-y-0" : "invisible -translate-y-full"}`}
+      className={`fixed inset-x-0 top-0 z-40 border-line border-b bg-white/95 backdrop-blur-sm transition-transform duration-300 ${shown ? "visible translate-y-0" : "invisible -translate-y-full"}`}
     >
-      <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 md:px-10">
+      <div className="mx-auto flex h-[56px] max-w-[1280px] items-center justify-between gap-4 px-4 md:px-10">
         <Brand />
-        <nav
-          aria-label="Site"
-          className="hidden items-center gap-7 font-semibold text-[15px] [font-stretch:112%] lg:flex"
-        >
-          <a href="#how" className="hover:text-hot">
+        <nav aria-label="Site" className="hidden items-center gap-6 font-medium text-[14px] text-ink-2 lg:flex">
+          <a href="#how" className="transition-colors hover:text-ink">
             {t("How it works")}
           </a>
-          <a href="#trust" className="hover:text-hot">
+          <a href="#trust" className="transition-colors hover:text-ink">
             {t("Why trust it")}
           </a>
-          <a href="#cost" className="hover:text-hot">
+          <a href="#cost" className="transition-colors hover:text-ink">
             {t("What it costs")}
           </a>
-          <a href="/demo" className="hover:text-hot">
+          <a href="/demo" className="transition-colors hover:text-ink">
             {t("Live demo")}
           </a>
         </nav>
-        <div className="flex items-center gap-5">
-          <Door to="/signin" className="hidden font-semibold text-[15px] hover:text-hot sm:block">
+        <div className="flex items-center gap-4">
+          <Door to="/signin" className="tap hidden font-semibold text-[13.5px] hover:text-hot sm:block">
             {t("Sign in")}
           </Door>
           <Door
             to="/start"
-            className="inline-flex min-h-11 items-center rounded-[10px] bg-hot px-5 font-semibold text-[15px] text-white transition-colors [font-stretch:112%] hover:bg-ink"
+            className="inline-flex min-h-9 items-center rounded-[6px] bg-hot px-4 font-semibold text-[13.5px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(13_13_13/0.08)] transition-colors hover:bg-hot-2"
           >
             {t("Start a circle")}
           </Door>
@@ -152,7 +149,8 @@ function LiveScreen({
   h,
   title,
   poster,
-}: { src: string; w: number; h: number; title: string; poster: string }) {
+  priority = false,
+}: { src: string; w: number; h: number; title: string; poster: string; priority?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   const [ready, setReady] = useState(false);
@@ -214,7 +212,17 @@ function LiveScreen({
       className="relative w-full overflow-hidden bg-white"
       style={{ aspectRatio: `${w} / ${h}` }}
     >
-      <img data-heavy src={poster} alt="" width={w} height={h} loading="lazy" className="absolute inset-0 size-full" />
+      {/* the hero's picture is the first thing anyone sees: it loads first; every other one waits its turn */}
+      <img
+        data-heavy
+        src={poster}
+        alt=""
+        width={w}
+        height={h}
+        loading={priority ? undefined : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
+        className="absolute inset-0 size-full"
+      />
       {scale > 0 && ready && (
         <iframe
           title={title}
@@ -239,10 +247,17 @@ function LiveScreen({
     </div>
   );
 }
-const Phone = ({ src }: { src: string }) => (
-  <div className="rounded-[46px] bg-[#1b1b1d] p-[10px] shadow-[0_0_0_1px_rgb(255_255_255/0.18),0_50px_90px_-30px_rgb(0_0_0/0.75)]">
-    <div className="overflow-hidden rounded-[37px]">
-      <LiveScreen src={src} w={390} h={844} title="Ajo on a phone" poster="/img/device-phone.webp" />
+const Phone = ({ src, priority = false }: { src: string; priority?: boolean }) => (
+  <div className="rounded-[38px] bg-[#18181b] p-[8px] shadow-[0_24px_48px_-24px_rgb(0_0_0/0.4)] ring-1 ring-black/10">
+    <div className="overflow-hidden rounded-[30px]">
+      <LiveScreen
+        src={src}
+        w={390}
+        h={844}
+        title="Ajo on a phone"
+        poster="/img/device-phone.webp"
+        priority={priority}
+      />
     </div>
   </div>
 );
@@ -288,12 +303,17 @@ function Story() {
   const paid = Math.min(step, 5);
   const unpaid = [0, 1, 2, 3, 4].filter((i) => i >= paid);
   return (
-    <section ref={section} id="how" aria-label={t("One cycle, start to finish")} className="cover">
-      <div className="mx-auto grid w-full max-w-[1320px] items-center gap-7 px-4 py-12 md:grid-cols-[1.15fr_0.85fr] md:gap-16 md:px-10 md:py-24">
+    <section
+      ref={section}
+      id="how"
+      aria-label={t("One cycle, start to finish")}
+      className="border-line border-t bg-sunk"
+    >
+      <div className="mx-auto grid w-full max-w-[1280px] items-center gap-7 px-4 py-12 md:grid-cols-[1.15fr_0.85fr] md:gap-14 md:px-10 md:py-20">
         <div className="order-2 md:order-1">
           <p className="tiny-caps text-muted">{t("One cycle, start to finish")}</p>
           {/* every line sits in the same place, and the heading is as tall as the longest: nothing below ever jumps */}
-          <h2 className="display mt-3 grid text-[38px] md:mt-4 md:text-[clamp(40px,5.2vw,80px)]">
+          <h2 className="display mt-2.5 grid text-[26px] md:mt-3 md:text-[clamp(28px,3vw,38px)]">
             <span className="sr-only">{beats[last]}</span>
             {beats.map((beat, i) => (
               <span
@@ -311,12 +331,9 @@ function Story() {
               </span>
             ))}
           </h2>
-          <ol className="mt-6 hidden border-white/25 border-t md:block">
+          <ol className="mt-5 hidden border-ink border-t md:block">
             {MEMBERS.map((name, i) => (
-              <li
-                key={name}
-                className="flex min-h-[46px] items-center justify-between border-white/15 border-b text-[16px]"
-              >
+              <li key={name} className="flex min-h-11 items-center justify-between border-line border-b text-[15px]">
                 <span className={`font-semibold transition-colors duration-500 ${i < paid ? "" : "text-muted"}`}>
                   {name}
                 </span>
@@ -330,7 +347,7 @@ function Story() {
               </li>
             ))}
           </ol>
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
             <ol className="flex gap-1" aria-label={t("One cycle, start to finish")}>
               {beats.map((beat, i) => (
                 <li key={beat}>
@@ -345,7 +362,7 @@ function Story() {
                     className="group grid h-7 w-7 place-items-center md:w-9"
                   >
                     <span
-                      className={`block h-1 w-full transition-colors ${i <= step ? "bg-[#ff6a3d]" : "bg-white/25 group-hover:bg-white/50"}`}
+                      className={`block h-1 w-full transition-colors ${i <= step ? "bg-hot" : "bg-line group-hover:bg-muted"}`}
                     />
                   </button>
                 </li>
@@ -358,7 +375,7 @@ function Story() {
                   setMine(false);
                   setStep(0);
                 }}
-                className="font-semibold text-[14px] underline underline-offset-4"
+                className="font-semibold text-[13.5px] underline underline-offset-4"
               >
                 {t("Watch again")}
               </button>
@@ -366,10 +383,10 @@ function Story() {
           </div>
         </div>
         <div className="order-1 md:order-2">
-          <SealedRing seed="office">
-            <NameRing names={MEMBERS} light unpaid={unpaid} label={beats[last]!}>
+          <SealedRing seed="office" light={false}>
+            <NameRing names={MEMBERS} unpaid={unpaid} label={beats[last]!}>
               <p className="tiny-caps text-muted">{step >= last ? t("Sent to Blessing") : t("In the pot")}</p>
-              <p className="display my-2 text-[length:min(10.5cqi,56px)] tabular-nums">
+              <p className="display my-1.5 text-[length:min(10cqi,48px)] tabular-nums">
                 <CountTo value={paid * 1_000_000} />
               </p>
               {step >= last ? (
@@ -403,45 +420,49 @@ function Why() {
     [t("In the circle, on your turn"), pot, "bg-hot"],
   ] as const;
   return (
-    <section id="why" className="border-ink border-b-2 bg-sunk">
-      <div className="mx-auto grid max-w-[1320px] items-start gap-10 px-4 py-14 md:grid-cols-[1fr_1fr] md:gap-20 md:px-10 md:py-24">
+    <section id="why" className="border-line border-b bg-sunk">
+      <div className="mx-auto grid max-w-[1280px] items-start gap-8 px-4 py-12 md:grid-cols-[1fr_1fr] md:gap-16 md:px-10 md:py-20">
         <Reveal>
-          <h2 className="display max-w-[14ch] text-[40px] md:text-[72px]">{t("So what do you actually get?")}</h2>
-          <p className="mt-5 max-w-[44ch] text-[18px] text-ink-2 leading-snug">
+          <h2 className="display max-w-[14ch] text-[26px] md:text-[38px]">{t("So what do you actually get?")}</h2>
+          <p className="mt-4 max-w-[44ch] text-[16.5px] text-ink-2 leading-relaxed">
             {t("The whole pot at once, sooner than you could save it alone. No loan, no interest to pay back.")}
           </p>
-          <p className="mt-4 max-w-[44ch] text-[16px] text-ink-2 leading-snug">
+          <p className="mt-3 max-w-[44ch] text-[14.5px] text-ink-2 leading-relaxed">
             {t(
               "A savings app can pay you interest, and Ajo doesn't. If you can save alone and you're in no hurry, that may suit you better. Ajo is for when you need the lump sum, and for the people who help you get there.",
             )}
           </p>
         </Reveal>
         <Reveal wait={120}>
-          <div className="paper p-5 md:p-8">
-            <p className="font-semibold text-[15px]">
+          <div className="paper p-5 md:p-6">
+            <p className="font-semibold text-[14.5px]">
               {t("Five people, {amount} a month. Pick your turn:", { amount: naira(each) })}
             </p>
-            <div role="group" aria-label={t("Your turn")} className="mt-3 grid grid-cols-5 gap-1">
+            <div
+              role="group"
+              aria-label={t("Your turn")}
+              className="mt-2.5 grid grid-cols-5 gap-0.5 rounded-[6px] border border-line bg-sunk p-0.5"
+            >
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
                   key={n}
                   type="button"
                   aria-pressed={turn === n}
                   onClick={() => setTurn(n)}
-                  className={`num min-h-12 font-bold text-[18px] transition-colors ${turn === n ? "bg-ink text-white" : "bg-sunk hover:bg-line"}`}
+                  className={`num min-h-10 rounded-[5px] font-semibold text-[15px] transition-colors ${turn === n ? "bg-ink text-white" : "text-ink-2 hover:bg-white hover:text-ink"}`}
                 >
                   {n}
                 </button>
               ))}
             </div>
-            <dl className="mt-6 grid gap-5">
+            <dl className="mt-5 grid gap-4">
               {bars.map(([label, amount, colour]) => (
                 <div key={label}>
-                  <dt className="flex items-baseline justify-between gap-3 text-[15px]">
+                  <dt className="flex items-baseline justify-between gap-3 text-[14px]">
                     {label}
-                    <b className="display text-[26px] tabular-nums md:text-[32px]">{naira(amount)}</b>
+                    <b className="display text-[20px] tabular-nums md:text-[26px]">{naira(amount)}</b>
                   </dt>
-                  <dd className="mt-2 h-3 bg-sunk">
+                  <dd className="mt-1.5 h-2.5 overflow-hidden rounded-[3px] bg-sunk">
                     <span
                       className={`block h-full transition-[width] duration-500 ${colour}`}
                       style={{ width: `${(amount / pot) * 100}%` }}
@@ -450,7 +471,7 @@ function Why() {
                 </div>
               ))}
             </dl>
-            <p className="mt-6 border-line border-t pt-4 text-[16px] leading-snug" aria-live="polite">
+            <p className="mt-5 border-line border-t pt-3.5 text-[14.5px] leading-relaxed" aria-live="polite">
               {turn === people
                 ? t("Last turn: the same {pot} you'd have saved alone. What you got is that nobody let you stop.", {
                     pot: naira(pot),
@@ -483,39 +504,39 @@ function Cost() {
     [t("Paying through Ajo"), t("Paystack's charge, plus 0.5% to Ajo, never more than ₦500")],
   ];
   return (
-    <section id="cost" className="border-ink border-b-2 bg-white">
-      <div className="mx-auto grid max-w-[1320px] items-center gap-10 px-4 py-14 md:grid-cols-[1.15fr_0.85fr] md:gap-20 md:px-10 md:py-24">
+    <section id="cost" className="border-line border-b bg-white">
+      <div className="mx-auto grid max-w-[1280px] items-center gap-8 px-4 py-12 md:grid-cols-[1.15fr_0.85fr] md:gap-16 md:px-10 md:py-20">
         <div>
           <Reveal>
-            <h2 className="display text-[40px] md:text-[80px]">{t("What it costs.")}</h2>
-            <p className="mt-5 max-w-[46ch] text-[18px] text-ink-2 leading-snug">
+            <h2 className="display text-[26px] md:text-[38px]">{t("What it costs.")}</h2>
+            <p className="mt-4 max-w-[46ch] text-[16px] text-ink-2 leading-relaxed">
               {t("You only pay a small fee when you pay in, and you see it before you do. Nothing is added later.")}
             </p>
           </Reveal>
-          <dl className="mt-8 border-ink border-t-2">
+          <dl className="mt-6 border-ink border-t">
             {rows.map(([k, v], i) => (
               <Reveal
                 key={k}
                 wait={i * 90}
-                className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-line border-b py-4"
+                className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-line border-b py-3.5"
               >
-                <dt className="font-bold text-[18px] [font-stretch:112%]">{k}</dt>
-                <dd className="text-[15.5px] text-ink-2">{v}</dd>
+                <dt className="font-semibold text-[15.5px]">{k}</dt>
+                <dd className="text-[14.5px] text-ink-2">{v}</dd>
               </Reveal>
             ))}
           </dl>
         </div>
         <Reveal wait={120}>
-          <div className="torn mx-auto w-full max-w-[420px] rotate-[-1.2deg] bg-sunk p-6 shadow-[0_30px_50px_-30px_rgb(0_0_0/0.45)]">
-            <p className="type text-[13px] text-muted">{t("A {amount} payment", { amount: naira(amount) })}</p>
-            <p className="display mt-3 text-[length:clamp(34px,9.6vw,52px)]">{naira(amount + fee)}</p>
-            <dl className="type mt-5 border-ink border-t-2 text-[14px]">
+          <div className="torn mx-auto w-full max-w-[400px] rounded-t-[6px] border-line border-x border-t bg-sunk p-6 shadow-[0_16px_36px_-20px_rgb(0_0_0/0.18)]">
+            <p className="type text-[12.5px] text-muted">{t("A {amount} payment", { amount: naira(amount) })}</p>
+            <p className="display mt-2 text-[length:clamp(28px,8vw,40px)]">{naira(amount + fee)}</p>
+            <dl className="type mt-4 border-ink border-t text-[13.5px]">
               {[
                 [t("Goes to the circle"), naira(amount)],
                 [t("Payment fee"), naira(fee)],
                 [t("You pay in all"), naira(amount + fee)],
               ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2.5">
+                <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2">
                   <dt className="text-muted">{k}</dt>
                   <dd>{v}</dd>
                 </div>
@@ -533,22 +554,22 @@ function Questions() {
   const { t } = useLang();
   return (
     <section id="questions" className="bg-sunk">
-      <div className="mx-auto grid max-w-[1320px] gap-8 px-4 py-14 md:grid-cols-[0.8fr_1.2fr] md:gap-16 md:px-10 md:py-24">
+      <div className="mx-auto grid max-w-[1280px] gap-8 px-4 py-12 md:grid-cols-[0.8fr_1.2fr] md:gap-14 md:px-10 md:py-20">
         <Reveal>
-          <h2 className="display text-[40px] md:text-[64px]">{t("Questions people ask.")}</h2>
+          <h2 className="display text-[26px] md:text-[38px]">{t("Questions people ask.")}</h2>
         </Reveal>
-        <Reveal wait={120} className="border-ink border-t-2">
+        <Reveal wait={120} className="paper px-4 md:px-6 [&>details:last-child]:border-b-0">
           {faqs(t)
             .slice(0, 6)
             .map(([q, a]) => (
-              <details key={q} className="group border-ink/15 border-b">
-                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 font-bold text-[18px] leading-snug [font-stretch:112%] group-open:text-hot md:text-[20px] [&::-webkit-details-marker]:hidden">
+              <details key={q} className="group border-line border-b">
+                <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-4 py-3.5 font-semibold text-[15.5px] leading-snug group-open:text-hot md:text-[16.5px] [&::-webkit-details-marker]:hidden">
                   {q}
-                  <span aria-hidden className="shrink-0 text-[24px] transition-transform group-open:rotate-45">
+                  <span aria-hidden className="shrink-0 text-[20px] transition-transform group-open:rotate-45">
                     +
                   </span>
                 </summary>
-                <p className="max-w-[62ch] pb-5 text-[16px] text-ink-2 leading-relaxed">{a}</p>
+                <p className="max-w-[62ch] pb-4 text-[14.5px] text-ink-2 leading-relaxed">{a}</p>
               </details>
             ))}
         </Reveal>
@@ -571,19 +592,19 @@ function OldWay() {
     return () => io.disconnect();
   }, []);
   return (
-    <section ref={section} id="notebook" className={`border-ink border-t-2 bg-sunk ${near ? "" : "far"}`}>
-      <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
+    <section ref={section} id="notebook" className={`border-line border-t bg-sunk ${near ? "" : "far"}`}>
+      <div className="mx-auto max-w-[1280px] px-4 py-12 md:px-10 md:py-20">
         <Reveal>
-          <h2 className="display max-w-[14ch] text-[40px] md:text-[80px]">{t("You know this notebook.")}</h2>
+          <h2 className="display max-w-[14ch] text-[26px] md:text-[38px]">{t("You know this notebook.")}</h2>
         </Reveal>
-        <Reveal wait={120} className="mt-10 grid items-start gap-10 md:mt-16 md:grid-cols-2 md:gap-14">
+        <Reveal wait={120} className="mt-8 grid items-start gap-8 md:mt-12 md:grid-cols-2 md:gap-12">
           <figure>
             <div
-              className="notebook hand rotate-[-1.4deg] shadow-[0_24px_40px_-26px_rgb(0_0_0/0.5)]"
+              className="notebook hand rounded-[6px] shadow-[0_16px_36px_-20px_rgb(0_0_0/0.22)]"
               role="img"
               aria-label="A handwritten notebook page with crossed-out figures and question marks."
             >
-              <p className="text-[38px]">Ajo, February</p>
+              <p className="text-[36px]">Ajo, February</p>
               <p>Ada 10k paid</p>
               <p>
                 Bola 10k <s>paid</s> says e don send
@@ -597,21 +618,21 @@ function OldWay() {
                 Total <s>50k</s> <s>35k</s> 40k? <span className="text-[#b3261e]">check</span>
               </p>
             </div>
-            <figcaption className="mt-6 text-[17px] leading-snug">
-              <b className="font-bold">{t("The old way.")}</b>{" "}
+            <figcaption className="mt-4 text-[14.5px] leading-relaxed">
+              <b className="font-semibold">{t("The old way.")}</b>{" "}
               {t("One book, one person's memory, and a long argument on WhatsApp.")}
             </figcaption>
           </figure>
           <figure>
-            <div className="rotate-[0.8deg] bg-white p-5 shadow-[0_24px_40px_-26px_rgb(0_0_0/0.5)] md:p-7">
+            <div className="paper p-5 shadow-[0_16px_36px_-20px_rgb(0_0_0/0.18)] md:p-6">
               <div className="flex items-center justify-between">
                 <Brand />
-                <span className="type text-[14px]">CYCLE 2 OF 5</span>
+                <span className="type text-[12.5px] text-muted">CYCLE 2 OF 5</span>
               </div>
-              <ol ref={card} className="mt-4 border-ink border-t-2">
+              <ol ref={card} className="mt-3.5 border-ink border-t">
                 {MEMBERS.map((name, i) => (
-                  <li key={name} className="flex min-h-[50px] items-center justify-between gap-3 border-line border-b">
-                    <span className="font-semibold text-[16px]">{name}</span>
+                  <li key={name} className="flex min-h-[46px] items-center justify-between gap-3 border-line border-b">
+                    <span className="font-semibold text-[15px]">{name}</span>
                     {/* pressed one after another once the card is in sight */}
                     <span className={seen ? "" : "invisible"} style={{ "--sd": `${300 + i * 160}ms` } as CSSProperties}>
                       <Stamp r={stampLean(i)} land={seen}>
@@ -621,13 +642,13 @@ function OldWay() {
                   </li>
                 ))}
               </ol>
-              <div className="mt-4 flex items-baseline justify-between">
-                <span className="type text-[15px]">Total</span>
-                <span className="display text-[34px]">₦50,000</span>
+              <div className="mt-3.5 flex items-baseline justify-between">
+                <span className="type text-[13.5px] text-muted">Total</span>
+                <span className="display text-[26px]">₦50,000</span>
               </div>
             </div>
-            <figcaption className="mt-6 text-[17px] leading-snug">
-              <b className="font-bold">{t("With Ajo.")}</b> {t("Same people. Nothing to argue about.")}
+            <figcaption className="mt-4 text-[14.5px] leading-relaxed">
+              <b className="font-semibold">{t("With Ajo.")}</b> {t("Same people. Nothing to argue about.")}
             </figcaption>
           </figure>
         </Reveal>
@@ -726,86 +747,74 @@ export function Landing() {
   ];
   return (
     <div className={`landing overflow-x-clip bg-white ${watching ? "watching" : ""}`}>
-      <section className="relative overflow-clip bg-ink text-white">
-        <header className="relative z-20 mx-auto flex h-20 max-w-[1320px] items-center justify-between gap-3 px-4 md:px-10">
-          <Brand light />
-          <nav
-            aria-label="Site"
-            className="hidden items-center gap-7 font-semibold text-[15px] [font-stretch:112%] lg:flex"
-          >
-            <a href="#how" className="hover:text-[#ff7a52]">
-              {t("How it works")}
-            </a>
-            <a href="#trust" className="hover:text-[#ff7a52]">
-              {t("Why trust it")}
-            </a>
-            <a href="#cost" className="hover:text-[#ff7a52]">
-              {t("What it costs")}
-            </a>
-            <a href="/demo" className="hover:text-[#ff7a52]">
-              {t("Live demo")}
-            </a>
-          </nav>
-          <div className="flex items-center gap-3">
-            <span className="hidden sm:block">
-              <LangToggle light />
-            </span>
-            <span className="sm:hidden">
-              <LangSelect light />
-            </span>
-            <Door to="/signin" className="font-semibold text-[15px] hover:text-[#ff7a52]">
-              {t("Sign in")}
-            </Door>
+      <section className="relative bg-white">
+        <header className="relative z-20 border-line border-b bg-white">
+          <div className="mx-auto flex h-[58px] max-w-[1280px] items-center justify-between gap-3 px-4 md:px-10">
+            <Brand />
+            <nav aria-label="Site" className="hidden items-center gap-6 font-medium text-[14px] text-ink-2 lg:flex">
+              <a href="#how" className="transition-colors hover:text-ink">
+                {t("How it works")}
+              </a>
+              <a href="#trust" className="transition-colors hover:text-ink">
+                {t("Why trust it")}
+              </a>
+              <a href="#cost" className="transition-colors hover:text-ink">
+                {t("What it costs")}
+              </a>
+              <a href="/demo" className="transition-colors hover:text-ink">
+                {t("Live demo")}
+              </a>
+            </nav>
+            <div className="flex items-center gap-3">
+              <span className="hidden sm:block">
+                <LangToggle />
+              </span>
+              <span className="sm:hidden">
+                <LangSelect />
+              </span>
+              <Door to="/signin" className="font-semibold text-[13.5px] transition-colors hover:text-hot">
+                {t("Sign in")}
+              </Door>
+            </div>
           </div>
         </header>
-        <div ref={heroText} className="relative z-10 mx-auto max-w-[1320px] px-4 pt-3 md:px-10 md:pt-5">
-          <h1 className="display line-up text-[56px] md:text-[clamp(72px,8.6vw,136px)] lg:max-w-[calc(100%-26vw)]">
-            {t("Ajo, without the ").trim()} <span className="text-[#ff5a2e]">wahala.</span>
-          </h1>
-          <p className="line-up mt-5 max-w-[36ch] text-[18px] leading-snug md:mt-6 md:text-[23px]" style={delay(140)}>
-            {t(
-              "Fixed contributions. Reminders nobody has to send. A book every member can check. A pot that pays out exactly once.",
-            )}
-          </p>
-          <div className="line-up mt-6 flex flex-wrap gap-3 md:mt-7" style={delay(260)}>
-            <Door
-              to="/start"
-              className="inline-flex min-h-14 w-full items-center justify-center rounded-[10px] bg-[#c9320f] px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink sm:w-auto"
+        <div className="mx-auto grid max-w-[1280px] items-center gap-8 px-4 pt-6 pb-12 md:px-10 md:pt-10 md:pb-20 lg:grid-cols-[1.08fr_0.92fr] lg:gap-14">
+          <div ref={heroText}>
+            <h1 className="display line-up text-[34px] md:text-[clamp(40px,3.8vw,50px)]">
+              {t("Ajo, without the ").trim()} <span className="text-hot">wahala.</span>
+            </h1>
+            <p
+              className="line-up mt-4 max-w-[40ch] text-[16px] text-ink-2 leading-relaxed md:mt-5 md:text-[17.5px]"
+              style={delay(140)}
             >
-              {t("Start a circle")}
-            </Door>
-            <a
-              href="/demo"
-              className="inline-flex min-h-14 w-full items-center justify-center rounded-[10px] border-2 border-white px-7 font-semibold text-[17px] transition-colors [font-stretch:112%] hover:bg-white hover:text-ink sm:w-auto"
-            >
-              {t("Try the live demo")}
-            </a>
+              {t(
+                "Fixed contributions. Reminders nobody has to send. A book every member can check. A pot that pays out exactly once.",
+              )}
+            </p>
+            <div className="line-up mt-6 flex flex-wrap gap-2.5" style={delay(260)}>
+              <Door
+                to="/start"
+                className="inline-flex min-h-[42px] w-full items-center justify-center rounded-[6px] bg-hot px-5 font-semibold text-[14px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(13_13_13/0.08)] transition-colors hover:bg-hot-2 sm:w-auto"
+              >
+                {t("Start a circle")}
+              </Door>
+              <a
+                href="/demo"
+                className="inline-flex min-h-[42px] w-full items-center justify-center rounded-[6px] border border-ink/20 bg-white px-5 font-semibold text-[14px] shadow-[0_1px_1px_rgb(13_13_13/0.04)] transition-colors hover:border-ink/40 hover:bg-sunk sm:w-auto"
+              >
+                {t("Try the live demo")}
+              </a>
+            </div>
+            <p className="type line-up mt-3.5 text-[12.5px] text-muted" style={delay(340)}>
+              {t("No account needed for the demo. Test mode: no real money moves.")}
+            </p>
           </div>
-          <p className="type line-up mt-4 text-[14px] text-white/80" style={delay(340)}>
-            {t("No account needed for the demo. Test mode: no real money moves.")}
-          </p>
-        </div>
-        <div className="relative mt-8 md:mt-4">
-          <img
-            data-heavy
-            src="/img/market-hero.webp"
-            srcSet="/img/market-hero-640.webp 640w, /img/market-hero-860.webp 860w, /img/market-hero.webp 1400w"
-            sizes="(max-width: 640px) 280px, 100vw"
-            alt="A crowded open-air market under red and white umbrellas, printed as a black and white halftone with the umbrellas in vermilion."
-            width={2400}
-            height={1400}
-            fetchPriority="high"
-            className="block h-[56svh] min-h-[340px] w-full object-cover object-[50%_40%] md:h-[60svh]"
-          />
-          <div aria-hidden className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-ink to-transparent md:h-32" />
-        </div>
-        <div
-          className="relative z-10 mx-auto -mt-[42%] w-[66%] max-w-[300px] pb-10 sm:-mt-64 lg:absolute lg:top-[86px] lg:right-[max(40px,calc((100vw-1320px)/2+40px))] lg:mt-0 lg:w-[23vw] lg:max-w-[340px] lg:pb-0"
-          style={{ perspective: 1400 }}
-        >
-          <div className="line-up" style={delay(420)}>
-            <div style={{ transform: "rotateY(-11deg) rotateX(3deg) rotateZ(2deg)", transformStyle: "preserve-3d" }}>
-              <Phone src="/demo/circles/office" />
+          <div
+            className="line-up rounded-[6px] border border-ink/15 bg-[#0d1117] bg-[radial-gradient(85%_85%_at_50%_45%,rgb(255_106_61/0.16),transparent_70%)] px-6 py-8 shadow-[0_20px_40px_-24px_rgb(11_15_23/0.35)] md:px-10 md:py-10"
+            style={delay(420)}
+          >
+            <div className="mx-auto w-[62%] max-w-[288px]">
+              <Phone src="/demo/circles/office" priority />
             </div>
           </div>
         </div>
@@ -818,20 +827,20 @@ export function Landing() {
           <OldWay />
           <Why />
 
-          <section className="border-ink border-b-2 bg-white">
-            <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
+          <section className="border-line border-b bg-white">
+            <div className="mx-auto max-w-[1280px] px-4 py-12 md:px-10 md:py-20">
               <Reveal>
-                <h2 className="display max-w-[14ch] text-[40px] md:text-[80px]">
+                <h2 className="display max-w-[14ch] text-[26px] md:text-[38px]">
                   {t("What happens if someone stops paying?")}
                 </h2>
               </Reveal>
-              <ol className="mt-10 grid border-ink border-t-2 md:mt-14 md:grid-cols-2 lg:grid-cols-4">
+              <ol className="mt-8 grid border-ink border-t md:mt-12 md:grid-cols-2 lg:grid-cols-4">
                 {stops.map(([h, d], i) => (
-                  <li key={h} className="border-line border-b py-5 md:pr-8">
+                  <li key={h} className="border-line border-b py-5 md:pr-7">
                     <Reveal wait={i * 110}>
-                      <span className="type text-[14px] text-hot">{i + 1}.</span>
-                      <h3 className="mt-1 text-[24px]">{h}</h3>
-                      <p className="mt-2 text-[15.5px] text-ink-2 leading-relaxed">{d}</p>
+                      <span className="type text-[13px] text-hot">{i + 1}.</span>
+                      <h3 className="mt-1 font-semibold text-[18px] tracking-[-0.015em]">{h}</h3>
+                      <p className="mt-1.5 text-[14.5px] text-ink-2 leading-relaxed">{d}</p>
                     </Reveal>
                   </li>
                 ))}
@@ -839,73 +848,61 @@ export function Landing() {
             </div>
           </section>
 
-          <section className="relative overflow-clip bg-ink text-white">
-            <img
-              data-heavy
-              src="/img/market-street.webp"
-              srcSet="/img/market-street-640.webp 640w, /img/market-street-860.webp 860w, /img/market-street.webp 1400w"
-              sizes="(max-width: 640px) 460px, 100vw"
-              alt=""
-              width={2400}
-              height={1100}
-              loading="lazy"
-              className="block h-[70svh] min-h-[420px] w-full object-cover"
-            />
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-ink/10" />
-            <div className="absolute inset-x-0 bottom-0">
-              <div className="mx-auto max-w-[1320px] px-4 pb-10 md:px-10 md:pb-16">
-                <Reveal>
-                  <h2 className="display max-w-[15ch] text-[42px] md:text-[clamp(64px,8.4vw,128px)]">
-                    {t("Ajo always ran on trust. Now the trust has a receipt.")}
-                  </h2>
-                </Reveal>
-              </div>
+          <section className="border-line border-b bg-white">
+            <div className="mx-auto max-w-[1280px] px-4 py-12 md:px-10 md:py-16">
+              <Reveal>
+                <h2 className="display max-w-[20ch] text-[26px] md:text-[38px]">
+                  {t("Ajo always ran on trust. Now the trust has a receipt.")}
+                </h2>
+              </Reveal>
             </div>
           </section>
 
-          <section className="border-ink border-b-2">
-            <div className="mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
+          <section className="border-line border-b">
+            <div className="mx-auto max-w-[1280px] px-4 py-12 md:px-10 md:py-20">
               <Reveal>
-                <h2 className="display max-w-[16ch] text-[40px] md:text-[80px]">
+                <h2 className="display max-w-[16ch] text-[26px] md:text-[38px]">
                   {t("A real product. Not a spreadsheet with a logo.")}
                 </h2>
               </Reveal>
-              <Reveal wait={120} className="mt-10 md:mt-14">
-                <div className="border-2 border-ink bg-white shadow-[0_40px_70px_-44px_rgb(0_0_0/0.6)]">
-                  {/* a plain browser bar: the address is the one you are on, so the frame tells the truth */}
-                  <div className="grid h-10 grid-cols-[48px_minmax(0,1fr)_48px] items-center border-ink border-b-2 bg-sunk px-3">
-                    <span aria-hidden className="flex gap-1.5">
-                      <span className="size-2.5 rounded-full border border-ink/35" />
-                      <span className="size-2.5 rounded-full border border-ink/35" />
-                      <span className="size-2.5 rounded-full border border-ink/35" />
-                    </span>
-                    <span className="type mx-auto flex min-w-0 max-w-full items-center gap-1.5 border border-line bg-white px-3 py-0.5 text-[12.5px] text-muted">
-                      <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0">
-                        <path
-                          d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5M2.5 5.5h7v5h-7z"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.2"
-                        />
-                      </svg>
-                      <span className="truncate">{`${window.location.host}/demo`}</span>
-                    </span>
+              <Reveal wait={120} className="mt-8 md:mt-12">
+                <div className="rounded-[6px] border border-line bg-sunk px-3 pt-3 md:px-8 md:pt-8">
+                  <div className="overflow-hidden rounded-t-[6px] border-line border-x border-t bg-white shadow-[0_8px_24px_-12px_rgb(13_13_13/0.14)]">
+                    {/* a plain browser bar: the address is the one you are on, so the frame tells the truth */}
+                    <div className="grid h-9 grid-cols-[48px_minmax(0,1fr)_48px] items-center border-line border-b bg-white px-3">
+                      <span aria-hidden className="flex gap-1.5">
+                        <span className="size-2.5 rounded-full border border-ink/30" />
+                        <span className="size-2.5 rounded-full border border-ink/30" />
+                        <span className="size-2.5 rounded-full border border-ink/30" />
+                      </span>
+                      <span className="type mx-auto flex min-w-0 max-w-full items-center gap-1.5 rounded-[4px] border border-line bg-sunk/60 px-3 py-0.5 text-[11.5px] text-muted">
+                        <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0">
+                          <path
+                            d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5M2.5 5.5h7v5h-7z"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                          />
+                        </svg>
+                        <span className="truncate">{`${window.location.host}/demo`}</span>
+                      </span>
+                    </div>
+                    <LiveScreen
+                      src="/demo"
+                      w={1440}
+                      h={860}
+                      title="Ajo on a computer"
+                      poster="/img/device-desktop.webp"
+                    />
                   </div>
-                  <LiveScreen
-                    src="/demo"
-                    w={1440}
-                    h={860}
-                    title="Ajo on a computer"
-                    poster="/img/device-desktop.webp"
-                  />
                 </div>
               </Reveal>
-              <ul className="mt-10 grid border-ink border-t-2 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-8 grid border-ink border-t sm:grid-cols-2 lg:grid-cols-3">
                 {features.map(([h, d], i) => (
-                  <li key={h} className="border-line border-b py-5 sm:pr-8">
+                  <li key={h} className="border-line border-b py-4 sm:pr-7">
                     <Reveal wait={(i % 3) * 90}>
-                      <h3 className="text-[21px]">{h}</h3>
-                      <p className="mt-1 text-[15.5px] text-ink-2 leading-relaxed">{d}</p>
+                      <h3 className="font-semibold text-[16.5px] tracking-[-0.015em]">{h}</h3>
+                      <p className="mt-1 text-[14px] text-ink-2 leading-relaxed">{d}</p>
                     </Reveal>
                   </li>
                 ))}
@@ -914,31 +911,31 @@ export function Landing() {
           </section>
 
           <section id="trust" className="bg-sunk">
-            <div className="mx-auto grid max-w-[1320px] items-center gap-10 px-4 py-14 md:grid-cols-[1fr_1fr] md:gap-20 md:px-10 md:py-24">
+            <div className="mx-auto grid max-w-[1280px] items-center gap-8 px-4 py-12 md:grid-cols-[1fr_1fr] md:gap-16 md:px-10 md:py-20">
               <div>
                 <Reveal>
-                  <h2 className="display text-[40px] md:text-[80px]">{t("Why anybody should trust it.")}</h2>
+                  <h2 className="display text-[26px] md:text-[38px]">{t("Why anybody should trust it.")}</h2>
                 </Reveal>
-                <dl className="mt-8 border-ink border-t-2">
+                <dl className="mt-6 border-ink border-t">
                   {trust.map(([h, d], i) => (
-                    <Reveal key={h} wait={i * 100} className="border-ink/15 border-b py-4">
-                      <dt className="font-bold text-[19px] [font-stretch:112%]">{h}</dt>
-                      <dd className="mt-1 text-[15.5px] text-ink-2 leading-relaxed">{d}</dd>
+                    <Reveal key={h} wait={i * 100} className="border-ink/15 border-b py-3.5">
+                      <dt className="font-semibold text-[16px]">{h}</dt>
+                      <dd className="mt-1 text-[14.5px] text-ink-2 leading-relaxed">{d}</dd>
                     </Reveal>
                   ))}
                 </dl>
               </div>
               <div
                 ref={receipt}
-                className="torn mx-auto w-full max-w-[420px] rotate-[1.4deg] bg-white p-6 shadow-[0_30px_50px_-30px_rgb(0_0_0/0.45)]"
+                className="torn mx-auto w-full max-w-[400px] rounded-t-[6px] border-line border-x border-t bg-white p-6 shadow-[0_16px_36px_-20px_rgb(0_0_0/0.18)]"
               >
                 <div className="flex items-center justify-between">
                   <Brand />
-                  <span className="type text-[13px]">Nº 8F2C41</span>
+                  <span className="type text-[12.5px] text-muted">Nº 8F2C41</span>
                 </div>
-                <div className="relative mt-5 border-ink border-y-2 py-5">
-                  <p className="type text-[13px] text-muted">Office circle, cycle 3</p>
-                  <p className="display mt-2 text-[length:clamp(28px,9.6vw,56px)]">₦10,000</p>
+                <div className="relative mt-4 border-ink border-y py-4">
+                  <p className="type text-[12.5px] text-muted">Office circle, cycle 3</p>
+                  <p className="display mt-1.5 text-[length:clamp(26px,8vw,40px)]">₦10,000</p>
                   <div
                     className={`absolute right-0 bottom-3 ${receiptSeen ? "" : "invisible"}`}
                     style={{ "--sd": "450ms" } as CSSProperties}
@@ -948,7 +945,7 @@ export function Landing() {
                     </Stamp>
                   </div>
                 </div>
-                <dl className="type mt-3 text-[14px]">
+                <dl className="type mt-3 text-[13.5px]">
                   {[
                     ["From", "Dayo Musa"],
                     ["Date", "21 Mar, 07:55"],
@@ -967,36 +964,33 @@ export function Landing() {
           <Cost />
           <Questions />
 
-          <section className="relative overflow-hidden bg-hot text-white">
-            <Seal
-              seed="wahala"
-              fine
-              className="pointer-events-none absolute -top-40 -right-56 w-[760px] max-w-none opacity-20 md:-right-32 md:w-[900px]"
-            />
-            <div className="relative mx-auto max-w-[1320px] px-4 py-14 md:px-10 md:py-24">
-              <Reveal>
-                <h2 className="display text-[40px] md:text-[clamp(56px,7.6vw,110px)]">
-                  {t("Your circle deserves better than a WhatsApp group.")}
-                </h2>
-              </Reveal>
-              <Reveal wait={150}>
-                <Door
-                  to="/start"
-                  className="mt-8 inline-flex min-h-14 items-center rounded-[10px] bg-white px-7 font-semibold text-[17px] text-ink transition-colors [font-stretch:112%] hover:bg-ink hover:text-white"
-                >
-                  {t("Start a circle")}
-                </Door>
-              </Reveal>
+          <section className="bg-white">
+            <div className="mx-auto max-w-[1280px] px-4 py-12 md:px-10 md:py-20">
+              <div className="paper bg-sunk px-6 py-10 md:px-12 md:py-12">
+                <Reveal>
+                  <h2 className="display max-w-[20ch] text-[26px] md:text-[36px]">
+                    {t("Your circle deserves better than a WhatsApp group.")}
+                  </h2>
+                </Reveal>
+                <Reveal wait={150}>
+                  <Door
+                    to="/start"
+                    className="mt-6 inline-flex min-h-[42px] items-center rounded-[6px] bg-hot px-5 font-semibold text-[14px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(13_13_13/0.08)] transition-colors hover:bg-hot-2"
+                  >
+                    {t("Start a circle")}
+                  </Door>
+                </Reveal>
+              </div>
             </div>
           </section>
           <footer className="bg-ink text-white">
-            <div className="mx-auto grid max-w-[1320px] gap-10 px-4 pt-14 pb-10 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-10 md:pt-20">
+            <div className="mx-auto grid max-w-[1280px] gap-8 px-4 pt-12 pb-8 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-10 md:pt-16">
               <div>
                 <Brand light />
-                <p className="mt-4 max-w-[34ch] text-[15px] text-white/70 leading-relaxed">
+                <p className="mt-3 max-w-[34ch] text-[14px] text-white/70 leading-relaxed">
                   {t("Group savings with a book every member can check.")}
                 </p>
-                <div className="mt-5">
+                <div className="mt-4">
                   <LangSelect light />
                 </div>
               </div>
@@ -1024,7 +1018,7 @@ export function Landing() {
               ).map(([title, links]) => (
                 <nav key={title} aria-label={title}>
                   <p className="tiny-caps text-white/50">{title}</p>
-                  <ul className="mt-4 grid gap-3 text-[15px]">
+                  <ul className="mt-3.5 grid gap-2.5 text-[14px]">
                     {links.map(([label, href]) => (
                       <li key={href}>
                         <a href={href} className="text-white/85 transition-colors hover:text-white">
@@ -1048,13 +1042,12 @@ export function Landing() {
                 </nav>
               ))}
             </div>
-            <div className="mx-auto grid max-w-[1320px] gap-2 border-white/15 border-t px-4 py-6 text-[13px] text-white/55 md:px-10">
+            <div className="mx-auto grid max-w-[1280px] gap-2 border-white/12 border-t px-4 py-5 text-[12.5px] text-white/55 md:px-10">
               <span>
                 {t(
                   "Ajo runs in Paystack test mode and never holds real money. A live launch would need a licensed payments partner.",
                 )}
               </span>
-              <span>Market photographs: Zouzou Wizman, CC BY 2.0, printed as halftones by Ajo.</span>
             </div>
           </footer>
         </>
@@ -1072,12 +1065,12 @@ export function NotFound() {
         fine
         className="seal-in pointer-events-none absolute top-1/2 left-1/2 w-[max(120vw,900px)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 md:w-[1100px]"
       />
-      <div className="relative max-w-[640px]">
+      <div className="relative max-w-[600px]">
         <Brand light />
-        <h1 className="display mt-6 text-[48px] md:text-[80px]">{t("This page isn't in the book.")}</h1>
+        <h1 className="display mt-5 text-[34px] md:text-[44px]">{t("This page isn't in the book.")}</h1>
         <Link
           to="/"
-          className="mt-7 inline-flex min-h-14 items-center rounded-[10px] bg-hot px-7 font-semibold text-[16px] text-white [font-stretch:112%] hover:bg-white hover:text-[#0d0d0d]"
+          className="mt-6 inline-flex min-h-[42px] items-center rounded-[6px] bg-hot px-5 font-semibold text-[14px] text-white transition-colors hover:bg-white hover:text-[#0d0d0d]"
         >
           {t("Back to Ajo")}
         </Link>

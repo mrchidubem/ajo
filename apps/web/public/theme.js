@@ -39,7 +39,7 @@
   const lowData = saved("ajo-low-data") === "1" || navigator.connection?.saveData === true;
   const hero = document.getElementById("first-hero");
   const root = document.getElementById("root");
-  // it is written in English, and it has the big picture
+  // it is written in English, and it has the hero's picture
   if (hero && root && !lowData && (!language || language === "en")) {
     // tell the app there's a first paint on its way, so it doesn't draw its own loading screen over it
     window.__firstHeroWanted = true;
@@ -53,11 +53,15 @@
     picture.rel = "preload";
     picture.as = "image";
     picture.setAttribute("fetchpriority", "high");
-    picture.setAttribute("imagesrcset", hero.content.querySelector("img").getAttribute("srcset"));
-    picture.setAttribute("imagesizes", hero.content.querySelector("img").getAttribute("sizes"));
+    // the hero's picture: one file, or a set of sizes when it has them
+    const img = hero.content.querySelector("img[fetchpriority]") ?? hero.content.querySelector("img");
+    if (img.getAttribute("srcset")) {
+      picture.setAttribute("imagesrcset", img.getAttribute("srcset"));
+      picture.setAttribute("imagesizes", img.getAttribute("sizes") ?? "100vw");
+    } else picture.href = img.getAttribute("src");
     document.head.appendChild(picture);
     // drawn in the wrong font, the headline wraps differently and pushes the page about when the right one arrives
-    const font = document.fonts?.load('800 56px "Archivo Variable"', "Ajo") ?? Promise.resolve();
+    const font = document.fonts?.load('680 48px "Archivo Variable"', "Ajo") ?? Promise.resolve();
     Promise.race([font, new Promise((done) => setTimeout(done, 1000))]).then(paint, paint);
   }
 })();

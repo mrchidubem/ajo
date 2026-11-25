@@ -95,7 +95,7 @@ function PayoutForm({ onSaved, saveLabel }: { onSaved: () => void; saveLabel: st
       {resolved && (
         <p role="status" className="border-ink border-y-2 py-3">
           <span className="tiny-caps block text-muted">{t("Your bank says this account belongs to")}</span>
-          <span className="font-bold text-[18px] [font-stretch:112%]">{resolved}</span>
+          <span className="font-bold text-[18px]">{resolved}</span>
         </p>
       )}
       {f.error && <Notice tone="hot">{f.error}</Notice>}
@@ -145,7 +145,7 @@ export function Settings() {
   const tab: Section = asked ?? "Profile";
   return (
     <Page title={t("Settings")}>
-      <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
+      <div className="grid items-start gap-5 lg:grid-cols-[252px_minmax(0,1fr)] lg:gap-7">
         {/* on a phone this is the whole first screen; on a computer it stays beside what you're reading */}
         <nav aria-label={t("Settings")} className={asked ? "hidden lg:block" : ""}>
           <ul className="paper divide-y divide-line">
@@ -157,29 +157,29 @@ export function Settings() {
                     to={`?tab=${encodeURIComponent(name)}`}
                     replace={!!asked}
                     aria-current={open ? "page" : undefined}
-                    className={`flex min-h-[60px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-sunk active:bg-sunk ${open ? "lg:bg-sunk" : ""}`}
+                    className={`flex min-h-[50px] items-center gap-3 px-3.5 py-2 transition-colors hover:bg-sunk active:bg-sunk ${open ? "lg:bg-sunk" : ""}`}
                   >
-                    <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-sunk text-ink-2">
-                      <Icon name={icon} size={18} />
+                    <span className="grid size-8 shrink-0 place-items-center rounded-[5px] border border-line bg-sunk text-ink-2">
+                      <Icon name={icon} size={16} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-[15px]">{t(name)}</span>
+                      <span className="block font-semibold text-[14px]">{t(name)}</span>
                       {summaries[name] && (
-                        <span className="block truncate text-[13px] text-muted lg:hidden">{summaries[name]}</span>
+                        <span className="block truncate text-[12.5px] text-muted lg:hidden">{summaries[name]}</span>
                       )}
                     </span>
-                    <Icon name="right" size={16} className="text-muted lg:hidden" />
+                    <Icon name="right" size={15} className="text-muted lg:hidden" />
                   </Link>
                 </li>
               );
             })}
           </ul>
-          <div className="mt-4 lg:hidden">
+          <div className="mt-3.5 lg:hidden">
             <InstallRow />
           </div>
           <Button
             kind="line"
-            className="mt-4 w-full"
+            className="mt-3.5 w-full"
             onClick={() => {
               void signOut().then(() => nav("/", { replace: true }));
             }}
@@ -192,14 +192,14 @@ export function Settings() {
             <Link
               to="/settings"
               replace
-              className="mb-3 inline-flex min-h-10 items-center gap-1.5 font-semibold text-[14px] lg:hidden"
+              className="mb-3 inline-flex min-h-9 items-center gap-1.5 font-semibold text-[13.5px] lg:hidden"
             >
-              <Icon name="left" size={16} />
+              <Icon name="left" size={15} />
               {t("Settings")}
             </Link>
           )}
-          <h2 className="mb-4 text-[24px] lg:text-[28px]">{t(tab)}</h2>
-          <div className="grid max-w-[720px] gap-5">
+          <h2 className="mb-3.5 font-semibold text-[18px] tracking-[-0.015em] lg:text-[20px]">{t(tab)}</h2>
+          <div className="grid max-w-[700px] gap-4">
             {tab === "Profile" && <ProfileTab />}
             {tab === "Payout account" && <PayoutTab />}
             {tab === "Payment methods" && <PaymentMethodsTab />}
@@ -275,17 +275,17 @@ function PayoutTab() {
   const account = me.payoutAccount;
   return (
     <Card className="py-5 md:py-7">
-      <h2 className="text-[17px]">{t("Where your pot goes")}</h2>
+      <h2 className="text-[16px]">{t("Where your pot goes")}</h2>
       {account && (
-        <div className="mt-3 flex items-center gap-3 border-line border-y py-3.5">
-          <span className="grid size-10 place-items-center rounded-[10px] bg-sunk">
-            <Icon name="bank" />
+        <div className="mt-3 flex items-center gap-3 border-line border-y py-3">
+          <span className="grid size-9 place-items-center rounded-[5px] border border-line bg-sunk">
+            <Icon name="bank" size={16} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-medium text-[15px]">
+            <span className="block font-medium text-[14.5px]">
               {account.bankName} •••• {account.last4}
             </span>
-            <span className="block text-[13px] text-muted">{account.accountName}</span>
+            <span className="block text-[12.5px] text-muted">{account.accountName}</span>
           </span>
           <Badge tone="good">{t("Verified")}</Badge>
         </div>
@@ -330,7 +330,7 @@ function PaymentMethodsTab() {
   return (
     <>
       <Card className="py-5 md:py-7">
-        <h2 className="text-[17px]">{t("Saved card")}</h2>
+        <h2 className="text-[16px]">{t("Saved card")}</h2>
         {me.card ? (
           <>
             <div className="mt-3 flex items-center justify-between gap-3 border-line border-y py-3">
@@ -446,7 +446,7 @@ function TwoStepCard() {
     <Card className="py-5 md:py-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[17px]">{t("Two-step sign-in")}</h2>
+          <h2 className="text-[16px]">{t("Two-step sign-in")}</h2>
           <p className="mt-0.5 text-[14px] text-ink-2">{t("Ask for an authenticator code every time you sign in.")}</p>
         </div>
         <Badge tone={me.twoStep ? "good" : "none"}>{me.twoStep ? t("On") : t("Off")}</Badge>
@@ -541,7 +541,7 @@ function PasswordCard() {
   };
   return (
     <Card className="py-5 md:py-7">
-      <h2 className="text-[17px]">{t("Password")}</h2>
+      <h2 className="text-[16px]">{t("Password")}</h2>
       {!me.hasPassword && !saved && (
         <p className="mt-1 text-[14px] text-ink-2">
           {t("You sign in with a code we email you. You can add a password as well, if you'd like one.")}
@@ -657,7 +657,7 @@ function EmailChoices() {
           <li key={key} className="flex items-center justify-between gap-4 py-3.5">
             <span>
               <span className="block font-medium text-[15px]">{title}</span>
-              <span className="block text-[13.5px] text-muted">{sub}</span>
+              <span className="block text-[13px] text-muted">{sub}</span>
             </span>
             <Toggle label={title} on={prefs[key] !== false} onChange={(on) => flip(key, on)} />
           </li>

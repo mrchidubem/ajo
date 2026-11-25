@@ -69,32 +69,32 @@ function AuthFrame({
   return (
     <div className="grid min-h-svh bg-white md:grid-cols-[1fr_1fr]">
       <div className="flex flex-col">
-        <div className="cover flex h-16 items-center justify-between px-5 md:hidden">
+        <div className="cover flex h-[54px] items-center justify-between border-white/12 border-b px-4 md:hidden">
           <Link to="/" aria-label="Ajo home">
             <Brand light />
           </Link>
           <LangSelect light />
         </div>
-        <div className="hidden items-center justify-between px-12 pt-8 md:flex">
+        <div className="hidden items-center justify-between px-10 pt-7 md:flex">
           <Link to="/" aria-label="Ajo home">
             <Brand />
           </Link>
           <LangSelect />
         </div>
-        <main className="rise mx-auto my-auto w-full max-w-[400px] px-5 py-10 md:px-0">
-          <h1 className="display text-[40px] md:text-[48px]">{title}</h1>
-          <p className="mt-3 mb-7 text-[16px] text-ink-2">{sub}</p>
+        <main className="rise mx-auto my-auto w-full max-w-[380px] px-5 py-8 md:px-0">
+          <h1 className="display text-[24px] md:text-[28px]">{title}</h1>
+          <p className="mt-2 mb-6 text-[14.5px] text-ink-2">{sub}</p>
           {children}
-          {foot && <p className="mt-6 text-[14px] text-ink-2">{foot}</p>}
+          {foot && <p className="mt-5 text-[13.5px] text-ink-2">{foot}</p>}
         </main>
       </div>
-      <div className="cover relative hidden overflow-hidden p-12 md:block">
+      <div className="cover relative hidden overflow-hidden border-white/10 border-l p-12 md:block">
         <Seal
           seed="ajo"
           fine
           className="seal-in absolute top-1/2 left-1/2 w-[min(118%,900px)] max-w-none -translate-x-1/3 -translate-y-1/3 opacity-45"
         />
-        <p className="display relative max-w-[10ch] text-[clamp(48px,5vw,76px)]">{t("Every kobo, on one page.")}</p>
+        <p className="display relative max-w-[12ch] text-[clamp(26px,2.4vw,34px)]">{t("Every kobo, on one page.")}</p>
       </div>
     </div>
   );
@@ -129,7 +129,7 @@ const CodeField = ({
   const at = Math.min(value.length, 5);
   return (
     <div>
-      <label htmlFor="code" className="font-medium text-[13.5px]">
+      <label htmlFor="code" className="font-medium text-[12.5px] text-ink-2">
         {label}
       </label>
       <div className={boxes ? "relative mt-1.5 grid grid-cols-6 gap-2" : ""}>
@@ -138,12 +138,12 @@ const CodeField = ({
             <span
               key={i}
               aria-hidden
-              className={`type grid aspect-[5/6] max-h-16 place-items-center rounded-[10px] border bg-white font-bold text-[24px] transition-[border-color,box-shadow] ${
+              className={`type grid aspect-[5/6] max-h-13 place-items-center rounded-[6px] border bg-white font-bold text-[20px] transition-[border-color,box-shadow] ${
                 error
                   ? "border-hot"
                   : focused && i === at
-                    ? "border-ink shadow-[0_0_0_3px_rgb(13_13_13/0.07)]"
-                    : "border-ink/15"
+                    ? "border-ink shadow-[0_0_0_2px_rgb(13_13_13/0.08)]"
+                    : "border-ink/18"
               }`}
             >
               {value[i] ?? ""}
@@ -161,11 +161,11 @@ const CodeField = ({
           className={
             boxes
               ? "absolute inset-0 size-full cursor-text text-transparent caret-transparent opacity-0 outline-none"
-              : `${fieldClass} type min-h-14 min-w-0 text-center text-[24px] tracking-[0.2em] ${error ? "border-hot focus:border-hot" : ""}`
+              : `${fieldClass} type min-h-12 min-w-0 text-center text-[20px] tracking-[0.2em] ${error ? "border-hot focus:border-hot" : ""}`
           }
         />
       </div>
-      {error && <p className="mt-1.5 text-[13px] text-hot">{error}</p>}
+      {error && <p className="mt-1.5 text-[12.5px] text-hot">{error}</p>}
     </div>
   );
 };
@@ -179,9 +179,9 @@ function GoogleButton({ next }: { next: string }) {
     <>
       <a
         href={`${API_BASE}/auth/google?next=${encodeURIComponent(next)}`}
-        className="flex min-h-[52px] items-center justify-center gap-3 rounded-[10px] border border-ink/20 bg-white font-semibold text-[16px] text-ink transition-colors hover:border-ink/40 hover:bg-sunk"
+        className="btn-line flex min-h-[42px] items-center justify-center gap-2.5 rounded-[6px] border border-ink/18 bg-white font-semibold text-[14px] text-ink shadow-[0_1px_1px_rgb(13_13_13/0.04)] transition-colors hover:border-ink/35 hover:bg-sunk"
       >
-        <svg viewBox="0 0 24 24" aria-hidden className="size-5">
+        <svg viewBox="0 0 24 24" aria-hidden className="size-4">
           <path
             fill="#4285F4"
             d="M23.5 12.3c0-.8-.1-1.600-.2-2.300H12v4.500h6.500a5.500 5.500 0 0 1-2.400 3.600v3h3.900c2.300-2.100 3.500-5.200 3.500-8.800Z"
@@ -201,7 +201,7 @@ function GoogleButton({ next }: { next: string }) {
         </svg>
         {t("Continue with Google")}
       </a>
-      <p className="my-5 flex items-center gap-3 text-[13px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+      <p className="my-4 flex items-center gap-3 text-[12.5px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
         {t("or")}
       </p>
     </>
@@ -631,7 +631,7 @@ export function ResetPassword() {
       >
         <Link
           to="/signin"
-          className="inline-flex min-h-[52px] items-center rounded-[10px] bg-ink px-6 font-semibold text-[16px] text-white hover:bg-[#2b2b30]"
+          className="btn-ink inline-flex min-h-[42px] items-center rounded-[6px] bg-ink px-5 font-semibold text-[14px] text-white hover:bg-[#26262b]"
         >
           {t("Sign in")}
         </Link>

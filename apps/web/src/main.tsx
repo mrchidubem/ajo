@@ -78,13 +78,13 @@ class ScreenFailed extends Component<{ children: ReactNode }, { failed: boolean 
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <main className="mx-auto max-w-[640px] p-6 md:p-12">
-        <h1 className="display text-[38px]">This page didn't load.</h1>
-        <p className="mt-3 text-[16px] text-ink-2">Your circles are safe. Check your connection and try again.</p>
+      <main className="mx-auto max-w-[560px] p-6 md:p-12">
+        <h1 className="display text-[26px] md:text-[30px]">This page didn't load.</h1>
+        <p className="mt-2 text-[14.5px] text-ink-2">Your circles are safe. Check your connection and try again.</p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="mt-5 min-h-12 bg-ink px-5 font-semibold text-[15px] text-white"
+          className="btn-ink mt-4 min-h-9 rounded-[6px] bg-ink px-4 font-semibold text-[13.5px] text-white"
         >
           Try again
         </button>
@@ -102,18 +102,18 @@ function NotOpenYet() {
         fine
         className="seal-in pointer-events-none absolute top-1/2 left-1/2 w-[max(120vw,900px)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 md:w-[1100px]"
       />
-      <div className="relative max-w-[720px]">
-        <a href="/" className="display text-[26px] tracking-[-0.05em]">
+      <div className="relative max-w-[600px]">
+        <a href="/" className="display text-[21px] tracking-[-0.045em]">
           ajo<span className="text-hot">.</span>
         </a>
-        <h1 className="display mt-8 text-[44px] md:text-[72px]">Real accounts aren't open yet.</h1>
-        <p className="mt-4 max-w-[46ch] text-[17px] text-ink-2">
+        <h1 className="display mt-6 text-[32px] md:text-[44px]">Real accounts aren't open yet.</h1>
+        <p className="mt-3 max-w-[46ch] text-[15.5px] text-ink-2 leading-relaxed">
           This is a demo. Every screen works, with sample people and no real money. Accounts open when Ajo has a
           licensed payments partner.
         </p>
         <a
           href="/demo"
-          className="mt-6 inline-flex min-h-14 items-center bg-hot px-7 font-semibold text-[17px] text-white"
+          className="mt-5 inline-flex min-h-[42px] items-center rounded-[6px] bg-hot px-5 font-semibold text-[14px] text-white transition-colors hover:bg-hot-2"
         >
           Try the live demo
         </a>

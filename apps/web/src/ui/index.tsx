@@ -23,10 +23,10 @@ export const InkFilter = () => (
 );
 
 const STAMP_SIZE = {
-  s: "stamp-s px-2 py-1 text-[14px]",
-  m: "px-3 py-2 text-[20px]",
-  l: "border-4 px-3 py-2 text-[28px] sm:px-5 sm:py-3 sm:text-[44px]",
-  wide: "border-4 px-3 py-2 text-[20px] sm:px-5 sm:py-3 sm:text-[44px]",
+  s: "stamp-s px-1.5 py-0.5 text-[11.5px]",
+  m: "px-2.5 py-1 text-[15px]",
+  l: "border-2 px-3 py-1.5 text-[20px] sm:px-4 sm:py-2 sm:text-[24px]",
+  wide: "border-2 px-3 py-1.5 text-[17px] sm:px-4 sm:py-2 sm:text-[22px]",
 };
 export const Stamp = ({
   children = "PAID",
@@ -113,18 +113,17 @@ export function NameRing({
   );
 }
 
-/** A collector's card row: one box per member, ticked off as they pay. */
 type BtnKind = "hot" | "ink" | "line" | "ghost";
 type BtnSize = "s" | "m" | "l";
 const btnClass = (kind: BtnKind = "ink", size: BtnSize = "m") =>
-  `inline-flex items-center justify-center gap-2 rounded-[10px] font-semibold whitespace-nowrap select-none transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${
-    { s: "min-h-9 px-3 text-[13.5px]", m: "min-h-11 px-4 text-[14.5px]", l: "min-h-[52px] px-6 text-[16px]" }[size]
+  `inline-flex items-center justify-center gap-1.5 rounded-[6px] font-semibold whitespace-nowrap select-none transition-[background-color,border-color,color,transform,box-shadow] duration-150 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 ${
+    { s: "min-h-8 px-2.5 text-[12.5px]", m: "min-h-9 px-3.5 text-[13.5px]", l: "min-h-[42px] px-5 text-[14px]" }[size]
   } ${
     {
-      hot: "bg-hot text-white hover:bg-hot-2",
-      ink: "btn-ink bg-ink text-white hover:bg-[#2b2b30]",
-      line: "btn-line border border-ink/20 bg-white text-ink hover:border-ink/40 hover:bg-sunk",
-      ghost: "text-ink hover:bg-sunk",
+      hot: "bg-hot text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(13_13_13/0.08)] hover:bg-hot-2",
+      ink: "btn-ink bg-ink text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(13_13_13/0.08)] hover:bg-[#26262b]",
+      line: "btn-line border border-ink/18 bg-white text-ink shadow-[0_1px_1px_rgb(13_13_13/0.04)] hover:border-ink/35 hover:bg-sunk",
+      ghost: "text-ink-2 hover:bg-sunk hover:text-ink",
     }[kind]
   }`;
 export const Button = ({
@@ -135,7 +134,6 @@ export const Button = ({
   ...p
 }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; size?: BtnSize }) => (
   <button type="button" {...p} className={`${btnClass(kind, size)} ${className}`}>
-    {/* a form's button is only ever switched off while it is sending */}
     {p.type === "submit" && p.disabled && <Spinner />}
     {children}
   </button>
@@ -152,7 +150,7 @@ export const LinkButton = ({
   </Link>
 );
 export const TextLink = ({ to, children }: { to: string; children: ReactNode }) => (
-  <Link to={to} className="font-semibold text-[14px] underline underline-offset-4 hover:text-hot">
+  <Link to={to} className="font-semibold text-[13px] text-ink-2 underline underline-offset-4 hover:text-hot">
     {children}
   </Link>
 );
@@ -163,11 +161,12 @@ export const Cover = ({
   top,
   className = "",
 }: { children: ReactNode; top?: boolean; className?: string }) => (
-  <div className={`cover -mx-4 overflow-x-clip md:-mx-10 ${top ? "-mt-7 md:-mt-12" : ""} ${className}`}>
-    <div className="relative mx-auto max-w-[1320px] px-4 md:px-10">{children}</div>
+  <div className={`cover -mx-4 overflow-x-clip md:-mx-10 ${top ? "-mt-6 md:-mt-9" : ""} ${className}`}>
+    <div className="relative mx-auto max-w-[1280px] px-4 md:px-10">{children}</div>
   </div>
 );
-/** A page of the book, with its heading. */
+
+/** Enterprise panel with an optional structured header strip. */
 export const Paper = ({
   title,
   right,
@@ -176,8 +175,8 @@ export const Paper = ({
 }: { title?: string; right?: ReactNode; children: ReactNode; className?: string }) => (
   <section className={`paper ${className}`}>
     {title && (
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-line border-b px-4 py-4 md:px-6">
-        <h2 className="text-[20px]">{title}</h2>
+      <div className="paper-head flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 md:px-5">
+        <h2 className="font-semibold text-[14.5px] tracking-[-0.01em]">{title}</h2>
         {right}
       </div>
     )}
@@ -185,15 +184,15 @@ export const Paper = ({
   </section>
 );
 
-/** A section of the book: a sheet of paper on the desk. */
+/** A padded enterprise card on the workspace desk. */
 export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <section className={`paper px-4 md:px-6 ${className}`}>{children}</section>
+  <section className={`paper px-4 md:px-5 ${className}`}>{children}</section>
 );
 export const CardHead = ({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) => (
-  <div className="flex flex-wrap items-baseline justify-between gap-3 border-line border-b py-4">
-    <div className="flex flex-wrap items-baseline gap-x-3">
-      <h2 className="text-[19px]">{title}</h2>
-      {sub && <p className="text-[14px] text-muted">{sub}</p>}
+  <div className="paper-head -mx-4 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 md:-mx-5 md:px-5">
+    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+      <h2 className="font-semibold text-[14.5px] tracking-[-0.01em]">{title}</h2>
+      {sub && <p className="text-[13px] text-muted">{sub}</p>}
     </div>
     {right}
   </div>
@@ -201,8 +200,8 @@ export const CardHead = ({ title, sub, right }: { title: string; sub?: string; r
 
 const TONES = { good: "text-good", hot: "text-hot", warn: "text-warn", none: "text-ink-2", ink: "text-ink" };
 export const Badge = ({ tone = "none", children }: { tone?: keyof typeof TONES; children: ReactNode }) => (
-  <span className={`tiny-caps inline-flex items-center gap-1.5 whitespace-nowrap ${TONES[tone]}`}>
-    <span aria-hidden className="size-1.5 bg-current" />
+  <span className={`pill-badge ${TONES[tone]}`}>
+    <span aria-hidden className="size-1.5 rounded-[1px] bg-current" />
     {children}
   </span>
 );
@@ -245,7 +244,7 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
         width={size}
         height={size}
         style={{ width: size, height: size }}
-        className="shrink-0 border border-ink object-cover"
+        className="shrink-0 rounded-[4px] border border-ink/25 object-cover"
       />
     );
   }
@@ -267,22 +266,40 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
   );
 };
 
-export const Stat = ({ label, value, note, hot }: { label: string; value: string; note?: string; hot?: boolean }) => (
+export const Stat = ({
+  label,
+  value,
+  note,
+  hot,
+  icon,
+}: { label: string; value: string; note?: string; hot?: boolean; icon?: keyof typeof ICONS }) => (
   <div className="min-w-0">
-    <p className="tiny-caps text-muted">{label}</p>
+    <div className="flex items-center justify-between gap-2">
+      <p className="tiny-caps text-muted">{label}</p>
+      {icon && (
+        <span
+          aria-hidden
+          className={`grid size-[26px] shrink-0 place-items-center rounded-[5px] border ${
+            hot ? "border-hot/25 bg-hot-tint text-hot" : "border-line bg-sunk text-ink-2"
+          }`}
+        >
+          <Icon name={icon} size={13} />
+        </span>
+      )}
+    </div>
     <p
-      className={`display mt-2 whitespace-nowrap ${value.length > 9 ? "text-[17px]" : "text-[21px]"} sm:text-[26px] md:text-[34px] ${hot ? "text-hot" : ""}`}
+      className={`display mt-1.5 whitespace-nowrap ${value.length > 9 ? "text-[17px]" : "text-[19px]"} sm:text-[20px] md:text-[22px] ${hot ? "text-hot" : ""}`}
     >
       {value}
     </p>
-    {note && <p className="mt-1.5 text-[13px] text-muted">{note}</p>}
+    {note && <p className="mt-1 text-[12.5px] text-muted">{note}</p>}
   </div>
 );
 
-/** The one look of every text box and list in the app. */
+/** Sleek enterprise input styling: 16px on mobile to avoid iOS zoom, 14px crisp density on desktop. */
 const fieldBase =
-  "block min-h-12 w-full rounded-[10px] border border-ink/15 bg-white px-3.5 text-[16px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 hover:border-ink/30 focus:border-ink focus:shadow-[0_0_0_3px_rgb(13_13_13/0.07)] disabled:bg-sunk disabled:text-muted";
-export const fieldClass = `mt-1.5 ${fieldBase}`;
+  "block min-h-10 w-full rounded-[6px] border border-ink/18 bg-white px-3 text-[16px] shadow-[inset_0_1px_1px_rgb(13_13_13/0.03)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 hover:border-ink/32 focus:border-ink focus:shadow-[0_0_0_2px_rgb(13_13_13/0.08)] disabled:bg-sunk disabled:text-muted md:text-[14px]";
+export const fieldClass = `mt-1 ${fieldBase}`;
 
 export function Field({
   label,
@@ -301,14 +318,14 @@ export function Field({
   const secret = type === "password";
   return (
     <div>
-      <label htmlFor={fid} className="font-medium text-[13.5px] text-ink">
+      <label htmlFor={fid} className="font-medium text-[12.5px] text-ink-2">
         {label}
       </label>
-      <div className="relative mt-1.5">
+      <div className="relative mt-1">
         {prefix && (
           <span
             aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[16px] text-muted"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-muted"
           >
             {prefix}
           </span>
@@ -319,20 +336,20 @@ export function Field({
           {...p}
           aria-invalid={!!error || undefined}
           aria-describedby={error || hint ? note : undefined}
-          className={`${fieldBase} ${prefix ? "pl-8" : ""} ${secret ? "pr-[72px]" : ""} ${error ? "border-hot focus:border-hot focus:shadow-[0_0_0_3px_rgb(201_50_15/0.12)]" : ""}`}
+          className={`${fieldBase} ${prefix ? "pl-7" : ""} ${secret ? "pr-[64px]" : ""} ${error ? "border-hot focus:border-hot focus:shadow-[0_0_0_2px_rgb(201_50_15/0.14)]" : ""}`}
         />
         {secret && (
           <button
             type="button"
             onClick={() => setShown(!shown)}
-            className="absolute top-1/2 right-1.5 min-h-9 -translate-y-1/2 rounded-lg px-2.5 font-medium text-[13.5px] text-muted transition-colors hover:bg-sunk hover:text-ink"
+            className="absolute top-1/2 right-1.5 min-h-7 -translate-y-1/2 rounded-[4px] px-2 font-medium text-[12px] text-muted transition-colors hover:bg-sunk hover:text-ink"
           >
             {shown ? t("Hide") : t("Show")}
           </button>
         )}
       </div>
       {(error || hint) && (
-        <p id={note} className={`mt-1.5 text-[13px] leading-snug ${error ? "text-hot" : "text-muted"}`}>
+        <p id={note} className={`mt-1 text-[12.5px] leading-snug ${error ? "text-hot" : "text-muted"}`}>
           {error ?? hint}
         </p>
       )}
@@ -354,13 +371,13 @@ export function Toggle({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className="group grid min-h-11 shrink-0 cursor-pointer place-items-center disabled:opacity-50"
+      className="group grid min-h-9 shrink-0 cursor-pointer place-items-center disabled:opacity-50"
     >
       <span
-        className={`switch relative block h-[30px] w-[50px] rounded-full transition-colors duration-200 ${on ? "switch-on bg-ink" : "bg-ink/25"}`}
+        className={`switch relative block h-[24px] w-[42px] rounded-full transition-colors duration-200 ${on ? "switch-on bg-ink" : "bg-ink/25"}`}
       >
         <span
-          className={`absolute top-[2px] left-[2px] block size-[26px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.2,0.5,1)] ${on ? "translate-x-5" : ""}`}
+          className={`absolute top-[2px] left-[2px] block size-[20px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.25)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.2,0.5,1)] ${on ? "translate-x-[18px]" : ""}`}
         />
       </span>
     </button>
@@ -375,21 +392,21 @@ export const Page = ({
 }: { title: string; sub?: string; right?: ReactNode; children: ReactNode }) => (
   <div className="rise desk">
     <Cover top>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 py-7 md:py-12">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 py-5 md:py-7">
         <div className="min-w-0">
-          <h1 className="display text-[36px] md:text-[60px]">{title}</h1>
-          {sub && <p className="mt-3 max-w-[64ch] text-[15px] text-ink-2 md:text-[17px]">{sub}</p>}
+          <h1 className="display text-[22px] md:text-[26px]">{title}</h1>
+          {sub && <p className="mt-1.5 max-w-[64ch] text-[14px] text-ink-2 md:text-[14.5px]">{sub}</p>}
         </div>
         {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
       </div>
     </Cover>
-    <div className="mx-auto mt-5 max-w-[1240px] md:mt-8">{children}</div>
+    <div className="mx-auto mt-5 max-w-[1240px] md:mt-6">{children}</div>
   </div>
 );
 
 export const Scroll = ({ children }: { children: ReactNode }) => <div className="overflow-x-auto">{children}</div>;
-export const th = "px-4 py-2.5 text-left tiny-caps font-normal whitespace-nowrap text-muted first:pl-0 last:pr-0";
-export const td = "px-4 py-3 align-middle first:pl-0 last:pr-0";
+export const th = "px-4 py-2 text-left tiny-caps font-semibold whitespace-nowrap text-muted first:pl-0 last:pr-0";
+export const td = "px-4 py-2.5 align-middle first:pl-0 last:pr-0";
 
 const ICONS: Record<string, string> = {
   bell: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16ZM10 21a2 2 0 0 0 4 0",
@@ -417,7 +434,7 @@ const ICONS: Record<string, string> = {
 };
 export const Icon = ({
   name,
-  size = 18,
+  size = 17,
   className = "",
 }: { name: keyof typeof ICONS; size?: number; className?: string }) => (
   <svg
@@ -437,39 +454,37 @@ export const Icon = ({
 );
 
 export const Spinner = () => (
-  <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
+  <span aria-hidden className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />
 );
 
-/** What every screen shows while it loads, or when it can't: the shape of what's coming, not a spinner. */
+/** Skeleton placeholder matching the enterprise card grid */
 export function Loading({ rows = 3 }: { rows?: number }) {
   const { t } = useLang();
   return (
     <div role="status" className="mx-auto max-w-[1240px]">
       <span className="sr-only">{t("Opening the book")}</span>
-      <div className="grid gap-3">
+      <div className="grid gap-2.5">
         {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="skel h-[76px]" />
+          <div key={i} className="skel h-[64px]" />
         ))}
       </div>
     </div>
   );
 }
-/** While a whole screen loads: its ink cover and its pages, so nothing jumps when they arrive. */
 export function PageLoading() {
   const { t } = useLang();
   return (
     <div role="status" className="desk">
       <span className="sr-only">{t("Opening the book")}</span>
       <Cover top>
-        <div className="py-10 md:py-16">
-          <div className="skel h-10 w-[70%] max-w-[520px] md:h-16" />
-          <div className="skel mt-4 h-10 w-[45%] max-w-[340px] md:h-16" />
-          <div className="skel mt-6 h-4 w-[60%] max-w-[420px]" />
+        <div className="py-6 md:py-9">
+          <div className="skel h-7 w-[60%] max-w-[420px] md:h-9" />
+          <div className="skel mt-3 h-4 w-[45%] max-w-[320px]" />
         </div>
       </Cover>
-      <div className="mx-auto mt-5 grid max-w-[1240px] gap-3 md:mt-8">
+      <div className="mx-auto mt-5 grid max-w-[1240px] gap-2.5 md:mt-6">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="skel h-[92px]" />
+          <div key={i} className="skel h-[76px]" />
         ))}
       </div>
     </div>
@@ -479,28 +494,27 @@ export function Failed({ error, retry }: { error: ApiError; retry?: () => void }
   const { t } = useLang();
   const offline = error.code === "OFFLINE";
   return (
-    <div role="alert" className="mx-auto max-w-[640px] border-ink border-t-2 py-6">
-      <span className="grid size-10 place-items-center rounded-[10px] bg-hot-tint text-hot">
-        <Icon name={offline ? "x" : "alert"} />
+    <div role="alert" className="paper mx-auto max-w-[560px] p-5">
+      <span className="grid size-9 place-items-center rounded-[6px] bg-hot-tint text-hot">
+        <Icon name={offline ? "x" : "alert"} size={16} />
       </span>
-      <h2 className="mt-3 text-[18px]">{offline ? t("You're offline") : t("That didn't work")}</h2>
-      <p className="mt-1 text-[15px] text-ink-2">
+      <h2 className="mt-3 font-semibold text-[16px]">{offline ? t("You're offline") : t("That didn't work")}</h2>
+      <p className="mt-1 text-[14px] text-ink-2">
         {offline ? t("Your circles are safe. Try again when you're back.") : t(error.message)}
       </p>
       {error.requestId && (
-        <p className="type mt-2 text-[12.5px] text-muted">
+        <p className="type mt-2 text-[12px] text-muted">
           {t("Reference")}: {error.requestId}
         </p>
       )}
       {retry && (
-        <Button kind="line" className="mt-3" onClick={retry}>
+        <Button kind="line" size="s" className="mt-3" onClick={retry}>
           {t("Try again")}
         </Button>
       )}
     </div>
   );
 }
-/** A query's loading and error states, then its content. A reload keeps the old content on screen. */
 export function Loaded<T>({
   query,
   children,
@@ -511,15 +525,16 @@ export function Loaded<T>({
   return whole ? <PageLoading /> : <Loading />;
 }
 
-/** The result of an action, said out loud to a screen reader too. */
 export const Notice = ({ tone = "good", children }: { tone?: "good" | "hot"; children: ReactNode }) => (
-  <p role={tone === "hot" ? "alert" : "status"} className={`text-[14px] ${tone === "hot" ? "text-hot" : "text-good"}`}>
+  <p
+    role={tone === "hot" ? "alert" : "status"}
+    className={`text-[13.5px] ${tone === "hot" ? "text-hot" : "text-good"}`}
+  >
     {children}
   </p>
 );
 export const errorText = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong");
 
-/** A panel over the page. Esc closes it, and focus goes in and comes back. */
 export function Dialog({
   label,
   onClose,

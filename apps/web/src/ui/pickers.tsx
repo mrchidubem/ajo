@@ -4,9 +4,6 @@ import { dayFull, dayLong, todayInLagos } from "../lib/format";
 import { chooseLanguage, DRAFT, HTML_LANG, LANGUAGE_NAMES, type Lang, useLang } from "../lib/lang";
 import { Dialog, fieldClass, Icon } from ".";
 
-// Ajo's own lists and calendar. On a phone they rise from the bottom, where a thumb can reach them.
-// On a bigger screen they open beside the thing you tapped. The keyboard and screen readers work the same in both.
-
 const isPhone = () => window.matchMedia("(max-width: 767px)").matches;
 
 /** Under the trigger if there's room, above it if not, and never off the screen. */
@@ -15,7 +12,7 @@ function usePlace(anchor: React.RefObject<HTMLElement | null>, height: number) {
   useLayoutEffect(() => {
     const r = anchor.current?.getBoundingClientRect();
     if (!r) return;
-    const width = Math.max(r.width, 300);
+    const width = Math.max(r.width, 280);
     const room = window.innerHeight - r.bottom;
     setPlace({
       position: "absolute",
@@ -48,7 +45,7 @@ function Pop({
       onClose={onClose}
       closeOnBackdrop
       className={phone ? "flex items-end bg-ink/60" : ""}
-      panelClass={phone ? "paper sheet w-full max-h-[80svh] overflow-hidden" : "paper overflow-hidden shadow-xl"}
+      panelClass={phone ? "paper sheet w-full max-h-[80svh] overflow-hidden" : "paper overflow-hidden shadow-lg"}
       panelStyle={phone ? undefined : place}
     >
       {children}
@@ -80,7 +77,6 @@ function OptionList({
   );
   const at = Math.min(active, Math.max(0, shown.length - 1));
   useEffect(() => {
-    // after the dialog has taken focus for itself
     const timer = window.setTimeout(() => (long ? search.current : list.current)?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, [long]);
@@ -108,7 +104,7 @@ function OptionList({
   };
   return (
     <div>
-      <p className="border-line border-b px-4 py-3 font-bold text-[15px] [font-stretch:112%] md:hidden">{label}</p>
+      <p className="paper-head px-4 py-2.5 font-semibold text-[14px] md:hidden">{label}</p>
       {long && (
         <div className="border-line border-b p-2">
           <input
@@ -124,7 +120,7 @@ function OptionList({
             aria-controls={id}
             aria-activedescendant={shown[at] ? `${id}-${at}` : undefined}
             placeholder={t("Search")}
-            className="min-h-11 w-full bg-sunk px-3 text-[16px] outline-none [&::-webkit-search-cancel-button]:appearance-none"
+            className="min-h-9 w-full rounded-[5px] bg-sunk px-3 text-[16px] outline-none md:text-[13.5px] [&::-webkit-search-cancel-button]:appearance-none"
           />
         </div>
       )}
@@ -136,7 +132,7 @@ function OptionList({
         tabIndex={long ? -1 : 0}
         onKeyDown={onKey}
         aria-activedescendant={!long && shown[at] ? `${id}-${at}` : undefined}
-        className="max-h-[min(50svh,320px)] overflow-y-auto py-1 outline-none"
+        className="max-h-[min(50svh,300px)] overflow-y-auto py-1 outline-none"
       >
         {shown.map((o, i) => (
           // biome-ignore lint/a11y/useFocusableInteractive: the list holds the focus, and names the active option
@@ -150,13 +146,13 @@ function OptionList({
             aria-selected={o.value === value}
             onClick={() => onPick(o.value)}
             onMouseEnter={() => setActive(i)}
-            className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 text-[16px] ${i === at ? "bg-sunk" : ""} ${o.value === value ? "font-semibold" : ""}`}
+            className={`flex min-h-10 cursor-pointer items-center justify-between gap-3 px-3.5 py-1.5 text-[14px] ${i === at ? "bg-sunk" : ""} ${o.value === value ? "font-semibold" : ""}`}
           >
             {o.label}
-            {o.value === value && <Icon name="check" size={16} />}
+            {o.value === value && <Icon name="check" size={15} />}
           </div>
         ))}
-        {!shown.length && <p className="px-4 py-6 text-center text-[15px] text-muted">{t("Nothing matches that.")}</p>}
+        {!shown.length && <p className="px-4 py-5 text-center text-[14px] text-muted">{t("Nothing matches that.")}</p>}
       </div>
     </div>
   );
@@ -184,7 +180,7 @@ export function Picker({
   const chosen = options.find((o) => o.value === value);
   return (
     <div>
-      <label htmlFor={id} className="font-semibold text-[14px] text-ink">
+      <label htmlFor={id} className="font-medium text-[12.5px] text-ink-2">
         {label}
       </label>
       <button
@@ -198,15 +194,15 @@ export function Picker({
         className={`${fieldClass} flex items-center justify-between gap-2 text-left ${chosen ? "" : "text-muted"} ${error ? "border-hot focus:border-hot" : ""}`}
       >
         <span className="truncate">{chosen?.label ?? placeholder ?? " "}</span>
-        <Icon name="dn" size={15} className="shrink-0" />
+        <Icon name="dn" size={14} className="shrink-0 text-muted" />
       </button>
-      {error && <p className="mt-1.5 text-[13.5px] text-hot">{error}</p>}
+      {error && <p className="mt-1 text-[12.5px] text-hot">{error}</p>}
       {open && (
         <Pop
           label={label}
           anchor={trigger}
           onClose={() => setOpen(false)}
-          height={Math.min(options.length * 48 + 60, 380)}
+          height={Math.min(options.length * 42 + 56, 340)}
         >
           <OptionList
             label={label}
@@ -223,7 +219,6 @@ export function Picker({
   );
 }
 
-/** In Settings: the same list, with the note that three of the languages are still drafts. */
 export function LanguagePicker({ onChange }: { onChange?: (lang: Lang) => void }) {
   const { t, lang } = useLang();
   return (
@@ -238,7 +233,7 @@ export function LanguagePicker({ onChange }: { onChange?: (lang: Lang) => void }
         options={LANGUAGE_NAMES.map(([l, name]) => ({ value: l, label: name, lang: HTML_LANG[l] }))}
       />
       {DRAFT[lang] && (
-        <p lang={HTML_LANG[lang]} className="mt-1.5 text-[13px] text-muted">
+        <p lang={HTML_LANG[lang]} className="mt-1 text-[12.5px] text-muted">
           {DRAFT[lang]}
         </p>
       )}
@@ -246,7 +241,6 @@ export function LanguagePicker({ onChange }: { onChange?: (lang: Lang) => void }
   );
 }
 
-/** The small one for a top bar: the language you're reading in, one tap from any other. */
 export function LangSelect({ light }: { light?: boolean }) {
   const { lang } = useLang();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -261,13 +255,13 @@ export function LangSelect({ light }: { light?: boolean }) {
         aria-expanded={open}
         aria-label={`Language: ${name}`}
         onClick={() => setOpen(true)}
-        className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap px-1 font-medium text-[14px] ${light ? "text-white" : "text-ink"}`}
+        className={`inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap px-1 font-medium text-[13.5px] ${light ? "text-white" : "text-ink"}`}
       >
         {name}
         <Icon name="dn" size={12} />
       </button>
       {open && (
-        <Pop label="Language" anchor={trigger} onClose={() => setOpen(false)} height={300}>
+        <Pop label="Language" anchor={trigger} onClose={() => setOpen(false)} height={260}>
           <OptionList
             label="Language"
             options={LANGUAGE_NAMES.map(([l, n]) => ({ value: l, label: n, lang: HTML_LANG[l] }))}
@@ -308,7 +302,7 @@ function Calendar({
   const { y, m } = parts(focus);
   const grid = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
-  const first = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7; // Monday is 0
+  const first = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;
   const length = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   const allowed = (day: string) => !min || day >= min;
   // biome-ignore lint/correctness/useExhaustiveDependencies: follow the day in focus as it moves
@@ -337,22 +331,22 @@ function Calendar({
       goMonth(1);
     }
   };
-  const nav = "grid size-11 place-items-center hover:bg-sunk";
+  const nav = "grid size-9 place-items-center rounded-[5px] hover:bg-sunk";
   return (
     <div className="p-3">
-      <p className="px-1 pb-1 font-bold text-[15px] [font-stretch:112%] md:hidden">{label}</p>
+      <p className="px-1 pb-1 font-semibold text-[14px] md:hidden">{label}</p>
       <div className="flex items-center gap-1">
         <button type="button" className={nav} aria-label={t("Previous month")} onClick={() => goMonth(-1)}>
-          <Icon name="left" size={18} />
+          <Icon name="left" size={16} />
         </button>
-        <p aria-live="polite" className="flex-1 text-center font-bold text-[16px] [font-stretch:112%]">
+        <p aria-live="polite" className="flex-1 text-center font-semibold text-[14.5px]">
           {monthTitle(y, m)}
         </p>
         <button type="button" className={nav} aria-label={t("Next month")} onClick={() => goMonth(1)}>
-          <Icon name="arrow" size={18} />
+          <Icon name="arrow" size={16} />
         </button>
       </div>
-      <div className="mt-1 grid grid-cols-7 text-center font-semibold text-[12px] text-muted">
+      <div className="mt-1 grid grid-cols-7 text-center font-semibold text-[11px] text-muted">
         {DAYS.map((d, i) => (
           <span key={`${d}${i}`} aria-hidden className="py-1">
             {d}
@@ -375,8 +369,8 @@ function Calendar({
               aria-label={dayFull(day)}
               aria-pressed={picked}
               onClick={() => onPick(day)}
-              className={`num mx-auto grid size-11 place-items-center text-[15px] disabled:text-muted disabled:opacity-40 ${
-                picked ? "rounded-[10px] bg-ink font-bold text-white" : "rounded-[10px] hover:bg-sunk"
+              className={`num mx-auto grid size-9 place-items-center text-[13.5px] disabled:text-muted disabled:opacity-40 ${
+                picked ? "rounded-[5px] bg-ink font-bold text-white" : "rounded-[5px] hover:bg-sunk"
               } ${day === today && !picked ? "underline decoration-2 decoration-hot underline-offset-4" : ""}`}
             >
               {i + 1}
@@ -410,7 +404,7 @@ export function DateField({
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <label htmlFor={id} className="font-semibold text-[14px] text-ink">
+      <label htmlFor={id} className="font-medium text-[12.5px] text-ink-2">
         {label}
       </label>
       <button
@@ -424,11 +418,11 @@ export function DateField({
         className={`${fieldClass} flex items-center justify-between gap-2 text-left ${value ? "" : "text-muted"} ${error ? "border-hot focus:border-hot" : ""}`}
       >
         <span className="truncate">{value ? dayLong(value) : (placeholder ?? t("Choose a date"))}</span>
-        <Icon name="calendar" size={18} className="shrink-0" />
+        <Icon name="calendar" size={16} className="shrink-0 text-muted" />
       </button>
-      {error && <p className="mt-1.5 text-[13.5px] text-hot">{error}</p>}
+      {error && <p className="mt-1 text-[12.5px] text-hot">{error}</p>}
       {open && (
-        <Pop label={label} anchor={trigger} onClose={() => setOpen(false)} height={400}>
+        <Pop label={label} anchor={trigger} onClose={() => setOpen(false)} height={340}>
           <Calendar
             label={label}
             value={value}

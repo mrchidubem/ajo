@@ -15,7 +15,6 @@ const saidLater = () => {
   }
 };
 
-/** When we can't press the button for them: an iPhone, or a browser that keeps its install option in its own menu. */
 export function InstallSteps({ onClose }: { onClose: () => void }) {
   const { t } = useLang();
   const steps = isIphone()
@@ -37,12 +36,12 @@ export function InstallSteps({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       closeOnBackdrop
       className="flex items-end justify-center bg-ink/60 md:items-center"
-      panelClass="paper sheet w-full max-w-[460px] p-5 md:p-7"
+      panelClass="paper sheet w-full max-w-[420px] p-5 md:p-6"
     >
-      <h2 className="text-[22px]">{t("Put Ajo on your phone")}</h2>
-      <ol className="mt-4 grid gap-3 text-[16px]">
+      <h2 className="font-semibold text-[17px]">{t("Put Ajo on your phone")}</h2>
+      <ol className="mt-3.5 grid gap-2.5 text-[14px]">
         {steps.map((step, i) => (
-          <li key={step} className="flex gap-3">
+          <li key={step} className="flex gap-2.5">
             <span className="type font-bold text-hot">{i + 1}.</span>
             <span>{step}</span>
           </li>
@@ -56,7 +55,6 @@ export function InstallSteps({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The browser's own install box when it offers one, and the steps when it doesn't. Nobody is ever left with nothing. */
 export function useInstallAction() {
   const { done, can, install } = useInstall();
   const [steps, setSteps] = useState(false);
@@ -67,19 +65,18 @@ export function useInstallAction() {
   };
 }
 
-/** Always in Settings, until it's done. */
 export function InstallRow() {
   const { t } = useLang();
   const { done, start, sheet } = useInstallAction();
   if (done || inPreview) return null;
   return (
-    <div className="paper flex items-center gap-3 px-4 py-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-sunk text-ink-2">
-        <Icon name="down" size={18} />
+    <div className="paper flex items-center gap-3 px-3.5 py-2.5">
+      <span className="grid size-8 shrink-0 place-items-center rounded-[5px] bg-sunk text-ink-2">
+        <Icon name="down" size={16} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-[15px]">{t("Put Ajo on your phone")}</span>
-        <span className="block text-[13px] text-muted">{t("It opens like an app, and you can get alerts.")}</span>
+        <span className="block font-semibold text-[13.5px]">{t("Put Ajo on your phone")}</span>
+        <span className="block text-[12.5px] text-muted">{t("It opens like an app, and you can get alerts.")}</span>
       </span>
       <Button kind="ink" size="s" onClick={start}>
         {t("Add it")}
@@ -89,7 +86,6 @@ export function InstallRow() {
   );
 }
 
-/** On Home, on a phone: until someone adds it or says not now. Settings keeps it either way. */
 export function InstallBand() {
   const { t } = useLang();
   const { done, start, sheet } = useInstallAction();
@@ -105,15 +101,15 @@ export function InstallBand() {
     }
   };
   return (
-    <div className="paper mb-5 flex flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-sunk text-ink-2">
-        <Icon name="down" size={18} />
+    <div className="paper mb-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 px-3.5 py-2.5">
+      <span className="grid size-8 shrink-0 place-items-center rounded-[5px] bg-sunk text-ink-2">
+        <Icon name="down" size={16} />
       </span>
-      <span className="min-w-0 flex-1 basis-[200px]">
-        <span className="block font-semibold text-[15px]">{t("Put Ajo on your phone")}</span>
-        <span className="block text-[13px] text-muted">{t("It opens like an app, and you can get alerts.")}</span>
+      <span className="min-w-0 flex-1 basis-[180px]">
+        <span className="block font-semibold text-[13.5px]">{t("Put Ajo on your phone")}</span>
+        <span className="block text-[12.5px] text-muted">{t("It opens like an app, and you can get alerts.")}</span>
       </span>
-      <span className="flex items-center gap-2">
+      <span className="flex items-center gap-1.5">
         <Button kind="ink" size="s" onClick={start}>
           {t("Add it")}
         </Button>
@@ -126,7 +122,6 @@ export function InstallBand() {
   );
 }
 
-/** In Settings: alerts on this phone, and putting Ajo on it. */
 export function PhoneAlertsCard() {
   const { t } = useLang();
   const [state, setState] = useState<PhoneAlerts | null>(null);
@@ -178,10 +173,10 @@ export function PhoneAlertsCard() {
   if (!state || state === "not-offered") return null;
   return (
     <Card>
-      <div className="flex items-center justify-between gap-4 py-3.5">
+      <div className="flex items-center justify-between gap-4 py-3">
         <span>
-          <span className="block font-medium text-[15px]">{t("Phone alerts")}</span>
-          <span className="block text-[13.5px] text-muted">
+          <span className="block font-medium text-[14px]">{t("Phone alerts")}</span>
+          <span className="block text-[12.5px] text-muted">
             {say[state] ?? t("The moment someone pays, joins or writes, even with Ajo closed")}
           </span>
         </span>

@@ -45,8 +45,8 @@ export function PhotoCard() {
   };
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Avatar key={version} name={me.name} size={52} photoOf={me.hasPhoto ? me.id : null} />
-      <label className="btn-line inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[10px] border border-ink/20 bg-white px-3 font-semibold text-[13.5px] transition-colors hover:border-ink/40 hover:bg-sunk">
+      <Avatar key={version} name={me.name} size={46} photoOf={me.hasPhoto ? me.id : null} />
+      <label className="btn-line inline-flex min-h-8 cursor-pointer items-center justify-center rounded-[6px] border border-ink/18 bg-white px-3 font-semibold text-[12.5px] shadow-[0_1px_1px_rgb(13_13_13/0.04)] transition-colors hover:border-ink/35 hover:bg-sunk">
         {busy ? <Spinner /> : t("Change photo")}
         <input
           type="file"
@@ -303,7 +303,7 @@ export function PhoneCard() {
   };
   return (
     <Card className="py-5 md:py-7">
-      <h2 className="text-[17px]">{t("Reminders by SMS or WhatsApp")}</h2>
+      <h2 className="text-[16px]">{t("Reminders by SMS or WhatsApp")}</h2>
       {!me.textsAvailable ? (
         <p className="mt-1 text-[14px] text-ink-2">
           {t("These aren't switched on yet. Reminders and receipts come by email until they are.")}
@@ -349,14 +349,14 @@ export function PhoneCard() {
             onChange={(e) => setPhone(e.target.value)}
             error={f.fields.phone}
           />
-          <div className="grid grid-cols-2 gap-1 rounded-[11px] bg-sunk p-1">
+          <div className="grid grid-cols-2 gap-0.5 rounded-[6px] border border-line bg-sunk p-0.5">
             {(["whatsapp", "sms"] as const).map((x) => (
               <button
                 key={x}
                 type="button"
                 aria-pressed={channel === x}
                 onClick={() => setChannel(x)}
-                className={`min-h-10 text-[14px] ${channel === x ? "seg-on font-semibold" : "text-ink-2"}`}
+                className={`min-h-9 px-2 text-[13px] ${channel === x ? "seg-on font-semibold" : "text-ink-2 hover:text-ink"}`}
               >
                 {x === "whatsapp" ? "WhatsApp" : "SMS"}
               </button>
@@ -403,7 +403,7 @@ export function IdentityCard() {
     <Card className="py-5 md:py-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[17px]">{t("Identity check")}</h2>
+          <h2 className="text-[16px]">{t("Identity check")}</h2>
           <p className="mt-0.5 text-[14px] text-ink-2">
             {t(
               "We check your BVN matches your bank account before your pot is sent, so nobody can collect as someone else.",
@@ -468,10 +468,11 @@ export function RecordCard() {
             aria-label={t("Link to your record")}
             value={made}
             onFocus={(e) => e.target.select()}
-            className="type min-h-11 min-w-0 flex-1 bg-sunk px-3 text-[14px]"
+            className="type min-h-9 min-w-0 flex-1 rounded-[6px] border border-line bg-sunk px-3 text-[13px]"
           />
           <Button
             kind="line"
+            size="s"
             onClick={() => {
               void navigator.clipboard.writeText(made).then(() => setCopied(true));
             }}
@@ -525,12 +526,12 @@ export function PreferencesCard() {
   return (
     <Card>
       <ul className="divide-y divide-line">
-        <li className="py-3.5">
-          <span className="block font-medium text-[15px]">{t("Appearance")}</span>
+        <li className="py-3">
+          <span className="block font-medium text-[14.5px]">{t("Appearance")}</span>
           <div
             role="group"
             aria-label={t("Appearance")}
-            className="mt-2 grid grid-cols-3 gap-1 rounded-[11px] bg-sunk p-1"
+            className="mt-2 grid grid-cols-3 gap-0.5 rounded-[6px] border border-line bg-sunk p-0.5"
           >
             {themes.map(([x, word]) => (
               <button
@@ -541,7 +542,7 @@ export function PreferencesCard() {
                   setChosen(x);
                   setTheme(x);
                 }}
-                className={`min-h-10 px-0.5 text-[13px] leading-tight ${theme === x ? "seg-on font-semibold" : "text-ink-2"}`}
+                className={`min-h-9 px-1 text-[13px] leading-tight ${theme === x ? "seg-on font-semibold" : "text-ink-2 hover:text-ink"}`}
               >
                 {word}
               </button>
@@ -551,7 +552,7 @@ export function PreferencesCard() {
         <li className="flex items-center justify-between gap-4 py-3.5">
           <span>
             <span className="block font-medium text-[15px]">{t("Low-data mode")}</span>
-            <span className="block text-[13.5px] text-muted">{t("No large pictures and no moving parts")}</span>
+            <span className="block text-[13px] text-muted">{t("No large pictures and no moving parts")}</span>
           </span>
           <Toggle
             label={t("Low-data mode")}
@@ -565,7 +566,7 @@ export function PreferencesCard() {
         <li className="flex items-center justify-between gap-4 py-3.5">
           <span>
             <span className="block font-medium text-[15px]">{t("Sound on the stamp")}</span>
-            <span className="block text-[13.5px] text-muted">{t("A small thud when your pot lands")}</span>
+            <span className="block text-[13px] text-muted">{t("A small thud when your pot lands")}</span>
           </span>
           <Toggle
             label={t("Sound on the stamp")}
@@ -609,7 +610,7 @@ export function AccountExtras() {
   };
   return (
     <Card className="py-5 md:py-7">
-      <h2 className="text-[17px]">{t("Your data")}</h2>
+      <h2 className="text-[16px]">{t("Your data")}</h2>
       <p className="mt-1 text-[14px] text-ink-2">
         {t(
           "Everything Ajo holds about you is yours to see. You can leave when your circles are finished and nothing is owed.",

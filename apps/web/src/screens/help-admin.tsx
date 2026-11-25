@@ -43,29 +43,29 @@ export function Help() {
   };
   return (
     <Page title={t("Ask anything.")} sub={t("Straight answers about your money.")}>
-      <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
-        <div className="paper px-4 md:px-6 [&>details:last-child]:border-b-0">
+      <div className="grid items-start gap-4 lg:grid-cols-[1.5fr_1fr] lg:gap-5">
+        <div className="paper px-4 md:px-5 [&>details:last-child]:border-b-0">
           {answers.map(([q, a], i) => (
             <details key={q} open={i === 0} className="group border-line border-b">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-bold text-[18px] [font-stretch:112%] group-open:text-hot [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-2.5 font-semibold text-[15px] group-open:text-hot [&::-webkit-details-marker]:hidden">
                 {q}
-                <Icon name="plus" className="transition-transform group-open:rotate-45" />
+                <Icon name="plus" size={16} className="transition-transform group-open:rotate-45" />
               </summary>
-              <p className="max-w-[60ch] pb-4 text-[16px] text-ink-2 leading-relaxed">{a}</p>
+              <p className="max-w-[60ch] pb-3.5 text-[14px] text-ink-2 leading-relaxed">{a}</p>
             </details>
           ))}
         </div>
-        <section className="paper p-4 md:p-6">
-          <h2 className="text-[22px]">{t("Something wrong with a payment?")}</h2>
+        <section className="paper p-4 md:p-5">
+          <h2 className="font-semibold text-[17px] tracking-[-0.015em]">{t("Something wrong with a payment?")}</h2>
           {sent ? (
-            <div className="mt-5" role="status">
+            <div className="mt-4" role="status">
               <Stamp size="m" r={-5} land>
                 RECEIVED
               </Stamp>
-              <p className="mt-4 text-[15px] text-ink-2">{t("We've logged it. We'll reply by email.")}</p>
+              <p className="mt-3 text-[14px] text-ink-2">{t("We've logged it. We'll reply by email.")}</p>
             </div>
           ) : (
-            <form className="mt-5 grid gap-5" onSubmit={submit} noValidate>
+            <form className="mt-4 grid gap-4" onSubmit={submit} noValidate>
               <Field
                 label={t("Payment reference")}
                 placeholder="ajo_8f2c41"
@@ -152,7 +152,7 @@ function DisputesCard() {
                   <span className="min-w-[240px] flex-1 text-[14px]">
                     <b>{x.name}</b>, {x.circle}, round {x.number}
                     <span className="block text-ink-2">{x.message}</span>
-                    <span className="type block text-[12.5px] text-muted">
+                    <span className="type block text-[12px] text-muted">
                       {x.reference ?? "no reference"} · answer by {moment(x.answerBy)}
                     </span>
                   </span>
@@ -220,36 +220,54 @@ export function Admin() {
             }
           >
             {error && <Notice tone="hot">{error}</Notice>}
-            <Card className="grid grid-cols-2 gap-5 py-5 md:grid-cols-4 md:py-7">
-              <Stat label="Circles" value={String(o.circles)} note={`${o.members} members`} />
-              <Stat
-                label="In all pools"
-                value={naira(o.poolsMinor)}
-                note={`Paystack ${naira(o.feesMinor)}, Ajo ${naira(o.ajoFeesMinor)}`}
-              />
-              <Stat
-                label="Overdue cycles"
-                value={String(o.overdue.length)}
-                note={o.overdue.length ? "Needs a look" : "None"}
-                hot={o.overdue.length > 0}
-              />
-              <div>
-                <p className="tiny-caps text-muted">Books, last check</p>
+            <section className="paper grid grid-cols-2 divide-y divide-line md:grid-cols-4 md:divide-x md:divide-y-0">
+              <div className="p-4 md:px-5">
+                <Stat label="Circles" value={String(o.circles)} note={`${o.members} members`} icon="ring" />
+              </div>
+              <div className="border-line border-l p-4 md:px-5">
+                <Stat
+                  label="In all pools"
+                  value={naira(o.poolsMinor)}
+                  note={`Paystack ${naira(o.feesMinor)}, Ajo ${naira(o.ajoFeesMinor)}`}
+                  icon="bank"
+                />
+              </div>
+              <div className="p-4 md:px-5">
+                <Stat
+                  label="Overdue cycles"
+                  value={String(o.overdue.length)}
+                  note={o.overdue.length ? "Needs a look" : "None"}
+                  hot={o.overdue.length > 0}
+                  icon="alert"
+                />
+              </div>
+              <div className="border-line border-l p-4 md:px-5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="tiny-caps text-muted">Books, last check</p>
+                  <span
+                    aria-hidden
+                    className={`grid size-[26px] shrink-0 place-items-center rounded-[5px] border ${
+                      problems ? "border-hot/25 bg-hot-tint text-hot" : "border-good/25 bg-good-tint text-good"
+                    }`}
+                  >
+                    <Icon name={problems ? "alert" : "check"} size={13} />
+                  </span>
+                </div>
                 {o.lastRun ? (
                   <>
                     <p
-                      className={`mt-2 flex items-center gap-1.5 font-medium text-[15px] ${problems ? "text-hot" : "text-good"}`}
+                      className={`mt-1.5 flex items-center gap-1.5 font-semibold text-[14.5px] ${problems ? "text-hot" : "text-good"}`}
                     >
-                      <Icon name={problems ? "alert" : "check"} size={17} />
+                      <Icon name={problems ? "alert" : "check"} size={16} />
                       {problems} problems
                     </p>
-                    <p className="text-[13px] text-muted">{moment(o.lastRun.at)}</p>
+                    <p className="mt-1 text-[12.5px] text-muted">{moment(o.lastRun.at)}</p>
                   </>
                 ) : (
-                  <p className="mt-2 text-[15px] text-muted">Not run yet</p>
+                  <p className="mt-1.5 text-[14px] text-muted">Not run yet</p>
                 )}
               </div>
-            </Card>
+            </section>
             {problems > 0 && (
               <Card className="mt-5">
                 <CardHead title="What the books found" sub="Each line is something that doesn't add up." />
@@ -304,7 +322,7 @@ export function Admin() {
                         <span className="min-w-[200px] flex-1">
                           <span className="block font-medium text-[14px]">{REVIEW_TITLES[r.action] ?? r.action}</span>
                           <span className="block text-[13px] text-muted [overflow-wrap:anywhere]">{reviewNote(r)}</span>
-                          <span className="type block text-[12.5px] text-muted">{moment(r.at)}</span>
+                          <span className="type block text-[12px] text-muted">{moment(r.at)}</span>
                         </span>
                         {r.refundable && (
                           <Button
@@ -343,7 +361,7 @@ export function Admin() {
                 }
               />
               <Scroll>
-                <table className="ledger w-full min-w-[960px] text-[13.5px]">
+                <table className="ledger w-full min-w-[960px] text-[13px]">
                   <thead>
                     <tr className="border-line border-b">
                       <th className={th}>Time</th>
@@ -356,9 +374,9 @@ export function Admin() {
                   <tbody className="divide-y divide-line">
                     {o.audit.map((a) => (
                       <tr key={a.id}>
-                        <td className={`${td} whitespace-nowrap font-mono text-[12.5px] text-muted`}>{moment(a.at)}</td>
+                        <td className={`${td} whitespace-nowrap font-mono text-[12px] text-muted`}>{moment(a.at)}</td>
                         <td className={td}>{a.actor ?? <Badge>system</Badge>}</td>
-                        <td className={`${td} font-mono text-[12.5px]`}>{a.action}</td>
+                        <td className={`${td} font-mono text-[12px]`}>{a.action}</td>
                         <td className={`${td} break-all text-ink-2`}>{a.target}</td>
                         <td className={`${td} max-w-[320px] break-all font-mono text-[12px] text-muted`}>
                           {a.detail ? JSON.stringify(a.detail) : ""}

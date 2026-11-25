@@ -127,7 +127,7 @@ export function LangToggle({ light, onChange }: { light?: boolean; onChange?: (l
         onChange?.(l);
       }}
       lang={HTML_LANG[l]}
-      className={`min-h-9 px-2.5 font-semibold text-[13px] transition-colors [font-stretch:110%] ${
+      className={`min-h-8 px-2.5 font-semibold text-[12.5px] transition-colors ${
         lang === l
           ? light
             ? "bg-white text-ink"
@@ -145,7 +145,7 @@ export function LangToggle({ light, onChange }: { light?: boolean; onChange?: (l
       <div
         role="group"
         aria-label="Language"
-        className={`inline-flex flex-wrap overflow-hidden rounded-[10px] border ${light ? "border-white/60" : "border-ink"}`}
+        className={`inline-flex flex-wrap overflow-hidden rounded-[6px] border ${light ? "border-white/40" : "border-ink/25"}`}
       >
         {cell("en", "English")}
         {cell("pg", "Pidgin")}
@@ -154,7 +154,7 @@ export function LangToggle({ light, onChange }: { light?: boolean; onChange?: (l
         {cell("ha", "Hausa")}
       </div>
       {DRAFT[lang] && (
-        <p lang={HTML_LANG[lang]} className={`mt-1 text-[12.5px] ${light ? "text-white/80" : "text-muted"}`}>
+        <p lang={HTML_LANG[lang]} className={`mt-1 text-[12px] ${light ? "text-white/80" : "text-muted"}`}>
           {DRAFT[lang]}
         </p>
       )}
