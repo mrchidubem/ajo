@@ -94,7 +94,7 @@ export function useLang() {
 export const inked = (text: string): ReactNode =>
   text.split(/(\*[^*]+\*)/).map((part, i) =>
     part.startsWith("*") ? (
-      <span key={i} className="text-hot">
+      <span key={i} className="font-semibold">
         {part.slice(1, -1)}
       </span>
     ) : (

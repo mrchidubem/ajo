@@ -6,22 +6,22 @@
    upright cryptographic badges, and precision signature rings. Zero paper-passbook skeuomorphism. */
 @theme {
   --color-chop-0: var(--chop-0, #0f172a);
-  --color-page: #fbfaf6;
-  --color-card: #fbfaf6;
-  --color-head: #f5f3ec;
-  --color-sunk: #f1eee7;
-  --color-line: #e4e0d6;
+  --color-page: #f5f6f8;
+  --color-card: #ffffff;
+  --color-head: #fafbfc;
+  --color-sunk: #f2f4f7;
+  --color-line: #e5e7eb;
   --color-line-2: #0f172a;
   --color-ink: #0f172a;
   --color-ink-2: #334155;
-  --color-muted: #526075;
+  --color-muted: #5f6b7a;
   --color-hot: #c22e0c;
   --color-hot-2: #a32508;
-  --color-hot-tint: #fcefec;
-  --color-good: #0d6b4b;
-  --color-good-tint: #eafaf3;
-  --color-warn: #854d0e;
-  --color-warn-tint: #fcf8e3;
+  --color-hot-tint: #fdf0ec;
+  --color-good: #067647;
+  --color-good-tint: #ecfdf3;
+  --color-warn: #93370d;
+  --color-warn-tint: #fffaeb;
   --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
@@ -299,15 +299,18 @@ svg:has(> g.turning) {
 }
 
 /* Enterprise Card Architecture: 8px crisp radius, calm structural border */
-.paper {
-  background: var(--color-card);
-  border: 1px solid var(--color-line);
-  border-radius: 8px;
-  overflow: clip;
-}
-.paper-head {
-  background: var(--color-head);
-  border-bottom: 1px solid var(--color-line);
+@layer components {
+  .paper {
+    background: var(--color-card);
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+    overflow: clip;
+  }
+  .paper-head {
+    background: var(--color-card);
+    border-bottom: 1px solid var(--color-line);
+  }
 }
 .app:has(.desk) {
   background: var(--color-sunk);
@@ -809,4 +812,53 @@ details > summary.cursor-pointer:not([class*="min-h"]) {
   display: flex;
   min-height: 44px;
   align-items: center;
+}
+
+/* ===== Ajo design system v2 =====================================================================
+   One set of rules for every screen: sentence-case labels, quiet status badges (colour only when something
+   needs action), white cards with hairline borders on a light grey page, one corner scale (cards 12px,
+   controls 8px, badges 6px), figures that line up. */
+.tiny-caps {
+  font-size: 12.5px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.pill-badge,
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 550;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.pill-badge > span[aria-hidden]:first-child {
+  display: none;
+}
+.pill-badge.text-ink-2,
+.pill-badge.text-ink {
+  color: var(--color-muted);
+  background: var(--color-sunk);
+}
+.btn-ink {
+  color: #ffffff;
+}
+.display,
+.type {
+  font-variant-numeric: tabular-nums;
+}
+.shell-bar {
+  background: rgb(255 255 255 / 0.92);
+}
+.ledger-scroll {
+  overflow-y: hidden;
 }

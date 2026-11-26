@@ -41,7 +41,7 @@ export const Stamp = ({
       >
         {negative ? <path d="M4 4l8 8M12 4l-8 8" /> : <path d="M3 8.5l3.2 3.2L13 4.8" />}
       </svg>
-      {children}
+      {raw ? raw.charAt(0) + raw.slice(1).toLowerCase() : children}
     </span>
   );
 };
@@ -319,7 +319,7 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
         width={size}
         height={size}
         style={{ width: size, height: size }}
-        className="shrink-0 rounded-[6px] border border-line object-cover"
+        className="shrink-0 rounded-full border border-line object-cover"
       />
     );
   }
@@ -331,7 +331,7 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
         height: size,
         fontSize: Math.max(10, Math.round(size * 0.38)),
       }}
-      className="grid shrink-0 place-items-center rounded-[6px] border border-line bg-sunk font-semibold text-ink tracking-tight"
+      className="grid shrink-0 place-items-center rounded-full border border-line bg-sunk font-semibold text-ink tracking-tight"
     >
       {initials}
     </span>

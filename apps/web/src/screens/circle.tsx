@@ -603,7 +603,7 @@ export function CircleDetail() {
         return (
           <div className="rise desk">
             <Cover top className="page-cover">
-              <div className="paper mb-3.5 px-4 pt-3.5 md:mb-0 md:rounded-none md:border-0 md:bg-transparent md:px-0 md:pt-0">
+              <div className="paper mb-3.5 px-4 pt-3.5 md:mb-0 md:rounded-none md:border-0 md:shadow-none md:bg-transparent md:px-0 md:pt-0">
                 <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2.5 pb-3 md:pt-6 md:pb-4">
                   <div className="min-w-0">
                     <h1 className="display text-[20px] md:text-[26px]">{c.name}</h1>
@@ -979,11 +979,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
                 ) : (
                   <span className="flex flex-wrap items-center justify-end gap-2">
                     {canRemind(m) && <RemindButton m={m} circleId={id} reload={reload} />}
-                    <span
-                      className={`tiny-caps rounded-[3px] border border-dashed px-2 py-0.5 ${m.overdue ? "border-hot bg-hot-tint text-hot" : "border-hot text-hot"}`}
-                    >
-                      {m.overdue ? t("Late") : t("Due")}
-                    </span>
+                    <Badge tone="hot">{m.overdue ? t("Late") : t("Due")}</Badge>
                   </span>
                 )}
               </li>

@@ -155,7 +155,7 @@ export function Home() {
                   fine
                   className="pointer-events-none absolute -top-24 -right-36 hidden w-[380px] max-w-none opacity-20 md:block md:-right-10 md:w-[460px]"
                 />
-                <div className="paper relative p-5 md:rounded-none md:border-0 md:bg-transparent md:px-0 md:py-10">
+                <div className="paper relative p-5 md:rounded-none md:border-0 md:shadow-none md:bg-transparent md:px-0 md:py-10">
                   <h1 className="display max-w-[20ch] text-[21px] md:text-[28px]">
                     {t("{name}, start your first circle.", { name: firstName(me.name) })}
                   </h1>
