@@ -182,7 +182,7 @@ export function Home() {
             t("Saved this year"),
             shownNaira(h.savedThisYearMinor),
             h.savedCircles === 1 ? t("Across 1 circle") : t("Across {n} circles", { n: h.savedCircles }),
-            "ring",
+            "wallet",
           ],
           [
             t("Your next pot"),

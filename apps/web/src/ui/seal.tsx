@@ -76,7 +76,7 @@ export function Seal({
 const polar = (r: number, a: number) => [50 + r * Math.cos(a), 50 + r * Math.sin(a)] as const;
 
 export function SealMeter({
-  seed,
+  seed: _seed,
   total,
   done,
   hot,
@@ -99,28 +99,8 @@ export function SealMeter({
   const seats = Math.max(total, 1);
   const step = (2 * Math.PI) / seats;
   const gap = Math.min(0.09, step * 0.26);
-  const accentColor = darkSurface ? "#ff784f" : "#c9320f";
-  const sealColor = onVault
-    ? "#e2e8f0"
-    : hero
-      ? isDark
-        ? "#e2e8f0"
-        : "#1e293b"
-      : hot !== undefined
-        ? accentColor
-        : isDark
-          ? "#e2e8f0"
-          : "#0f172a";
-
   return (
     <span role="img" aria-label={label} className={`relative inline-block shrink-0 ${className}`}>
-      <Seal
-        seed={seed}
-        fine={hero}
-        color={sealColor}
-        accent={hero ? accentColor : undefined}
-        className={`absolute inset-[15%] size-[70%] ${onVault ? "opacity-70" : hero ? (isDark ? "opacity-75" : "opacity-55") : "opacity-75"}`}
-      />
       <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 size-full">
         {Array.from({ length: seats }, (_, i) => {
           const from = i * step - Math.PI / 2 + gap / 2;

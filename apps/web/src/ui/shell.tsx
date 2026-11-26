@@ -120,12 +120,16 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1 text-[13px] md:gap-1.5 lg:gap-2.5">
-            <span className="pill-badge hidden text-warn xl:inline-flex">{t("Test mode")}</span>
+            <span className="hidden items-center gap-1.5 text-[12px] text-muted xl:inline-flex">
+              <span aria-hidden className="size-1.5 rounded-full bg-warn" />
+              {t("Test mode")}
+            </span>
             {owed > 0 && (
               <Link
                 to="/activity"
-                className="btn-ink tiny-caps hidden whitespace-nowrap rounded-[5px] px-2.5 py-1 font-semibold sm:inline-flex"
+                className="tap hidden items-center gap-1.5 whitespace-nowrap font-semibold text-[13px] text-hot hover:underline sm:inline-flex"
               >
+                <span aria-hidden className="size-1.5 rounded-full bg-hot" />
                 {t("{n} needs you", { n: owed })}
               </Link>
             )}

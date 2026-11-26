@@ -71,8 +71,8 @@ export function InstallRow() {
   if (done || inPreview) return null;
   return (
     <div className="paper flex items-center gap-3 px-3.5 py-2.5">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[5px] bg-sunk text-ink-2">
-        <Icon name="down" size={16} />
+      <span aria-hidden className="shrink-0 text-muted">
+        <Icon name="down" size={18} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-[13.5px]">{t("Put Ajo on your phone")}</span>
@@ -102,8 +102,8 @@ export function InstallBand() {
   };
   return (
     <div className="paper mb-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 px-3.5 py-2.5">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[5px] bg-sunk text-ink-2">
-        <Icon name="down" size={16} />
+      <span aria-hidden className="shrink-0 text-muted">
+        <Icon name="down" size={18} />
       </span>
       <span className="min-w-0 flex-1 basis-[180px]">
         <span className="block font-semibold text-[13.5px]">{t("Put Ajo on your phone")}</span>
