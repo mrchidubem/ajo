@@ -261,7 +261,7 @@ function RingPreview({ draft }: { draft: Draft }) {
           <SealedRing seed={draft.name || "your circle"}>
             <NameRing
               names={seats}
-              unpaid={seats.flatMap((_, i) => (i === 0 ? [] : [i]))}
+              open={seats.flatMap((_, i) => (i === 0 ? [] : [i]))}
               label={t("{a} of {b} joined", { a: 1, b: count })}
             >
               <p className="tiny-caps text-muted">{t("Each pot")}</p>

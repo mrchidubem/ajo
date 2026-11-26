@@ -47,8 +47,8 @@ export const Stamp = ({
 };
 export const stampLean = (_i: number) => 0;
 
-/** The signature: a geometric ring made of the members' names. Paid names are solid; unpaid names are outlined. */
-export function NameRing({
+/** The landing page's ring, exactly as approved there. The signature: a geometric ring made of the members' names. Paid names are solid; unpaid names are outlined. */
+export function NameRingClassic({
   names,
   unpaid = [],
   size = 600,
@@ -119,6 +119,86 @@ export function NameRing({
       </svg>
       {children && (
         <div className="absolute inset-0 flex flex-col items-center justify-center px-[18%] text-center">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The signature: the circle is its members. One segment per member (ink when paid, red when not), and each
+ * name beside its segment, in normal case, red until that member has paid. */
+export function NameRing({
+  names,
+  unpaid = [],
+  size = 600,
+  light,
+  children,
+  label,
+  open = [],
+}: {
+  names: string[];
+  unpaid?: number[];
+  open?: number[];
+  size?: number;
+  light?: boolean;
+  children?: ReactNode;
+  label: string;
+}) {
+  const seats = Math.max(1, names.length);
+  const ring = size * 0.34;
+  const textR = size * 0.4;
+  const font = size * 0.045;
+  const ink = light ? "#ffffff" : "var(--color-ink)";
+  const quiet = light ? "rgb(255 255 255 / 0.72)" : "var(--color-ink-2)";
+  const accent = light ? "#ff784f" : "var(--color-hot)";
+  const track = light ? "rgb(255 255 255 / 0.16)" : "var(--color-line)";
+  const step = (2 * Math.PI) / seats;
+  const gap = Math.min(0.08, step * 0.18);
+  const at = (rr: number, angle: number) => [size / 2 + rr * Math.cos(angle), size / 2 + rr * Math.sin(angle)] as const;
+  return (
+    <div style={{ width: "100%", maxWidth: size, aspectRatio: "1 / 1" }} className="relative mx-auto">
+      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="block size-full overflow-visible">
+        <circle cx={size / 2} cy={size / 2} r={ring} fill="none" stroke={track} strokeWidth={size * 0.022} />
+        {names.map((_, i) => {
+          const from = i * step - Math.PI / 2 + gap / 2;
+          const to = (i + 1) * step - Math.PI / 2 - gap / 2;
+          const [x0, y0] = at(ring, from);
+          const [x1, y1] = at(ring, to);
+          const out = unpaid.includes(i);
+          return (
+            <path
+              key={`seg-${i}`}
+              d={`M${x0.toFixed(2)} ${y0.toFixed(2)}A${ring} ${ring} 0 ${to - from > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`}
+              fill="none"
+              stroke={open.includes(i) ? track : out ? accent : ink}
+              strokeWidth={size * 0.022}
+              strokeLinecap="round"
+            />
+          );
+        })}
+        {names.map((n, i) => {
+          // each name sits upright beside the middle of its own segment, like a label on a chart
+          const mid = (i + 0.5) * step - Math.PI / 2;
+          const [x, y] = at(textR, mid);
+          const side = Math.cos(mid);
+          return (
+            <text
+              key={`name-${i}`}
+              x={x.toFixed(1)}
+              y={y.toFixed(1)}
+              dominantBaseline="middle"
+              textAnchor={side > 0.3 ? "start" : side < -0.3 ? "end" : "middle"}
+              style={{ fontSize: font, fontWeight: 550 }}
+              fill={open.includes(i) ? "var(--color-muted)" : unpaid.includes(i) ? accent : quiet}
+            >
+              {n}
+            </text>
+          );
+        })}
+      </svg>
+      {children && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-[22%] text-center">
           {children}
         </div>
       )}

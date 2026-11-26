@@ -13,10 +13,10 @@ import { faqs } from "../lib/faqs";
 import { naira } from "../lib/format";
 import { demoOnly } from "../lib/api";
 import { LangToggle, useLang } from "../lib/lang";
-import { Badge, Icon, NameRing, Stamp, ThemeToggle } from "../ui";
+import { Badge, Icon, NameRingClassic, Stamp, ThemeToggle } from "../ui";
 import { useInstallAction } from "../ui/phone";
 import { LangSelect } from "../ui/pickers";
-import { SealedRing } from "../ui/seal";
+import { SealedRingClassic } from "../ui/seal";
 import { Brand } from "../ui/brand";
 
 const MEMBERS = ["Ada Obi", "Bola Ade", "Blessing", "Dayo Musa", "Efe Okon"];
@@ -399,8 +399,8 @@ function Story() {
             </div>
           </div>
           <div className="cover-pod order-1 p-5 md:order-2 md:p-6">
-            <SealedRing seed="office" forceLightTheme>
-              <NameRing names={MEMBERS} unpaid={unpaid} label={beats[last]!}>
+            <SealedRingClassic seed="office" forceLightTheme>
+              <NameRingClassic names={MEMBERS} unpaid={unpaid} label={beats[last]!}>
                 <p className="tiny-caps text-muted">{step >= last ? t("Sent to Blessing") : t("In the pot")}</p>
                 <p className="display my-1.5 text-[length:min(10cqi,46px)] tabular-nums">
                   <CountTo value={paid * 1_000_000} />
@@ -414,8 +414,8 @@ function Story() {
                 ) : (
                   <p className="tiny-caps text-muted">{t("{a} of {b} paid", { a: paid, b: 5 })}</p>
                 )}
-              </NameRing>
-            </SealedRing>
+              </NameRingClassic>
+            </SealedRingClassic>
           </div>
         </div>
       </div>

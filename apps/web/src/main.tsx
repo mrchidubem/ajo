@@ -132,8 +132,9 @@ function Root() {
 }
 
 applyLowData();
-// the offline copy is for real accounts on the real site: never the demo, the preview frames, or a laptop's dev server
-if (import.meta.env.PROD && !isDemo && !inPreview && "serviceWorker" in navigator) {
+// the service worker on every page of the real site, the demo too, so a phone installs Ajo as a full-screen app
+// rather than a browser shortcut; never in preview frames or a laptop's dev server. It only saves account reads.
+if (import.meta.env.PROD && !inPreview && "serviceWorker" in navigator) {
   window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 

@@ -139,6 +139,17 @@ export function SealMeter({
 
 /** The ring of names, lying on the circle's geometric security seal. Adapts to Light & Dark themes natively. */
 export function SealedRing({
+  children,
+}: { seed?: string; forceLightTheme?: boolean; forceDarkSurface?: boolean; children: ReactNode }) {
+  return (
+    <div className="relative mx-auto w-full max-w-[min(100%,216px)] [container-type:inline-size] sm:max-w-[244px] lg:max-w-[272px]">
+      <div className="relative">{children}</div>
+    </div>
+  );
+}
+
+/** The ring of names, lying on the circle's geometric security seal. Adapts to Light & Dark themes natively. */
+export function SealedRingClassic({
   seed,
   forceLightTheme,
   forceDarkSurface,
