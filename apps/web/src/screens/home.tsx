@@ -31,6 +31,7 @@ import {
   Icon,
   Loaded,
   LinkButton,
+  MaskToggle,
   Page,
   Paper,
   Scroll,
@@ -39,6 +40,7 @@ import {
   TextLink,
   td,
   th,
+  useAmountsHidden,
 } from "../ui";
 
 export function circleState(c: CircleSummaryDto, t: ReturnType<typeof useLang>["t"]) {
@@ -136,8 +138,10 @@ function OpenInvite() {
 export function Home() {
   const { t } = useLang();
   const me = useMe();
+  const masked = useAmountsHidden();
   const home = useQuery<HomeDto>("/me/home");
   const activity = useQuery<ActivityDto>("/me/activity");
+  const shownNaira = (minor: number) => (masked ? "₦ ••••••" : naira(minor));
   return (
     <Loaded query={home} whole>
       {(h) => {
@@ -145,25 +149,25 @@ export function Home() {
         if (!h.circles.length) {
           return (
             <div className="rise desk">
-              <Cover top>
+              <Cover top className="page-cover">
                 <Seal
                   seed={me.name}
                   fine
-                  className="pointer-events-none absolute -top-24 -right-36 w-[380px] max-w-none opacity-20 md:-right-10 md:w-[460px]"
+                  className="pointer-events-none absolute -top-24 -right-36 hidden w-[380px] max-w-none opacity-20 md:block md:-right-10 md:w-[460px]"
                 />
-                <div className="relative py-7 md:py-11">
-                  <h1 className="display max-w-[20ch] text-[22px] md:text-[28px]">
+                <div className="paper relative p-5 md:rounded-none md:border-0 md:bg-transparent md:px-0 md:py-10">
+                  <h1 className="display max-w-[20ch] text-[21px] md:text-[28px]">
                     {t("{name}, start your first circle.", { name: firstName(me.name) })}
                   </h1>
-                  <p className="mt-2.5 max-w-[48ch] text-[14.5px] text-ink-2">
+                  <p className="mt-2 max-w-[48ch] text-[14px] text-ink-2">
                     {t("Create one and invite your people, or open an invite link someone sent you.")}
                   </p>
-                  <LinkButton to="/circles/new" kind="hot" size="l" className="mt-5">
-                    {t("Create a circle")} <Icon name="arrow" size={16} />
+                  <LinkButton to="/circles/new" kind="ink" size="l" className="mt-4 md:mt-5">
+                    {t("Create a circle")} <Icon name="arrow" size={15} />
                   </LinkButton>
                 </div>
               </Cover>
-              <div className="mx-auto mt-5 grid max-w-[1240px] gap-4 md:mt-6">
+              <div className="mx-auto mt-3.5 grid max-w-[1240px] gap-3.5 md:mt-6 md:gap-4">
                 <InstallBand />
                 <OpenInvite />
               </div>
@@ -176,49 +180,111 @@ export function Home() {
         const kpis = [
           [
             t("Saved this year"),
-            naira(h.savedThisYearMinor),
+            shownNaira(h.savedThisYearMinor),
             h.savedCircles === 1 ? t("Across 1 circle") : t("Across {n} circles", { n: h.savedCircles }),
             "ring",
           ],
           [
             t("Your next pot"),
-            h.nextPot ? naira(h.nextPot.amountMinor) : "₦0",
+            h.nextPot ? shownNaira(h.nextPot.amountMinor) : shownNaira(0),
             h.nextPot ? `${h.nextPot.circle}, ${dayLong(h.nextPot.date)}` : t("None coming up"),
             "calendar",
           ],
           [
             t("Received so far"),
-            naira(h.receivedMinor),
+            shownNaira(h.receivedMinor),
             h.receivedCount === 1 ? t("1 pot") : t("{n} pots", { n: h.receivedCount }),
             "bank",
           ],
         ] as const;
 
+        const quickActions = [
+          ["/circles/new", t("New circle"), "plus"],
+          ["/calendar", t("Coming up"), "calendar"],
+          ["/payments", t("Payments"), "card"],
+          ["/activity", t("Activity"), "bell"],
+        ] as const;
+
         return (
           <div className="rise desk">
-            <Cover top>
-              <div className="relative grid items-center gap-5 py-5 md:py-7 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,400px)] lg:gap-10">
-                <div className="min-w-0">
-                  <span className="tiny-caps inline-flex items-center gap-1.5 rounded-[5px] border border-line bg-sunk px-2.5 py-1 text-ink-2">
-                    <span aria-hidden className={`size-1.5 rounded-full ${owed ? "bg-hot" : "bg-good"}`} />
-                    {owed ? owed.circle : t("Your circles")}
+            {/* MOBILE (< 768px): Compact Solid Obsidian-Slate Balance Card + Monochrome Action Grid */}
+            <div className="md:hidden">
+              <section className="vault-card p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-white/70">
+                    <span>{t("Saved this year")}</span>
+                    <MaskToggle onVault />
                   </span>
-                  <h1 className="display mt-2.5 max-w-[22ch] text-[22px] leading-[1.18] md:text-[26px]">
+                  <span className="font-mono text-[11.5px] text-white/65">
+                    {h.savedCircles === 1 ? t("Across 1 circle") : t("Across {n} circles", { n: h.savedCircles })}
+                  </span>
+                </div>
+                <h1 className="display mt-1.5 text-[26px] text-white tabular-nums leading-none">
+                  {shownNaira(h.savedThisYearMinor)}
+                </h1>
+                <p className="mt-2 truncate text-[12.5px] text-white/75">
+                  {owed
+                    ? `${owed.circle} · ${shownNaira(owed.amountMinor)} · ${dayLong(owed.dueOn)}`
+                    : h.nextPot
+                      ? `${h.nextPot.circle} · ${shownNaira(h.nextPot.amountMinor)} · ${dayLong(h.nextPot.date)}`
+                      : t("{name}, you're *all paid up.*", { name: firstName(me.name) }).replace(/\*/g, "")}
+                </p>
+                <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                  {owed ? (
+                    <>
+                      <Link
+                        to={`/circles/${owed.circleId}`}
+                        className="vault-cta min-h-[34px] px-3.5 font-semibold text-[12.5px]"
+                      >
+                        {t("Pay {name}", { name: owed.circle })} <Icon name="arrow" size={14} />
+                      </Link>
+                      <ReadAloud text={ownedSentence(owed, t)} onVault />
+                    </>
+                  ) : (
+                    <>
+                      <Link to="/circles/new" className="vault-cta min-h-[34px] px-3.5 font-semibold text-[12.5px]">
+                        <Icon name="plus" size={14} /> {t("New circle")}
+                      </Link>
+                      <Link to="/circles" className="vault-pill min-h-[34px] px-3 font-medium text-[12.5px]">
+                        {t("Circles")}
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </section>
+
+              <nav aria-label={t("Your circles")} className="mt-2.5 grid grid-cols-4 gap-2">
+                {quickActions.map(([to, label, icon]) => (
+                  <Link key={to} to={to} className="quick-tile">
+                    <Icon name={icon} size={18} />
+                    <span className="max-w-full truncate font-medium text-[11.5px]">{label}</span>
+                  </Link>
+                ))}
+              </nav>
+            </div>
+
+            {/* DESKTOP (>= 768px): Calm Institutional <Cover> Stage + Signature Ring Payout Pod */}
+            <Cover top className="hidden md:block">
+              <div className="relative grid items-center gap-6 py-7 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,400px)] lg:gap-10">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="tiny-caps inline-flex items-center gap-1.5 rounded-[5px] border border-line bg-sunk px-2.5 py-1 text-ink-2">
+                      <span aria-hidden className={`size-1.5 rounded-full ${owed ? "bg-hot" : "bg-good"}`} />
+                      {owed ? owed.circle : t("Your circles")}
+                    </span>
+                    <MaskToggle />
+                  </div>
+                  <h1 className="display mt-2.5 max-w-[22ch] text-[26px] leading-[1.18]">
                     <Headline owed={owed} first={firstName(me.name)} />
                   </h1>
                   {owed && (
                     <>
-                      <p className="mt-2 max-w-[50ch] text-[14px] text-ink-2 leading-relaxed md:text-[14.5px]">
+                      <p className="mt-2 max-w-[50ch] text-[14.5px] text-ink-2 leading-relaxed">
                         {ownedSentence(owed, t)}
                       </p>
-                      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2.5 md:mt-5">
-                        <LinkButton
-                          to={`/circles/${owed.circleId}`}
-                          kind="hot"
-                          size="l"
-                          className="w-full sm:w-auto sm:px-6"
-                        >
-                          {t("Pay {name}", { name: owed.circle })} <Icon name="arrow" size={16} />
+                      <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                        <LinkButton to={`/circles/${owed.circleId}`} kind="ink" size="l" className="px-6">
+                          {t("Pay {name}", { name: owed.circle })} <Icon name="arrow" size={15} />
                         </LinkButton>
                         <ReadAloud text={ownedSentence(owed, t)} />
                       </div>
@@ -226,9 +292,8 @@ export function Home() {
                   )}
                 </div>
 
-                {/* Precision Dual-Tone Seal Payout Pod */}
                 <div className="cover-pod overflow-hidden">
-                  <div className="flex items-center gap-4 px-4 py-3.5 md:px-5 md:py-4">
+                  <div className="flex items-center gap-4 px-5 py-4">
                     <SealMeter
                       seed={seal}
                       total={heroMeter.total}
@@ -236,7 +301,7 @@ export function Home() {
                       hot={heroMeter.hot}
                       hero
                       label={heroMeter.word || t("Your circles")}
-                      className="size-[68px] md:size-[76px]"
+                      className="size-[72px]"
                     />
                     <div className="min-w-0 flex-1">
                       {owed ? (
@@ -246,14 +311,14 @@ export function Home() {
                               ? t("You receive")
                               : t("{name} receives", { name: firstName(owed.recipientName) })}
                           </p>
-                          <p className="display mt-1 text-[23px] tabular-nums md:text-[25px]">{naira(owed.potMinor)}</p>
+                          <p className="display mt-1 text-[24px] tabular-nums">{shownNaira(owed.potMinor)}</p>
                           <p className="type mt-0.5 truncate text-[12px] text-muted">{dayLong(owed.dueOn)}</p>
                         </>
                       ) : (
                         <>
                           <p className="tiny-caps text-muted">{t("Your next pot")}</p>
-                          <p className="display mt-1 text-[23px] tabular-nums md:text-[25px]">
-                            {h.nextPot ? naira(h.nextPot.amountMinor) : "₦0"}
+                          <p className="display mt-1 text-[24px] tabular-nums">
+                            {h.nextPot ? shownNaira(h.nextPot.amountMinor) : shownNaira(0)}
                           </p>
                           {h.nextPot && (
                             <p className="type mt-0.5 truncate text-[12px] text-muted">{dayLong(h.nextPot.date)}</p>
@@ -263,7 +328,7 @@ export function Home() {
                     </div>
                   </div>
                   {activeCircle && (
-                    <div className="flex items-center justify-between gap-3 border-line border-t bg-sunk/60 px-4 py-2 text-[12px] md:px-5">
+                    <div className="flex items-center justify-between gap-3 border-line border-t bg-sunk/60 px-5 py-2 text-[12px]">
                       <span className="truncate font-medium text-ink-2">
                         {activeCircle.name}
                         {activeCircle.cycle
@@ -282,7 +347,16 @@ export function Home() {
               </div>
             </Cover>
 
-            <div className="mx-auto mt-5 max-w-[1240px] md:mt-6">
+            <div className="mx-auto mt-2.5 max-w-[1240px] md:mt-6">
+              {/* Mobile: Compact 2-Column Side-by-Side Pots */}
+              <div className="mb-2.5 grid grid-cols-2 gap-2 sm:hidden">
+                {kpis.slice(1).map(([label, value, note, icon]) => (
+                  <div key={label} className="paper px-3.5 py-2.5">
+                    <Stat label={label} value={value} note={note} icon={icon} />
+                  </div>
+                ))}
+              </div>
+
               <InstallBand />
               {h.nextPot && (
                 <PotBand
@@ -294,11 +368,11 @@ export function Home() {
               )}
               <DebtsBand debts={h.debts} />
 
-              {/* Executive 3-Column KPI Strip */}
-              <Paper className="mb-4 md:mb-5">
-                <div className="grid grid-cols-1 divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {/* Tablet & Desktop: Calm Monochrome 3-Column KPI Strip */}
+              <Paper className="mb-4 hidden sm:block md:mb-5">
+                <div className="grid grid-cols-3 divide-x divide-line">
                   {kpis.map(([label, value, note, icon]) => (
-                    <div key={label} className="px-4 py-3.5 md:px-5">
+                    <div key={label} className="px-4 py-4 md:px-5">
                       <Stat label={label} value={value} note={note} icon={icon} />
                     </div>
                   ))}
@@ -371,39 +445,29 @@ export function Home() {
 
                 <Paper title={t("Lately")} right={<TextLink to="/activity">{t("Everything")}</TextLink>}>
                   <ul className="divide-y divide-line">
-                    {(activity.data?.rows ?? []).slice(0, 5).map((a) => {
-                      const isJoin = a.kind === "joined" || a.kind === "left";
-                      const isPayout = a.kind === "payout";
-                      return (
-                        <li key={a.at + a.title}>
-                          <Link
-                            to={activityLink(a)}
-                            className="group flex items-start gap-3 px-4 py-2.5 transition-colors hover:bg-sunk md:px-5"
+                    {(activity.data?.rows ?? []).slice(0, 5).map((a) => (
+                      <li key={a.at + a.title}>
+                        <Link
+                          to={activityLink(a)}
+                          className="group flex items-start gap-3 px-4 py-2.5 transition-colors hover:bg-sunk md:px-5"
+                        >
+                          <span
+                            aria-hidden
+                            className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-[5px] border border-line bg-sunk text-ink-2"
                           >
-                            <span
-                              aria-hidden
-                              className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-[5px] border ${
-                                isJoin
-                                  ? "border-line bg-sunk text-ink-2"
-                                  : isPayout
-                                    ? "border-hot/20 bg-hot-tint text-hot"
-                                    : "border-good/20 bg-good-tint text-good"
-                              }`}
-                            >
-                              <Icon name={activityIcon(a.kind)} size={13} />
+                            <Icon name={activityIcon(a.kind)} size={13} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-medium text-[13.5px] leading-snug group-hover:text-hot">
+                              {activityTitle(a, t)}
                             </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block font-medium text-[13.5px] leading-snug group-hover:text-hot">
-                                {activityTitle(a, t)}
-                              </span>
-                              <span className="type mt-0.5 block text-[11.5px] text-muted">
-                                {a.circle} · {moment(a.at)}
-                              </span>
+                            <span className="type mt-0.5 block text-[11.5px] text-muted">
+                              {a.circle} · {moment(a.at)}
                             </span>
-                          </Link>
-                        </li>
-                      );
-                    })}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
                     {activity.data && !activity.data.rows.length && (
                       <li className="px-4 py-4 text-[13.5px] text-muted md:px-5">{t("Nothing yet.")}</li>
                     )}
@@ -521,15 +585,15 @@ export function Payments() {
             )
           }
         >
-          <Paper className="mb-4 md:mb-5">
+          <Paper className="mb-3.5 md:mb-5">
             <div className="grid grid-cols-1 divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <div className="px-4 py-3.5 md:px-5">
+              <div className="px-4 py-3 md:px-5 md:py-3.5">
                 <Stat label={t("Paid this year")} value={naira(p.paidThisYearMinor)} icon="up" />
               </div>
-              <div className="px-4 py-3.5 md:px-5">
+              <div className="px-4 py-3 md:px-5 md:py-3.5">
                 <Stat label={t("Received this year")} value={naira(p.receivedThisYearMinor)} icon="bank" />
               </div>
-              <div className="px-4 py-3.5 md:px-5">
+              <div className="px-4 py-3 md:px-5 md:py-3.5">
                 <Stat
                   label={t("Paid on time")}
                   value={p.total ? `${Math.round((p.onTime / p.total) * 100)}%` : "–"}
@@ -544,7 +608,7 @@ export function Payments() {
               <p className="py-4 text-[14px] text-muted">{t("No payments yet.")}</p>
             ) : (
               <Scroll>
-                <table className="ledger w-full min-w-[640px] text-[13.5px]">
+                <table className="ledger w-full text-[13.5px]">
                   <thead>
                     <tr className="border-line border-b">
                       <th className={th}>{t("Date")}</th>

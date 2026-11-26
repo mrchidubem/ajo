@@ -50,6 +50,7 @@ import {
   Loaded,
   LinkButton,
   Loading,
+  MaskToggle,
   NameRing,
   Notice,
   Page,
@@ -62,6 +63,7 @@ import {
   stampLean,
   td,
   th,
+  useAmountsHidden,
 } from "../ui";
 import { DateField, LangSelect, Picker } from "../ui/pickers";
 import { Seal, SealedRing, SealMeter } from "../ui/seal";
@@ -119,12 +121,15 @@ export function Circles() {
               </LinkButton>
             </Card>
           ) : (
-            <ul className="paper">
+            <ul className="grid gap-2.5 md:block md:gap-0 md:rounded-[8px] md:border md:border-line md:bg-card md:overflow-clip">
               {list.map((c) => {
                 const state = circleState(c, t);
                 const meter = circleMeter(c, t);
                 return (
-                  <li key={c.id} className="border-line border-b last:border-b-0">
+                  <li
+                    key={c.id}
+                    className="paper md:rounded-none md:border-x-0 md:border-t-0 md:border-b md:border-line md:last:border-b-0"
+                  >
                     <Link
                       to={`/circles/${c.id}`}
                       className="group grid grid-cols-[36px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 px-4 py-3 transition-colors hover:bg-sunk md:grid-cols-[40px_minmax(0,1.5fr)_auto] md:gap-x-3.5 md:px-5"
@@ -597,20 +602,22 @@ export function CircleDetail() {
         };
         return (
           <div className="rise desk">
-            <Cover top>
-              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2.5 pt-4 pb-3 md:pt-6 md:pb-4">
-                <div className="min-w-0">
-                  <h1 className="display text-[22px] md:text-[26px]">{c.name}</h1>
-                  <p className="mt-1 text-[13px] text-ink-2 md:text-[14px]">{sub}</p>
+            <Cover top className="page-cover">
+              <div className="paper mb-3.5 px-4 pt-3.5 md:mb-0 md:rounded-none md:border-0 md:bg-transparent md:px-0 md:pt-0">
+                <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2.5 pb-3 md:pt-6 md:pb-4">
+                  <div className="min-w-0">
+                    <h1 className="display text-[20px] md:text-[26px]">{c.name}</h1>
+                    <p className="mt-0.5 text-[12.5px] text-muted md:mt-1 md:text-[14px] md:text-ink-2">{sub}</p>
+                  </div>
+                  <ShareRing d={d} />
                 </div>
-                <ShareRing d={d} />
+                <CircleTabs label={c.name} tabs={tabs.filter(([path]) => !off(path))} id={id} />
               </div>
-              <CircleTabs label={c.name} tabs={tabs.filter(([path]) => !off(path))} id={id} />
             </Cover>
             <PotDay d={d} />
             {!tab && <Overview d={d} id={id} reload={detail.reload} />}
             {tab && (
-              <div className="mx-auto mt-5 max-w-[1240px] md:mt-6">
+              <div className="mx-auto mt-3.5 max-w-[1240px] md:mt-6">
                 {tab === "members" && <MembersTab d={d} id={id} />}
                 {tab === "schedule" && <ScheduleTab d={d} />}
                 {tab === "statement" && <StatementTab id={id} />}
@@ -830,6 +837,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
     );
   }
 
+  const masked = useAmountsHidden();
   const unpaid = d.members.flatMap((m, i) => (m.status === "paid" ? [] : [i]));
   const iOwe = cur.myStatus !== "paid";
   const everyonePaid = unpaid.length === 0;
@@ -839,52 +847,60 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
   const canRemind = (m: MemberDto) => !m.isMe && m.status !== "paid" && cur.status === "open" && days <= 3;
   return (
     <>
-      <Cover>
-        <div className="grid items-center gap-6 border-line border-t py-5 md:py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-12">
-          {/* what you have to do comes first, on a phone as well: the ring follows it */}
-          <div className="min-w-0">
-            {iOwe ? (
-              <>
-                <h2 className="display text-[20px] md:text-[24px]">
-                  {inked(
-                    unpaid.length === 1
-                      ? t("Your name is the only one *missing.*")
-                      : t("Your name is still *missing.*"),
-                  )}
-                </h2>
-                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2.5 md:mt-5">
-                  {d.circle.moneyMode === "cash" ? (
-                    <LinkButton to={`/circles/${id}/cash`} kind="hot" size="l" className="w-full sm:w-auto sm:px-7">
-                      {t("Record your cash")}
-                    </LinkButton>
-                  ) : (
-                    <Button kind="hot" size="l" className="w-full sm:w-auto sm:px-7" onClick={() => setSheet(true)}>
-                      {t("Pay {amount}", { amount: naira(d.circle.contributionMinor) })}
-                    </Button>
-                  )}
-                  <ReadAloud
-                    text={t("You owe {amount} to {circle}. It is due on {date}.", {
-                      amount: naira(d.circle.contributionMinor),
-                      circle: d.circle.name,
-                      date: dayFull(cur.dueOn),
-                    })}
-                  />
-                </div>
-                <p className={`mt-3 text-[13.5px] ${days < 0 ? "font-bold text-hot" : "text-ink-2"}`}>
-                  {days < 0
-                    ? t("{n} days late. {name} is waiting.", { n: -days, name: firstName(cur.recipientName) })
-                    : t("Due {date}", { date: dayFull(cur.dueOn) })}
-                </p>
-                {d.circle.moneyMode === "online" && (
-                  <Link
-                    to={`/circles/${id}/disputes`}
-                    className="mt-1.5 inline-block font-semibold text-[13px] underline underline-offset-4"
-                  >
-                    {t("I paid but it doesn't show")}
-                  </Link>
+      <div className="mx-auto mt-3.5 grid max-w-[1240px] items-stretch gap-3.5 md:mt-5 md:gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,420px)] lg:gap-5">
+        {iOwe ? (
+          <div className="paper flex flex-col justify-between p-4 md:p-7">
+            <div>
+              <div className="flex items-center justify-between gap-2 border-line border-b pb-3">
+                <span className="tiny-caps inline-flex items-center gap-1.5 rounded-[5px] border border-line bg-sunk px-2.5 py-1 text-ink-2">
+                  <span aria-hidden className="size-1.5 rounded-full bg-hot" />
+                  {t("Cycle {a} of {b}", { a: cur.number, b: d.cycles.length })}
+                </span>
+                <MaskToggle />
+              </div>
+              <h2 className="display mt-4 text-[20px] md:text-[25px]">
+                {inked(
+                  unpaid.length === 1 ? t("Your name is the only one *missing.*") : t("Your name is still *missing.*"),
                 )}
-              </>
-            ) : everyonePaid ? (
+              </h2>
+              <div className="mt-4 flex flex-wrap items-center gap-2.5 md:mt-5">
+                {d.circle.moneyMode === "cash" ? (
+                  <LinkButton to={`/circles/${id}/cash`} kind="ink" size="l" className="w-full sm:w-auto sm:px-7">
+                    {t("Record your cash")}
+                  </LinkButton>
+                ) : (
+                  <Button kind="ink" size="l" className="w-full sm:w-auto sm:px-7" onClick={() => setSheet(true)}>
+                    {t("Pay {amount}", { amount: naira(d.circle.contributionMinor) })}
+                  </Button>
+                )}
+                <ReadAloud
+                  text={t("You owe {amount} to {circle}. It is due on {date}.", {
+                    amount: naira(d.circle.contributionMinor),
+                    circle: d.circle.name,
+                    date: dayFull(cur.dueOn),
+                  })}
+                />
+              </div>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-line border-t pt-3.5">
+              <p className={`text-[13px] ${days < 0 ? "font-bold text-hot" : "text-muted"}`}>
+                {days < 0
+                  ? t("{n} days late. {name} is waiting.", { n: -days, name: firstName(cur.recipientName) })
+                  : t("Due {date}", { date: dayFull(cur.dueOn) })}
+              </p>
+              {d.circle.moneyMode === "online" && (
+                <Link
+                  to={`/circles/${id}/disputes`}
+                  className="font-medium text-[12.5px] text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+                >
+                  {t("I paid but it doesn't show")}
+                </Link>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="paper flex flex-col justify-center p-5 md:p-7">
+            {everyonePaid ? (
               <EveryonePaid d={d} iReceive={iReceive} hasAccount={!!me.payoutAccount} />
             ) : (
               <h2 className="display text-[20px] md:text-[24px]">
@@ -892,26 +908,29 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
               </h2>
             )}
           </div>
-          <div className="cover-pod px-4 py-4 md:px-5 md:py-5">
-            <SealedRing seed={d.circle.id}>
-              <NameRing
-                names={names}
-                unpaid={unpaid}
-                label={t("{a} of {b} have paid. Names not yet paid are shown as an outline.", {
-                  a: cur.paidCount,
-                  b: cur.memberCount,
-                })}
-              >
-                <p className="tiny-caps text-muted">
-                  {iReceive ? t("You receive") : t("{name} receives", { name: firstName(cur.recipientName) })}
-                </p>
-                <p className="display my-1.5 text-[length:min(10cqi,48px)]">{naira(cur.potMinor)}</p>
-                <p className="tiny-caps text-muted">{t("Cycle {a} of {b}", { a: cur.number, b: d.cycles.length })}</p>
-              </NameRing>
-            </SealedRing>
-          </div>
+        )}
+
+        <div className="paper flex items-center justify-center px-4 py-5 md:px-6 md:py-6">
+          <SealedRing seed={d.circle.id}>
+            <NameRing
+              names={names}
+              unpaid={unpaid}
+              label={t("{a} of {b} have paid. Names not yet paid are shown as an outline.", {
+                a: cur.paidCount,
+                b: cur.memberCount,
+              })}
+            >
+              <p className="tiny-caps text-muted">
+                {iReceive ? t("You receive") : t("{name} receives", { name: firstName(cur.recipientName) })}
+              </p>
+              <p className="display my-1.5 text-[length:min(10cqi,48px)]">
+                {masked ? "₦ ••••••" : naira(cur.potMinor)}
+              </p>
+              <p className="tiny-caps text-muted">{t("Cycle {a} of {b}", { a: cur.number, b: d.cycles.length })}</p>
+            </NameRing>
+          </SealedRing>
         </div>
-      </Cover>
+      </div>
       {myTurn && !(iReceive && everyonePaid) && (
         <div className="mx-auto mt-5 max-w-[1240px] md:mt-6">
           <PotBand
@@ -1299,7 +1318,7 @@ function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
     <Card>
       <CardHead title={t("Members")} sub={t("{a} of {b} joined", { a: d.members.length, b: d.circle.maxMembers })} />
       <Scroll>
-        <table className="ledger w-full min-w-[560px] text-[14px]">
+        <table className="ledger w-full text-[14px]">
           <thead>
             <tr className="border-line border-b">
               <th className={th}>{t("Member")}</th>
@@ -1454,7 +1473,7 @@ function StatementTab({ id }: { id: string }) {
               </p>
             ) : (
               <Scroll>
-                <table className="ledger w-full min-w-[640px] text-[14px]">
+                <table className="ledger w-full text-[14px]">
                   <thead>
                     <tr className="border-line border-b">
                       <th className={th}>{t("Date")}</th>

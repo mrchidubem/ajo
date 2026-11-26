@@ -361,7 +361,7 @@ export function Admin() {
                 }
               />
               <Scroll>
-                <table className="ledger w-full min-w-[960px] text-[13px]">
+                <table className="ledger w-full text-[13px]">
                   <thead>
                     <tr className="border-line border-b">
                       <th className={th}>Time</th>
@@ -374,11 +374,19 @@ export function Admin() {
                   <tbody className="divide-y divide-line">
                     {o.audit.map((a) => (
                       <tr key={a.id}>
-                        <td className={`${td} whitespace-nowrap font-mono text-[12px] text-muted`}>{moment(a.at)}</td>
-                        <td className={td}>{a.actor ?? <Badge>system</Badge>}</td>
-                        <td className={`${td} font-mono text-[12px]`}>{a.action}</td>
-                        <td className={`${td} break-all text-ink-2`}>{a.target}</td>
-                        <td className={`${td} max-w-[320px] break-all font-mono text-[12px] text-muted`}>
+                        <td className={`${td} whitespace-nowrap font-mono text-[12px] text-muted`} data-c="sub">
+                          {moment(a.at)}
+                        </td>
+                        <td className={td} data-c="end">
+                          {a.actor ?? <Badge>system</Badge>}
+                        </td>
+                        <td className={`${td} font-mono text-[12px]`} data-c="lead">
+                          {a.action}
+                        </td>
+                        <td className={`${td} break-all text-ink-2`} data-c="sub">
+                          {a.target}
+                        </td>
+                        <td className={`${td} max-w-[320px] break-all font-mono text-[12px] text-muted`} data-c="sub">
                           {a.detail ? JSON.stringify(a.detail) : ""}
                         </td>
                       </tr>

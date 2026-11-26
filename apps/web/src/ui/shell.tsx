@@ -5,7 +5,7 @@ import { demoOnly, inPreview, isDemo } from "../lib/api";
 import { useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import { Icon, ThemeToggle } from ".";
+import { Avatar, Icon, ThemeToggle } from ".";
 import { Brand } from "./brand";
 import { Bell } from "./live";
 import { Search } from "./search";
@@ -34,7 +34,7 @@ function OfflineLine() {
 export function Shell({ children }: { children: ReactNode }) {
   const me = useMe();
   const { t } = useLang();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const home = useQuery<HomeDto>("/me/home");
   const owed = home.data?.owed.length ?? 0;
 
@@ -51,9 +51,19 @@ export function Shell({ children }: { children: ReactNode }) {
     { to: "/payments", label: t("Payments") },
     { to: "/activity", label: t("Activity") },
   ];
+  const isRootTab =
+    pathname === "/" ||
+    pathname === "/circles" ||
+    pathname === "/calendar" ||
+    pathname === "/payments" ||
+    (pathname === "/settings" && !search.includes("tab="));
+  const inCircle = pathname.startsWith("/circles/") && pathname !== "/circles/new";
+  const backTo = inCircle ? "/circles" : "/";
+  const backLabel = inCircle ? t("Circles") : t("Home");
+
   const link = ({ isActive }: { isActive: boolean }) =>
     `flex h-[54px] items-center whitespace-nowrap border-b-2 font-medium text-[13.5px] transition-colors ${
-      isActive ? "border-hot font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
+      isActive ? "border-ink font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
     }`;
 
   return (
@@ -75,8 +85,25 @@ export function Shell({ children }: { children: ReactNode }) {
         </p>
       )}
       <header className="shell-bar sticky top-0 z-30">
-        <div className="mx-auto flex h-[54px] max-w-[1240px] items-center gap-4 px-4 md:px-6 lg:gap-5 xl:gap-6 xl:px-10">
-          <Link to="/" aria-label="Ajo home">
+        <div className="mx-auto flex h-[54px] max-w-[1240px] items-center gap-3 px-4 md:gap-4 md:px-6 lg:gap-5 xl:gap-6 xl:px-10">
+          {/* Mobile: Context-Aware App Bar (Identity on Root Tabs, Back Button on Sub-Routes) */}
+          {isRootTab ? (
+            <Link to="/settings" className="flex min-w-0 items-center gap-2.5 md:hidden">
+              <Avatar name={me.name} size={28} photoOf={me.hasPhoto ? me.id : null} />
+              <span className="truncate font-semibold text-[13.5px] text-ink">{me.name}</span>
+            </Link>
+          ) : (
+            <Link
+              to={backTo}
+              className="inline-flex min-h-9 items-center gap-1.5 font-semibold text-[13.5px] text-ink md:hidden"
+            >
+              <Icon name="left" size={16} />
+              <span>{backLabel}</span>
+            </Link>
+          )}
+
+          {/* Desktop: Institutional Brand + Workspace Navigation */}
+          <Link to="/" aria-label="Ajo home" className="hidden md:inline-flex">
             <Brand />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-3 md:flex lg:gap-4 xl:gap-5">
@@ -91,12 +118,13 @@ export function Shell({ children }: { children: ReactNode }) {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1 text-[13px] md:gap-1.5 lg:gap-2.5">
+
+          <div className="ml-auto flex shrink-0 items-center gap-1 text-[13px] md:gap-1.5 lg:gap-2.5">
             <span className="pill-badge hidden text-warn xl:inline-flex">{t("Test mode")}</span>
             {owed > 0 && (
               <Link
                 to="/activity"
-                className="tiny-caps whitespace-nowrap rounded-[5px] bg-hot px-2 py-1 font-semibold text-white hover:bg-hot-2"
+                className="btn-ink tiny-caps hidden whitespace-nowrap rounded-[5px] px-2.5 py-1 font-semibold sm:inline-flex"
               >
                 {t("{n} needs you", { n: owed })}
               </Link>
@@ -114,35 +142,29 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
             <NavLink
               to="/settings"
-              className="hidden items-center gap-2 rounded-[6px] border border-line bg-sunk/70 py-1 pr-2.5 pl-1.5 font-medium text-[12.5px] text-ink transition-colors hover:border-ink/20 hover:bg-sunk md:inline-flex"
+              className="hidden items-center gap-2 rounded-[6px] border border-line bg-card py-1 pr-2.5 pl-1.5 font-medium text-[12.5px] text-ink transition-colors hover:border-ink/25 hover:bg-sunk md:inline-flex"
             >
-              <span
-                aria-hidden
-                className="grid size-5 shrink-0 place-items-center rounded-[4px] bg-hot-tint font-semibold text-[10px] text-hot"
-              >
-                {me.name
-                  .split(" ")
-                  .map((w) => w[0])
-                  .slice(0, 2)
-                  .join("")
-                  .toUpperCase()}
-              </span>
+              <Avatar name={me.name} size={20} photoOf={me.hasPhoto ? me.id : null} />
               <span className="max-w-[80px] truncate lg:max-w-[105px] xl:max-w-[145px]">{me.name}</span>
             </NavLink>
           </div>
         </div>
       </header>
-      <main id="main" className="px-4 pt-6 pb-14 md:px-10 md:pt-8 md:pb-20">
+
+      <main id="main" className="px-4 pt-3.5 pb-14 md:px-10 md:pt-8 md:pb-20">
         {children}
       </main>
+
+      {/* Calm Monochrome 5-Tab Mobile Bar (zero orange pills) */}
       <nav
         aria-label="Main"
-        className="tabbar no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-line border-t pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="tabbar no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-line border-t pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {(
           [
             [nav[0]!.to, nav[0]!.label, "home"],
             [nav[1]!.to, nav[1]!.label, "ring"],
+            [nav[2]!.to, nav[2]!.label, "calendar"],
             [nav[3]!.to, nav[3]!.label, "card"],
             ["/settings", t("Settings"), "sliders"],
           ] as const
@@ -152,13 +174,13 @@ export function Shell({ children }: { children: ReactNode }) {
             to={to}
             end={to === "/"}
             className={({ isActive }) =>
-              `flex min-h-[54px] flex-col items-center justify-center gap-0.5 text-[11px] transition-colors ${
-                isActive ? "font-semibold text-ink" : "font-medium text-muted"
+              `flex min-h-[54px] flex-col items-center justify-center gap-1 border-t-2 px-1 text-[10.5px] transition-colors ${
+                isActive ? "border-ink font-semibold text-ink" : "border-transparent font-medium text-muted"
               }`
             }
           >
-            <Icon name={icon} size={18} />
-            {label}
+            <Icon name={icon} size={17} />
+            <span className="max-w-full truncate">{label}</span>
           </NavLink>
         ))}
       </nav>

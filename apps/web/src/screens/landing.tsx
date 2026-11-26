@@ -258,8 +258,8 @@ const Phone = ({ src, priority = false }: { src: string; priority?: boolean }) =
 
 /** Interactive Workspace Window used in the Hero (synced verbatim with #first-hero in index.html). */
 const WorkspaceStage = ({ priority = false }: { priority?: boolean }) => (
-  <div className="overflow-hidden rounded-[6px] border border-line bg-white shadow-xs">
-    <div className="grid h-8 grid-cols-[44px_minmax(0,1fr)_44px] items-center border-line border-b bg-head px-3">
+  <div className="overflow-hidden rounded-[8px] border border-line bg-white shadow-[0_14px_36px_-18px_rgb(15_23_42/0.16)]">
+    <div className="grid h-8 grid-cols-[48px_minmax(0,1fr)_48px] items-center border-line border-b bg-sunk px-3">
       <span aria-hidden className="flex gap-1.5">
         <span className="size-2 rounded-full bg-ink/20" />
         <span className="size-2 rounded-full bg-ink/20" />
@@ -809,7 +809,7 @@ export function Landing() {
     <div className={`landing overflow-x-clip bg-white ${watching ? "watching" : ""}`}>
       {/* HERO SECTION — Must remain 100% DOM-synced with <template id="first-hero"> in index.html */}
       <section className="relative border-line border-b bg-white">
-        <header className="relative z-20 border-line border-b bg-white/95">
+        <header className="relative z-20 border-line border-b bg-white">
           <div className="mx-auto flex h-[58px] max-w-[1240px] items-center justify-between gap-3 px-4 md:px-10">
             <Brand />
             <nav aria-label="Site" className="hidden items-center gap-6 font-medium text-[13.5px] text-ink-2 lg:flex">
@@ -826,29 +826,38 @@ export function Landing() {
                 {t("Live demo")}
               </a>
             </nav>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <span className="hidden sm:block">
                 <LangToggle />
               </span>
               <span className="sm:hidden">
                 <LangSelect />
               </span>
-              <Door to="/signin" className="font-semibold text-[13.5px] text-ink transition-colors hover:text-hot">
+              <Door
+                to="/signin"
+                className="px-1.5 font-semibold text-[13.5px] text-ink transition-colors hover:text-hot"
+              >
                 {t("Sign in")}
+              </Door>
+              <Door
+                to="/start"
+                className="btn-ink hidden min-h-8 items-center rounded-[6px] px-3.5 font-semibold text-[13px] md:inline-flex"
+              >
+                {t("Start a circle")}
               </Door>
             </div>
           </div>
         </header>
 
-        <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 pt-7 pb-12 md:px-10 md:pt-11 md:pb-16 lg:grid-cols-[1fr_1.08fr] lg:gap-12">
+        <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 pt-8 pb-12 md:px-10 md:pt-12 md:pb-18 lg:grid-cols-[1fr_1.08fr] lg:gap-12">
           <div ref={heroText}>
-            <div className="line-up mb-3.5">
-              <span className="pill-badge text-ink-2">
+            <div className="line-up mb-4">
+              <span className="inline-flex items-center gap-2 rounded-[5px] border border-line bg-sunk px-2.5 py-1 font-medium text-[11.5px] text-ink-2">
                 <span aria-hidden className="size-1.5 rounded-full bg-good" />
                 {t("No one can edit the book.")}
               </span>
             </div>
-            <h1 className="display line-up text-[34px] md:text-[clamp(38px,3.6vw,48px)]">
+            <h1 className="display line-up text-[34px] md:text-[clamp(38px,3.7vw,50px)]">
               {t("Ajo, without the ").trim()} <span className="text-hot">wahala.</span>
             </h1>
             <p
@@ -862,13 +871,14 @@ export function Landing() {
             <div className="line-up mt-6 flex flex-wrap gap-2.5" style={delay(220)}>
               <Door
                 to="/start"
-                className="inline-flex min-h-[40px] w-full items-center justify-center rounded-[6px] bg-hot px-5 font-semibold text-[14px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(15_23_42/0.08)] transition-colors hover:bg-hot-2 sm:w-auto"
+                className="btn-ink inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[6px] px-5 font-semibold text-[14px] sm:w-auto"
               >
                 {t("Start a circle")}
+                <Icon name="arrow" size={15} />
               </Door>
               <a
                 href="/demo"
-                className="inline-flex min-h-[40px] w-full items-center justify-center rounded-[6px] border border-line bg-white px-5 font-semibold text-[14px] text-ink shadow-[0_1px_1px_rgb(15_23_42/0.03)] transition-colors hover:border-ink/25 hover:bg-sunk sm:w-auto"
+                className="btn-line inline-flex min-h-[42px] w-full items-center justify-center rounded-[6px] border border-line bg-white px-5 font-semibold text-[14px] text-ink transition-colors hover:border-ink/30 hover:bg-sunk sm:w-auto"
               >
                 {t("Try the live demo")}
               </a>
@@ -877,28 +887,25 @@ export function Landing() {
               {t("No account needed for the demo. Test mode: no real money moves.")}
             </p>
             <dl
-              className="line-up mt-6 grid grid-cols-1 gap-2.5 border-line border-t pt-5 sm:grid-cols-3 sm:gap-4"
+              className="line-up mt-6 grid grid-cols-1 divide-y divide-line rounded-[8px] border border-line bg-sunk/60 sm:grid-cols-3 sm:divide-x sm:divide-y-0"
               style={delay(360)}
             >
-              <div>
+              <div className="px-3.5 py-2.5">
                 <dt className="font-semibold text-[13px] text-ink">{t("Sealed book")}</dt>
-                <dd className="font-mono text-[11.5px] text-muted">SHA-256</dd>
+                <dd className="mt-0.5 font-mono text-[11.5px] text-muted">SHA-256</dd>
               </div>
-              <div>
+              <div className="px-3.5 py-2.5">
                 <dt className="font-semibold text-[13px] text-ink">{t("The statement")}</dt>
-                <dd className="text-[12px] text-muted">{t("Balanced")}</dd>
+                <dd className="mt-0.5 text-[12px] font-medium text-good">{t("Balanced")}</dd>
               </div>
-              <div>
+              <div className="px-3.5 py-2.5">
                 <dt className="font-semibold text-[13px] text-ink">{t("Receipts anyone can scan")}</dt>
-                <dd className="font-mono text-[11.5px] text-muted">QR · Paystack</dd>
+                <dd className="mt-0.5 font-mono text-[11.5px] text-muted">QR · Paystack</dd>
               </div>
             </dl>
           </div>
 
-          <div
-            className="line-up rounded-[10px] border border-line bg-sunk p-2.5 shadow-[0_16px_40px_-20px_rgb(15_23_42/0.12)] sm:p-3.5"
-            style={delay(400)}
-          >
+          <div className="line-up" style={delay(400)}>
             <WorkspaceStage priority />
           </div>
         </div>

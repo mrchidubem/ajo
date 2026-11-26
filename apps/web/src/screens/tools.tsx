@@ -191,7 +191,7 @@ export function ProtectionPanel({
         <div className="border-ink border-t-2 pt-3">
           <h3 className="text-[15px]">{t("Missed payments in this circle")}</h3>
           <Scroll>
-            <table className="ledger mt-1 w-full min-w-[520px] text-[14px]">
+            <table className="ledger mt-1 w-full text-[14px]">
               <thead>
                 <tr className="border-line border-b">
                   <th className={th}>{t("Member")}</th>
@@ -336,7 +336,7 @@ export function BookTab({ id }: { id: string }) {
                 </p>
               ) : (
                 <Scroll>
-                  <table className="ledger w-full min-w-[680px] text-[13px]">
+                  <table className="ledger w-full text-[13px]">
                     <thead>
                       <tr className="border-line border-b">
                         <th className={th}>{t("Line")}</th>
@@ -1638,15 +1638,17 @@ export function ShareRing({ d }: { d: CircleDetailDto }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button kind="line" size="s" onClick={share}>
+        <Icon name="ring" size={14} />
         {t("Share the ring")}
       </Button>
       <a
         href={whatsAppLink(line)}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex min-h-9 items-center px-3 font-semibold text-[13px] underline underline-offset-4 hover:text-hot"
+        className="btn-line inline-flex min-h-8 items-center gap-1.5 rounded-[8px] border border-line bg-white px-3 font-semibold text-[12.5px] text-ink shadow-[0_1px_2px_rgb(15_23_42/0.04)] transition-colors hover:border-ink/25 hover:bg-sunk"
       >
         {t("Send to WhatsApp")}
+        <Icon name="arrow" size={13} />
       </a>
       {note && (
         <span role="status" className="text-[13px] text-ink-2">

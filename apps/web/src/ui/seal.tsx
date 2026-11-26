@@ -81,23 +81,36 @@ export function SealMeter({
   done,
   hot,
   hero,
+  onVault,
   label,
   className = "size-14",
-}: { seed: string; total: number; done: number; hot?: number; hero?: boolean; label: string; className?: string }) {
+}: {
+  seed: string;
+  total: number;
+  done: number;
+  hot?: number;
+  hero?: boolean;
+  onVault?: boolean;
+  label: string;
+  className?: string;
+}) {
   const isDark = useIsDark();
+  const darkSurface = onVault || isDark;
   const seats = Math.max(total, 1);
   const step = (2 * Math.PI) / seats;
   const gap = Math.min(0.09, step * 0.26);
-  const accentColor = isDark ? "#ff784f" : "#c9320f";
-  const sealColor = hero
-    ? isDark
-      ? "#e2e8f0"
-      : "#1e293b"
-    : hot !== undefined
-      ? accentColor
-      : isDark
+  const accentColor = darkSurface ? "#ff784f" : "#c9320f";
+  const sealColor = onVault
+    ? "#e2e8f0"
+    : hero
+      ? isDark
         ? "#e2e8f0"
-        : "#0f172a";
+        : "#1e293b"
+      : hot !== undefined
+        ? accentColor
+        : isDark
+          ? "#e2e8f0"
+          : "#0f172a";
 
   return (
     <span role="img" aria-label={label} className={`relative inline-block shrink-0 ${className}`}>
@@ -106,7 +119,7 @@ export function SealMeter({
         fine={hero}
         color={sealColor}
         accent={hero ? accentColor : undefined}
-        className={`absolute inset-[15%] size-[70%] ${hero ? (isDark ? "opacity-75" : "opacity-55") : "opacity-75"}`}
+        className={`absolute inset-[15%] size-[70%] ${onVault ? "opacity-70" : hero ? (isDark ? "opacity-75" : "opacity-55") : "opacity-75"}`}
       />
       <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 size-full">
         {Array.from({ length: seats }, (_, i) => {
@@ -115,7 +128,17 @@ export function SealMeter({
           const [x0, y0] = polar(45, from);
           const [x1, y1] = polar(45, to);
           const lit = i === hot || i < done;
-          const stroke = i === hot ? "var(--color-hot)" : i < done ? "var(--color-ink)" : "var(--color-line)";
+          const stroke = onVault
+            ? i === hot
+              ? "#ff6d42"
+              : i < done
+                ? "#f8fafc"
+                : "rgb(255 255 255 / 0.2)"
+            : i === hot
+              ? "var(--color-hot)"
+              : i < done
+                ? "var(--color-ink)"
+                : "var(--color-line)";
           return (
             <path
               key={i}

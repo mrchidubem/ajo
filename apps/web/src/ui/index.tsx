@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode } from "react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, api } from "../lib/api";
 import { useLang } from "../lib/lang";
@@ -126,17 +126,18 @@ export function NameRing({
   );
 }
 
-type BtnKind = "hot" | "ink" | "line" | "ghost";
+type BtnKind = "hot" | "ink" | "line" | "ghost" | "glass";
 type BtnSize = "s" | "m" | "l";
 const btnClass = (kind: BtnKind = "ink", size: BtnSize = "m") =>
-  `inline-flex items-center justify-center gap-1.5 rounded-[6px] font-semibold whitespace-nowrap select-none transition-[background-color,border-color,color,transform,box-shadow] duration-150 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 ${
-    { s: "min-h-8 px-2.5 text-[12.5px]", m: "min-h-9 px-3.5 text-[13.5px]", l: "min-h-[40px] px-4.5 text-[14px]" }[size]
+  `inline-flex items-center justify-center gap-1.5 rounded-[6px] font-semibold whitespace-nowrap select-none transition-colors duration-150 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 ${
+    { s: "min-h-8 px-3 text-[12.5px]", m: "min-h-9 px-4 text-[13.5px]", l: "min-h-[42px] px-5 text-[14px]" }[size]
   } ${
     {
-      hot: "bg-hot text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(15_23_42/0.08)] hover:bg-hot-2",
-      ink: "btn-ink bg-ink text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_1px_2px_rgb(15_23_42/0.08)] hover:bg-[#1e293b]",
-      line: "btn-line border border-line bg-white text-ink shadow-[0_1px_1px_rgb(15_23_42/0.03)] hover:border-ink/25 hover:bg-sunk",
+      hot: "btn-hot",
+      ink: "btn-ink",
+      line: "btn-line border border-line bg-white text-ink hover:border-ink/30 hover:bg-sunk",
       ghost: "text-ink-2 hover:bg-sunk hover:text-ink",
+      glass: "vault-pill",
     }[kind]
   }`;
 export const Button = ({
@@ -163,10 +164,62 @@ export const LinkButton = ({
   </Link>
 );
 export const TextLink = ({ to, children }: { to: string; children: ReactNode }) => (
-  <Link to={to} className="font-semibold text-[13px] text-ink-2 underline underline-offset-4 hover:text-hot">
+  <Link
+    to={to}
+    className="inline-flex min-h-7 items-center gap-1 font-medium text-[13px] text-ink-2 underline-offset-4 transition-colors hover:text-ink hover:underline"
+  >
     {children}
   </Link>
 );
+
+const MASK_KEY = "ajo-mask-amounts";
+const maskSubs = new Set<() => void>();
+const readMasked = () => {
+  try {
+    return localStorage.getItem(MASK_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+export function useAmountsHidden() {
+  return useSyncExternalStore(
+    (cb) => {
+      maskSubs.add(cb);
+      return () => maskSubs.delete(cb);
+    },
+    readMasked,
+    () => false,
+  );
+}
+export function toggleAmountsHidden() {
+  const next = !readMasked();
+  try {
+    localStorage.setItem(MASK_KEY, next ? "1" : "0");
+  } catch {}
+  for (const fn of maskSubs) fn();
+}
+
+/** Moniepoint / FirstBank balance-privacy eye toggle. */
+export function MaskToggle({ onVault = false }: { onVault?: boolean }) {
+  const { t } = useLang();
+  const hidden = useAmountsHidden();
+  return (
+    <button
+      type="button"
+      onClick={toggleAmountsHidden}
+      aria-label={hidden ? t("Show") : t("Hide")}
+      aria-pressed={hidden}
+      title={hidden ? t("Show") : t("Hide")}
+      className={
+        onVault
+          ? "inline-grid size-7 shrink-0 place-items-center rounded-[6px] bg-white/10 text-white/85 transition-colors hover:bg-white/20 hover:text-white"
+          : "inline-grid size-7 shrink-0 place-items-center rounded-[6px] border border-line bg-sunk text-ink-2 transition-colors hover:text-ink"
+      }
+    >
+      <Icon name={hidden ? "eyeOff" : "eye"} size={14} />
+    </button>
+  );
+}
 
 /** 1-click calm Light / Dark theme toggle for top navigation and auth bars. */
 export function ThemeToggle() {
@@ -258,14 +311,6 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
     .slice(0, 2)
     .join("")
     .toUpperCase();
-  const code = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);
-  const inks = [
-    "var(--chop-0, #0f172a)",
-    "var(--chop-1, #c9320f)",
-    "var(--chop-2, #1d4ed8)",
-    "var(--chop-3, #0d6b4b)",
-    "var(--chop-4, #6d28d9)",
-  ];
   if (photo) {
     return (
       <img
@@ -278,7 +323,6 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
       />
     );
   }
-  const color = inks[code % inks.length]!;
   return (
     <span
       aria-hidden
@@ -286,11 +330,8 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
         width: size,
         height: size,
         fontSize: Math.max(10, Math.round(size * 0.38)),
-        color,
-        backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)`,
-        borderColor: `color-mix(in srgb, ${color} 22%, transparent)`,
       }}
-      className="grid shrink-0 place-items-center rounded-[6px] border font-semibold tracking-tight"
+      className="grid shrink-0 place-items-center rounded-[6px] border border-line bg-sunk font-semibold text-ink tracking-tight"
     >
       {initials}
     </span>
@@ -303,27 +344,32 @@ export const Stat = ({
   note,
   hot,
   icon,
-}: { label: string; value: string; note?: string; hot?: boolean; icon?: keyof typeof ICONS }) => (
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  hot?: boolean;
+  tone?: string;
+  icon?: keyof typeof ICONS;
+}) => (
   <div className="min-w-0">
     <div className="flex items-center justify-between gap-2">
       <p className="tiny-caps text-muted">{label}</p>
       {icon && (
         <span
           aria-hidden
-          className={`grid size-[26px] shrink-0 place-items-center rounded-[5px] border ${
-            hot ? "border-hot/25 bg-hot-tint text-hot" : "border-line bg-sunk text-ink-2"
-          }`}
+          className="grid size-7 shrink-0 place-items-center rounded-[6px] border border-line bg-sunk text-ink-2"
         >
           <Icon name={icon} size={13} />
         </span>
       )}
     </div>
     <p
-      className={`display mt-1.5 whitespace-nowrap ${value.length > 9 ? "text-[17px]" : "text-[19px]"} sm:text-[20px] md:text-[22px] ${hot ? "text-hot" : ""}`}
+      className={`display mt-1.5 whitespace-nowrap ${value.length > 9 ? "text-[16px]" : "text-[18px]"} sm:text-[20px] md:text-[23px] ${hot ? "text-hot" : ""}`}
     >
       {value}
     </p>
-    {note && <p className="mt-1 text-[12.5px] text-muted">{note}</p>}
+    {note && <p className="mt-1 truncate text-[12px] text-muted md:text-[12.5px]">{note}</p>}
   </div>
 );
 
@@ -421,20 +467,22 @@ export const Page = ({
   children,
 }: { title: string; sub?: string; right?: ReactNode; children: ReactNode }) => (
   <div className="rise desk">
-    <Cover top>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 py-5 md:py-6">
+    <Cover top className="page-cover">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 pb-3.5 md:items-end md:py-6">
         <div className="min-w-0">
-          <h1 className="display text-[21px] md:text-[25px]">{title}</h1>
-          {sub && <p className="mt-1 max-w-[64ch] text-[13.5px] text-ink-2 md:text-[14px]">{sub}</p>}
+          <h1 className="display text-[19px] md:text-[25px]">{title}</h1>
+          {sub && (
+            <p className="mt-0.5 max-w-[64ch] text-[12.5px] text-muted md:mt-1 md:text-[14px] md:text-ink-2">{sub}</p>
+          )}
         </div>
         {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
       </div>
     </Cover>
-    <div className="mx-auto mt-5 max-w-[1240px] md:mt-6">{children}</div>
+    <div className="mx-auto max-w-[1240px] md:mt-6">{children}</div>
   </div>
 );
 
-export const Scroll = ({ children }: { children: ReactNode }) => <div className="overflow-x-auto">{children}</div>;
+export const Scroll = ({ children }: { children: ReactNode }) => <div className="ledger-scroll">{children}</div>;
 export const th = "px-4 py-2 text-left tiny-caps font-semibold whitespace-nowrap text-muted first:pl-0 last:pr-0";
 export const td = "px-4 py-2.5 align-middle first:pl-0 last:pr-0";
 
@@ -464,6 +512,11 @@ const ICONS: Record<string, string> = {
   sun: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
   moon: "M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z",
   shield: "M12 3l7 3v5c0 5-3.2 8.5-7 10-3.8-1.5-7-5-7-10V6l7-3Z",
+  eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  eyeOff:
+    "M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A10.5 10.5 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-4 4.9M6.2 6.2C3.6 8 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1",
+  speaker: "M11 5 6 9H3v6h3l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12",
+  target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 12h.01",
 };
 export const Icon = ({
   name,

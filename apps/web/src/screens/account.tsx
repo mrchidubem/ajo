@@ -14,7 +14,7 @@ import { deviceName, moment } from "../lib/format";
 import { type Lang, useLang } from "../lib/lang";
 import { useMe, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import { Badge, Button, Card, CardHead, errorText, Field, Icon, Loaded, Notice, Page, Toggle } from "../ui";
+import { Avatar, Badge, Button, Card, CardHead, errorText, Field, Icon, Loaded, Notice, Page, Toggle } from "../ui";
 import {
   AccountExtras,
   ChangeEmailCard,
@@ -137,6 +137,7 @@ function useSummaries(): Partial<Record<Section, string>> {
 
 export function Settings() {
   const { t } = useLang();
+  const me = useMe();
   const nav = useNavigate();
   const { signOut } = useSession();
   const [params] = useSearchParams();
@@ -148,6 +149,16 @@ export function Settings() {
       <div className="grid items-start gap-5 lg:grid-cols-[252px_minmax(0,1fr)] lg:gap-7">
         {/* on a phone this is the whole first screen; on a computer it stays beside what you're reading */}
         <nav aria-label={t("Settings")} className={asked ? "hidden lg:block" : ""}>
+          <div className="paper mb-3 flex items-center gap-3 p-3.5 lg:hidden">
+            <Avatar name={me.name} size={38} photoOf={me.hasPhoto ? me.id : null} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold text-[14.5px] text-ink">{me.name}</p>
+              <p className="truncate text-[12.5px] text-muted">{me.email}</p>
+            </div>
+            <Badge tone={me.payoutAccount ? "good" : "none"}>
+              {me.payoutAccount ? me.payoutAccount.bankName : t("Profile")}
+            </Badge>
+          </div>
           <ul className="paper divide-y divide-line">
             {SECTIONS.map(([name, icon]) => {
               const open = tab === name;

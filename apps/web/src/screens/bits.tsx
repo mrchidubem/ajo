@@ -82,7 +82,7 @@ export function DebtsBand({ debts }: { debts: DebtDto[] }) {
 
 // ---------- Read this to me ----------
 
-export function ReadAloud({ text }: { text: string }) {
+export function ReadAloud({ text, onVault = false }: { text: string; onVault?: boolean }) {
   const { t, lang } = useLang();
   const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null);
   useEffect(() => {
@@ -103,8 +103,13 @@ export function ReadAloud({ text }: { text: string }) {
         say.lang = voice.lang;
         speechSynthesis.speak(say);
       }}
-      className="font-medium text-[13px] underline underline-offset-4 opacity-85 hover:text-hot hover:opacity-100"
+      className={
+        onVault
+          ? "vault-pill min-h-[34px] px-3 font-medium text-[12.5px]"
+          : "btn-line inline-flex min-h-9 items-center gap-1.5 rounded-[6px] border border-line bg-white px-3 font-medium text-[13px] text-ink-2 transition-colors hover:border-ink/25 hover:bg-sunk hover:text-ink"
+      }
     >
+      <Icon name="speaker" size={15} />
       {t("Read this to me")}
     </button>
   );
