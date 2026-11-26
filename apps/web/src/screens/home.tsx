@@ -215,7 +215,7 @@ export function Home() {
                     <span>{t("Saved this year")}</span>
                     <MaskToggle onVault />
                   </span>
-                  <span className="font-mono text-[11.5px] text-white/65">
+                  <span className="text-[12px] text-white/65">
                     {h.savedCircles === 1 ? t("Across 1 circle") : t("Across {n} circles", { n: h.savedCircles })}
                   </span>
                 </div>
@@ -412,7 +412,7 @@ export function Home() {
                               <span className="block truncate font-semibold text-[14.5px] tracking-[-0.01em] group-hover:text-hot">
                                 {c.name}
                               </span>
-                              <span className="block truncate text-[12.5px] text-muted md:text-[13px]">
+                              <span className="block line-clamp-2 text-[12.5px] text-muted md:text-[13px]">
                                 {c.cycle
                                   ? t("{name} receives this cycle", { name: c.cycle.recipientName })
                                   : c.status === "forming"
@@ -451,11 +451,8 @@ export function Home() {
                           to={activityLink(a)}
                           className="group flex items-start gap-3 px-4 py-2.5 transition-colors hover:bg-sunk md:px-5"
                         >
-                          <span
-                            aria-hidden
-                            className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-[5px] border border-line bg-sunk text-ink-2"
-                          >
-                            <Icon name={activityIcon(a.kind)} size={13} />
+                          <span aria-hidden className="mt-0.5 shrink-0 text-muted">
+                            <Icon name={activityIcon(a.kind)} size={16} />
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block font-medium text-[13.5px] leading-snug group-hover:text-hot">

@@ -356,11 +356,8 @@ export const Stat = ({
     <div className="flex items-center justify-between gap-2">
       <p className="tiny-caps text-muted">{label}</p>
       {icon && (
-        <span
-          aria-hidden
-          className="grid size-7 shrink-0 place-items-center rounded-[6px] border border-line bg-sunk text-ink-2"
-        >
-          <Icon name={icon} size={13} />
+        <span aria-hidden className="shrink-0 text-muted">
+          <Icon name={icon} size={16} />
         </span>
       )}
     </div>
@@ -369,7 +366,7 @@ export const Stat = ({
     >
       {value}
     </p>
-    {note && <p className="mt-1 truncate text-[12px] text-muted md:text-[12.5px]">{note}</p>}
+    {note && <p className="mt-1 line-clamp-2 text-[12px] text-muted md:text-[12.5px]">{note}</p>}
   </div>
 );
 
@@ -486,6 +483,9 @@ export const Scroll = ({ children }: { children: ReactNode }) => <div className=
 export const th = "px-4 py-2 text-left tiny-caps font-semibold whitespace-nowrap text-muted first:pl-0 last:pr-0";
 export const td = "px-4 py-2.5 align-middle first:pl-0 last:pr-0";
 
+import { ICON_MODE, ICON_SVG, ICON_VIEWBOX } from "./icon-set";
+
+// the names Ajo uses; each is drawn from the designed icon set in icon-set.ts
 const ICONS: Record<string, string> = {
   bell: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16ZM10 21a2 2 0 0 0 4 0",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16.2 16.2 21 21",
@@ -524,19 +524,19 @@ export const Icon = ({
   className = "",
 }: { name: keyof typeof ICONS; size?: number; className?: string }) => (
   <svg
-    viewBox="0 0 24 24"
+    viewBox={ICON_VIEWBOX}
     width={size}
     height={size}
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.9"
+    fill={ICON_MODE === "fill" ? "currentColor" : "none"}
+    stroke={ICON_MODE === "stroke" ? "currentColor" : "none"}
+    strokeWidth={ICON_MODE === "stroke" ? 1.75 : undefined}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden
     className={`shrink-0 ${className}`}
-  >
-    <path d={ICONS[name]} />
-  </svg>
+    // biome-ignore lint/security/noDangerouslySetInnerHtml: the icon set is our own static file
+    dangerouslySetInnerHTML={{ __html: ICON_SVG[name] ?? "" }}
+  />
 );
 
 export const Spinner = () => (
