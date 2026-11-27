@@ -1271,7 +1271,6 @@ a.standing:hover {
   text-align: left;
   transition: background-color 140ms ease, color 140ms ease;
 }
-.app-side.w-\[84px\] .side-link,
 .side-link[title] {
   justify-content: center;
 }
@@ -1325,4 +1324,23 @@ a.standing:hover {
 .side-profile:hover {
   background: var(--color-sunk);
   border-color: color-mix(in srgb, var(--color-ink) 14%, transparent);
+}
+
+/* the icon rail: 64px, icons in 48px squares, the active bar tight to the edge */
+.app-side.mini .side-link {
+  height: 44px;
+  padding: 0;
+  border-radius: 12px;
+}
+.app-side.mini .side-link.active::before {
+  left: -8px;
+  top: 11px;
+  bottom: 11px;
+}
+.app-side.mini .side-profile {
+  border-color: transparent;
+  background: transparent;
+}
+.app-side.mini .side-profile:hover {
+  background: var(--color-sunk);
 }

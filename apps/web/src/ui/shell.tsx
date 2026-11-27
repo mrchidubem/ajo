@@ -139,28 +139,28 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className={`app min-h-svh bg-white pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 ${mini ? "lg:pl-[84px]" : "lg:pl-[280px]"}`}
+      className={`app min-h-svh bg-white pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 ${mini ? "lg:pl-[64px]" : "lg:pl-[280px]"}`}
     >
       <aside
         aria-label="Main"
-        className={`app-side no-print fixed inset-y-0 left-0 z-40 hidden flex-col border-line border-r bg-card lg:flex ${mini ? "w-[84px]" : "w-[280px]"}`}
+        className={`app-side no-print fixed inset-y-0 left-0 z-40 hidden flex-col border-line border-r bg-card lg:flex ${mini ? "mini w-[64px]" : "w-[280px]"}`}
       >
         <div className={`flex h-[72px] shrink-0 items-center ${mini ? "justify-center" : "px-6"}`}>
           <Link to="/" aria-label="Ajo home">
-            {mini ? <BrandMark size={34} /> : <Brand size={32} />}
+            {mini ? <BrandMark size={30} /> : <Brand size={32} />}
           </Link>
         </div>
-        <div className={mini ? "px-4" : "px-4"}>
+        <div className={mini ? "px-3" : "px-4"}>
           <Link
             to="/circles/new"
             title={mini ? t("New circle") : undefined}
-            className={`btn-hot flex h-11 items-center justify-center gap-2 rounded-[12px] font-semibold text-[14.5px] shadow-[0_10px_22px_-14px_rgb(31_79_216/0.9)] ${mini ? "w-full px-0" : "w-full px-4"}`}
+            className={`btn-hot flex items-center justify-center gap-2 rounded-[12px] font-semibold text-[14.5px] shadow-[0_10px_22px_-14px_rgb(31_79_216/0.9)] ${mini ? "mx-auto size-10 px-0" : "h-11 w-full px-4"}`}
           >
             <Icon name="plus" size={18} />
             {label(t("New circle"))}
           </Link>
         </div>
-        <nav aria-label={t("Main")} className="side-nav mt-5 flex-1 overflow-y-auto px-4">
+        <nav aria-label={t("Main")} className={`side-nav mt-5 flex-1 overflow-y-auto ${mini ? "px-2" : "px-4"}`}>
           <div className="grid gap-0.5">
             {item("/", byPath["/"]!.icon, byPath["/"]!.label)}
             {item("/circles", byPath["/circles"]!.icon, byPath["/circles"]!.label)}
@@ -179,7 +179,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {item("/settings", "sliders", t("Settings"))}
           </div>
         </nav>
-        <div className="grid gap-2 border-line border-t p-4">
+        <div className={`grid gap-2 border-line border-t ${mini ? "p-2" : "p-4"}`}>
           <button
             type="button"
             onClick={() => setMini(!mini)}
@@ -195,10 +195,10 @@ export function Shell({ children }: { children: ReactNode }) {
           <NavLink
             to="/settings"
             title={mini ? me.name : undefined}
-            className={`side-profile ${mini ? "justify-center p-1.5" : "p-2.5"}`}
+            className={`side-profile ${mini ? "justify-center border-transparent bg-transparent p-1" : "p-2.5"}`}
           >
             <span className="relative shrink-0">
-              <Avatar name={me.name} size={mini ? 36 : 40} photoOf={me.hasPhoto ? me.id : null} />
+              <Avatar name={me.name} size={mini ? 32 : 40} photoOf={me.hasPhoto ? me.id : null} />
               <span
                 aria-hidden
                 className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-warn ring-2 ring-card"
@@ -341,11 +341,11 @@ export function Shell({ children }: { children: ReactNode }) {
 export function ShellSkeleton({ note }: { note?: ReactNode }) {
   return (
     <div
-      className={`app min-h-svh bg-white pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 ${sidebarMini() ? "lg:pl-[84px]" : "lg:pl-[280px]"}`}
+      className={`app min-h-svh bg-white pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 ${sidebarMini() ? "lg:pl-[64px]" : "lg:pl-[280px]"}`}
     >
       <aside
         aria-hidden
-        className={`app-side fixed inset-y-0 left-0 z-40 hidden flex-col border-line border-r bg-card lg:flex ${sidebarMini() ? "w-[84px]" : "w-[280px]"}`}
+        className={`app-side fixed inset-y-0 left-0 z-40 hidden flex-col border-line border-r bg-card lg:flex ${sidebarMini() ? "w-[64px]" : "w-[280px]"}`}
       >
         <div className="flex h-[68px] items-center px-6">
           <Brand size={30} />
