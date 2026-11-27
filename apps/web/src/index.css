@@ -15,16 +15,16 @@
   --color-ink: #0f172a;
   --color-ink-2: #334155;
   --color-muted: #5f6b7a;
-  --color-hot: #1f4fd8;
-  --color-hot-2: #1a40b0;
-  --color-hot-tint: #eef3fe;
+  --color-hot: #213f91;
+  --color-hot-2: #19337a;
+  --color-hot-tint: #eef1f8;
   --color-navy: #0b2257;
   --color-danger: #d92d20;
   --color-danger-tint: #fef3f2;
-  --color-brand-tint: #f3f6fe;
-  --color-brand-line: #dbe4fb;
-  --color-good: #1a46c4;
-  --color-good-tint: #eef3fe;
+  --color-brand-tint: #f3f5fa;
+  --color-brand-line: #dfe4ef;
+  --color-good: #275089;
+  --color-good-tint: #eef1f8;
   --color-warn: #93370d;
   --color-warn-tint: #fffaeb;
   --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -67,8 +67,8 @@
   h1,
   h2,
   h3 {
-    font-weight: 720;
-    letter-spacing: -0.025em;
+    font-weight: 680;
+    letter-spacing: -0.022em;
     text-wrap: balance;
     overflow-wrap: break-word;
   }
@@ -92,8 +92,8 @@
 }
 
 .display {
-  font-weight: 760;
-  letter-spacing: -0.034em;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   overflow-wrap: break-word;
@@ -287,12 +287,12 @@ svg:has(> g.turning) {
 
 /* Solid Crisp Enterprise Buttons (zero fading linear-gradients) */
 .btn-hot {
-  background-color: #1f4fd8;
-  border: 1px solid #1a40b0;
+  background-color: #213f91;
+  border: 1px solid #19337a;
   color: #ffffff;
 }
 .btn-hot:hover {
-  background-color: #1a40b0;
+  background-color: #19337a;
 }
 .btn-ink {
   background-color: #0f172a;
@@ -342,13 +342,13 @@ svg:has(> g.turning) {
   --color-ink: #edf1f7;
   --color-ink-2: #c6d0de;
   --color-muted: #93a1b5;
-  --color-hot: #84a6ff;
-  --color-hot-2: #5f88f5;
-  --color-hot-tint: rgb(132 166 255 / 0.14);
-  --color-brand-tint: rgb(132 166 255 / 0.1);
-  --color-brand-line: rgb(132 166 255 / 0.22);
-  --color-good: #84a6ff;
-  --color-good-tint: rgb(132 166 255 / 0.12);
+  --color-hot: #a3b8e0;
+  --color-hot-2: #8aa1cf;
+  --color-hot-tint: rgb(163 184 224 / 0.14);
+  --color-brand-tint: rgb(163 184 224 / 0.1);
+  --color-brand-line: rgb(163 184 224 / 0.22);
+  --color-good: #a3b8e0;
+  --color-good-tint: rgb(163 184 224 / 0.12);
   --color-warn: #fbbf24;
   --color-warn-tint: rgb(251 191 36 / 0.12);
   --chop-0: #edf1f7;
@@ -391,10 +391,10 @@ svg:has(> g.turning) {
   background-color: var(--color-card);
 }
 :root[data-theme="dark"] .bg-hot:not(.landing *) {
-  background-color: #2f5fe6;
+  background-color: #34508f;
 }
 :root[data-theme="dark"] .bg-hot:hover:not(.landing *) {
-  background-color: #2552d0;
+  background-color: #2b4580;
 }
 :root[data-theme="dark"] .seg-on:not(.landing *) {
   background-color: #262b36;
@@ -512,10 +512,10 @@ svg:has(> g.turning) {
   --color-ink: #0f172a;
   --color-ink-2: #334155;
   --color-muted: #526075;
-  --color-hot: #1f4fd8;
-  --color-hot-tint: #eef3fe;
-  --color-good: #1a46c4;
-  --color-good-tint: #eef3fe;
+  --color-hot: #213f91;
+  --color-hot-tint: #eef1f8;
+  --color-good: #275089;
+  --color-good-tint: #eef1f8;
   --color-warn: #854d0e;
   --color-warn-tint: #fcf8e3;
   background: #fff;
@@ -907,8 +907,8 @@ details > summary.cursor-pointer:not([class*="min-h"]) {
   color: #0b2257;
 }
 .vault-cta:hover {
-  background-color: #eef3fe;
-  border-color: #eef3fe;
+  background-color: #eef1f8;
+  border-color: #eef1f8;
 }
 .vault-pill {
   background-color: rgb(255 255 255 / 0.16);
@@ -928,8 +928,8 @@ details > summary.cursor-pointer:not([class*="min-h"]) {
   border: 1px solid var(--color-brand-line);
 }
 :root[data-theme="dark"] .brand-banner {
-  background: rgb(132 166 255 / 0.08);
-  border-color: rgb(132 166 255 / 0.22);
+  background: rgb(163 184 224 / 0.08);
+  border-color: rgb(163 184 224 / 0.22);
 }
 .art {
   display: block;
@@ -966,6 +966,11 @@ details > summary.cursor-pointer:not([class*="min-h"]) {
   width: 40px;
   height: 40px;
   border-radius: 12px;
+  background: var(--color-sunk);
+  color: var(--color-ink);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.action-tile:hover .action-icon {
   background: var(--color-brand-tint);
   color: var(--color-hot);
 }
@@ -981,7 +986,8 @@ details > summary.cursor-pointer:not([class*="min-h"]) {
   border-color: rgb(255 255 255 / 0.05);
 }
 :root[data-theme="dark"] .action-icon {
-  background: rgb(132 166 255 / 0.12);
+  background: rgb(255 255 255 / 0.06);
+  color: var(--color-ink);
 }
 :root[data-theme="dark"] .vault-card {
   background: linear-gradient(160deg, #15306f 0%, #0e2254 60%, #0a1a40 100%);
@@ -1201,7 +1207,7 @@ button,
 /* ===== Home's top: one greeting, one standing pill ============================================================== */
 .greeting {
   font-size: 24px;
-  font-weight: 680;
+  font-weight: 650;
   letter-spacing: -0.032em;
   line-height: 1.15;
   color: var(--color-ink);
@@ -1343,4 +1349,65 @@ a.standing:hover {
 }
 .app-side.mini .side-profile:hover {
   background: var(--color-sunk);
+}
+
+/* ===== Classic: amounts that are solid, not loud ================================================================ */
+.amount {
+  font-weight: 640;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Desktop, senior: the wide search and date tiles ========================================================== */
+.search-wide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, 38vw);
+  height: 40px;
+  padding: 0 8px 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: var(--color-page);
+  color: var(--color-muted);
+  font-size: 14px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.search-wide:hover {
+  border-color: color-mix(in srgb, var(--color-ink) 18%, transparent);
+  background: var(--color-card);
+}
+.search-kbd {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  font: 600 11.5px / 1.4 var(--font-sans);
+  color: var(--color-muted);
+}
+.date-tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 46px;
+  border-radius: 10px;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  line-height: 1;
+}
+.date-tile-month {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.date-tile-day {
+  margin-top: -6px;
+  font-size: 17px;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
 }

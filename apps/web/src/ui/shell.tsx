@@ -154,7 +154,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link
             to="/circles/new"
             title={mini ? t("New circle") : undefined}
-            className={`btn-hot flex items-center justify-center gap-2 rounded-[12px] font-semibold text-[14.5px] shadow-[0_10px_22px_-14px_rgb(31_79_216/0.9)] ${mini ? "mx-auto size-10 px-0" : "h-11 w-full px-4"}`}
+            className={`btn-hot flex items-center justify-center gap-2 rounded-[12px] font-semibold text-[14.5px] shadow-[0_10px_22px_-14px_rgb(33_63_145/0.9)] ${mini ? "mx-auto size-10 px-0" : "h-11 w-full px-4"}`}
           >
             <Icon name="plus" size={18} />
             {label(t("New circle"))}
@@ -241,7 +241,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </p>
       )}
       <header className="shell-bar sticky top-0 z-30">
-        <div className="mx-auto flex h-[54px] max-w-[1240px] items-center gap-3 px-4 md:gap-4 md:px-6 lg:h-[68px] lg:max-w-none lg:gap-5 lg:px-10">
+        <div className="mx-auto flex h-[54px] max-w-[1240px] items-center gap-3 px-4 md:gap-4 md:px-6 lg:h-[64px] lg:max-w-none lg:gap-5 lg:px-10">
           {/* Mobile: Context-Aware App Bar (Identity on Root Tabs, Back Button on Sub-Routes) */}
           {isRootTab ? (
             <Link to="/settings" className="flex min-w-0 items-center gap-2.5 md:hidden">
@@ -259,6 +259,9 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
 
           {/* Desktop: Institutional Brand + Workspace Navigation */}
+          <span className="hidden lg:block">
+            <Search wide />
+          </span>
           <Link to="/" aria-label="Ajo home" className="hidden md:inline-flex lg:hidden">
             <Brand />
           </Link>
@@ -279,13 +282,15 @@ export function Shell({ children }: { children: ReactNode }) {
             {owed > 0 && (
               <Link
                 to="/activity"
-                className="tap hidden items-center gap-1.5 whitespace-nowrap font-semibold text-[13px] text-hot hover:underline sm:inline-flex"
+                className="tap hidden items-center gap-1.5 whitespace-nowrap font-semibold text-[13px] text-hot hover:underline sm:inline-flex lg:hidden"
               >
                 <span aria-hidden className="size-1.5 rounded-full bg-hot" />
                 {t("{n} needs you", { n: owed })}
               </Link>
             )}
-            <Search />
+            <span className="lg:hidden">
+              <Search />
+            </span>
             <Bell />
             <ThemeToggle />
             <NavLink

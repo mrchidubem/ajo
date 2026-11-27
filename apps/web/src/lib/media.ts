@@ -151,7 +151,7 @@ export async function ringCard(c: CardInput) {
         x.fillStyle = "#0d0d0d";
         x.fillText(letter, 0, 0);
       } else {
-        x.strokeStyle = "#1f4fd8";
+        x.strokeStyle = "#213f91";
         x.lineWidth = 2;
         x.strokeText(letter, 0, 0);
       }
@@ -176,7 +176,7 @@ export async function ringCard(c: CardInput) {
   x.font = '800 44px "Plus Jakarta Sans Variable", Arial, sans-serif';
   x.textAlign = "left";
   x.fillText("ajo", 44, size - 54);
-  x.fillStyle = "#1f4fd8";
+  x.fillStyle = "#213f91";
   x.fillText(".", 44 + x.measureText("ajo").width, size - 54);
   return new Promise<Blob>((done, fail) =>
     canvas.toBlob((b) => (b ? done(b) : fail(new Error("no picture"))), "image/png"),

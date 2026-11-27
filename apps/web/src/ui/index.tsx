@@ -62,7 +62,7 @@ export function NameRingClassic({
   const longest = Math.max(1, ...names.map((n) => n.length));
   const font = Math.min(size * 0.082, ((c / Math.max(1, names.length)) * 0.88) / (longest * 0.82));
   const ink = light ? "#ffffff" : "var(--color-ink)";
-  const accent = light ? "#9db8ff" : "var(--color-hot)";
+  const accent = light ? "#b4c5e6" : "var(--color-hot)";
   return (
     <div style={{ width: "100%", maxWidth: size, aspectRatio: "1 / 1" }} className="relative mx-auto">
       <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="block size-full overflow-visible">
@@ -159,7 +159,7 @@ export function NameRing({
   const ring = textR - size * 0.06;
   const ink = light ? "#ffffff" : "var(--color-ink)";
   const quiet = light ? "rgb(255 255 255 / 0.72)" : "var(--color-ink-2)";
-  const accent = light ? "#9db8ff" : "var(--color-hot)";
+  const accent = light ? "#b4c5e6" : "var(--color-hot)";
   const track = light ? "rgb(255 255 255 / 0.16)" : "var(--color-line)";
   const step = (2 * Math.PI) / seats;
   const gap = Math.min(0.08, step * 0.18);
@@ -563,14 +563,11 @@ export const Stat = ({
   <div className="min-w-0">
     <div className="flex items-center justify-between gap-2">
       <p className="tiny-caps text-muted">{label}</p>
-      {icon &&
-        (ICON_ART[icon] ? (
-          <Art name={ICON_ART[icon]} size={36} className="-my-1.5" />
-        ) : (
-          <span aria-hidden className="shrink-0 text-muted">
-            <Icon name={icon} size={16} />
-          </span>
-        ))}
+      {icon && !ICON_ART[icon] && (
+        <span aria-hidden className="shrink-0 text-muted">
+          <Icon name={icon} size={16} />
+        </span>
+      )}
     </div>
     <p
       className={`display mt-1.5 whitespace-nowrap ${value.length > 9 ? "text-[16px]" : "text-[18px]"} sm:text-[20px] md:text-[23px] ${hot ? "text-hot" : ""}`}
@@ -582,7 +579,7 @@ export const Stat = ({
 );
 
 const fieldBase =
-  "block min-h-12 w-full rounded-[12px] border border-line bg-white px-4 text-[16px] shadow-[0_1px_2px_rgb(15_23_42/0.04)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 hover:border-ink/25 focus:border-hot focus:shadow-[0_0_0_4px_rgb(31_79_216/0.12)] disabled:bg-sunk disabled:text-muted md:text-[15px]";
+  "block min-h-12 w-full rounded-[12px] border border-line bg-white px-4 text-[16px] shadow-[0_1px_2px_rgb(15_23_42/0.04)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 hover:border-ink/25 focus:border-hot focus:shadow-[0_0_0_4px_rgb(33_63_145/0.12)] disabled:bg-sunk disabled:text-muted md:text-[15px]";
 export const fieldClass = `mt-1 ${fieldBase}`;
 
 export function Field({

@@ -124,7 +124,7 @@ function TopBar({ shown }: { shown: boolean }) {
           </Door>
           <Door
             to="/start"
-            className="inline-flex min-h-11 items-center rounded-full bg-hot px-5 font-semibold text-[14.5px] text-white shadow-[0_10px_22px_-12px_rgb(31_79_216/0.8)] transition-colors hover:bg-hot-2"
+            className="inline-flex min-h-11 items-center rounded-full bg-hot px-5 font-semibold text-[14.5px] text-white shadow-[0_10px_22px_-12px_rgb(33_63_145/0.8)] transition-colors hover:bg-hot-2"
           >
             {t("Start a circle")}
           </Door>
@@ -714,7 +714,7 @@ export function Landing() {
               </Door>
               <Door
                 to="/start"
-                className="btn-ink hidden min-h-11 items-center gap-1.5 rounded-full px-5 font-semibold text-[14.5px] shadow-[0_10px_22px_-12px_rgb(31_79_216/0.8)] md:inline-flex"
+                className="btn-ink hidden min-h-11 items-center gap-1.5 rounded-full px-5 font-semibold text-[14.5px] shadow-[0_10px_22px_-12px_rgb(33_63_145/0.8)] md:inline-flex"
               >
                 {t("Start a circle")}
               </Door>

@@ -16,6 +16,7 @@ import {
   dayFull,
   dayLong,
   dayOfMonth,
+  dayShort,
   daysUntil,
   firstName,
   moment,
@@ -145,6 +146,80 @@ function OpenInvite() {
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Computers: the next few payments and pots, beside your circles. */
+function ComingUpPanel() {
+  const { t } = useLang();
+  const q = useQuery<{ rows: UpcomingRowDto[] }>("/me/upcoming");
+  const rows = (q.data?.rows ?? []).filter((r) => r.kind !== "paid").slice(0, 5);
+  return (
+    <section aria-labelledby="home-coming">
+      <div className="mb-2 flex items-center justify-between gap-3 px-1">
+        <h2 id="home-coming" className="font-semibold text-[15px] text-ink md:text-[16px]">
+          {t("Coming up")}
+        </h2>
+        <TextLink to="/calendar">{t("Everything")}</TextLink>
+      </div>
+      <div className="paper overflow-hidden">
+        {!q.data ? (
+          <ul>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="flex items-center gap-3.5 border-line border-b px-5 py-3.5 last:border-b-0">
+                <span className="skel size-11 rounded-[10px]" />
+                <span className="grid flex-1 gap-2">
+                  <span className="skel h-3.5 w-1/2" />
+                  <span className="skel h-3 w-2/3" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : !rows.length ? (
+          <p className="px-5 py-6 text-[14px] text-muted">
+            {t("Nothing coming up. When a circle starts, its dates appear here.")}
+          </p>
+        ) : (
+          <ul>
+            {rows.map((r) => {
+              const [day, month] = dayShort(r.date).split(" ");
+              const pot = r.kind === "pot";
+              return (
+                <li key={`${r.circleId}-${r.date}-${r.kind}`} className="border-line border-b last:border-b-0">
+                  <Link
+                    to={`/circles/${r.circleId}`}
+                    className="group flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-head"
+                  >
+                    <span className="date-tile">
+                      <span className="date-tile-month">{month}</span>
+                      <span className="date-tile-day">{day}</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-[14.5px] group-hover:text-hot">
+                        {r.circle}
+                      </span>
+                      <span className="block truncate text-[13px] text-muted">
+                        {pot
+                          ? t("Your turn. The pot comes to you.")
+                          : r.kind === "autopay"
+                            ? t("Autopay")
+                            : r.recipientName
+                              ? t("You owe. {name} receives.", { name: r.recipientName })
+                              : t("You owe")}
+                      </span>
+                    </span>
+                    <span className={`num shrink-0 font-semibold text-[14.5px] ${pot ? "text-hot" : "text-ink"}`}>
+                      {pot ? "+" : ""}
+                      {naira(r.amountMinor)}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -292,7 +367,7 @@ export function Home() {
                         {h.savedCircles === 1 ? t("Across 1 circle") : t("Across {n} circles", { n: h.savedCircles })}
                       </span>
                     </div>
-                    <p className="display mt-2.5 text-[34px] text-white tabular-nums leading-none md:text-[46px]">
+                    <p className="amount mt-2.5 text-[32px] text-white md:text-[42px]">
                       {masked ? shownNaira(h.savedThisYearMinor) : <CountUp minor={h.savedThisYearMinor} />}
                     </p>
                     <p className="mt-2.5 truncate text-[13px] text-white/75 md:text-[14px]">{nextLine}</p>
@@ -376,7 +451,7 @@ export function Home() {
                 </div>
               </div>
 
-              <nav aria-label={t("Your circles")} className="mt-4 grid grid-cols-4 gap-2.5 md:gap-3">
+              <nav aria-label={t("Your circles")} className="mt-4 grid grid-cols-4 gap-2.5 md:gap-3 lg:hidden">
                 {quickActions.map(([to, label, icon]) => (
                   <Link key={to} to={to} className="action-tile">
                     <span aria-hidden className="action-icon">
@@ -472,40 +547,7 @@ export function Home() {
                   </div>
                 </section>
 
-                <div className="grid gap-3 lg:mt-[34px]">
-                  <Link
-                    to="/goals"
-                    className="paper group flex items-center gap-4 p-4 transition-shadow hover:shadow-md"
-                  >
-                    <span className="grid size-14 shrink-0 place-items-center rounded-[14px] bg-brand-tint">
-                      <Art name="target" size={42} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-semibold text-[14.5px] group-hover:text-hot">
-                        {t("What are you saving for?")}
-                      </span>
-                      <span className="mt-0.5 block text-[13px] text-muted leading-snug">
-                        {t("Rent, school fees, a shop. Name it, and see which pots get you there in time.")}
-                      </span>
-                    </span>
-                  </Link>
-                  <Link
-                    to="/circles/new"
-                    className="paper group flex items-center gap-4 p-4 transition-shadow hover:shadow-md"
-                  >
-                    <span className="grid size-14 shrink-0 place-items-center rounded-[14px] bg-brand-tint">
-                      <Art name="rocket" size={42} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-semibold text-[14.5px] group-hover:text-hot">
-                        {t("Start a new one")}
-                      </span>
-                      <span className="mt-0.5 block text-[13px] text-muted leading-snug">
-                        {t("Create one and invite your people, or open an invite link someone sent you.")}
-                      </span>
-                    </span>
-                  </Link>
-                </div>
+                <ComingUpPanel />
               </div>
             </div>
           </div>

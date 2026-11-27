@@ -181,7 +181,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function Search() {
+export function Search({ wide = false }: { wide?: boolean } = {}) {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -197,14 +197,24 @@ export function Search() {
   }, []);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={t("Search")}
-        className="grid size-9 place-items-center rounded-[6px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink"
-      >
-        <Icon name="search" size={17} />
-      </button>
+      {wide ? (
+        <button type="button" onClick={() => setOpen(true)} className="search-wide">
+          <Icon name="search" size={17} />
+          <span className="min-w-0 flex-1 truncate text-left">{t("Search circles, people and payments")}</span>
+          <kbd aria-hidden className="search-kbd">
+            {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}
+          </kbd>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={t("Search")}
+          className="grid size-9 place-items-center rounded-[6px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink"
+        >
+          <Icon name="search" size={17} />
+        </button>
+      )}
       {open &&
         createPortal(
           <Dialog

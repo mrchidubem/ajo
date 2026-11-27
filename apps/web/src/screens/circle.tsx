@@ -1165,7 +1165,7 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
               type="checkbox"
               checked={autopay}
               onChange={(e) => setAutopay(e.target.checked)}
-              className="size-[18px] accent-[#1f4fd8]"
+              className="size-[18px] accent-[#213f91]"
             />
             {t("Pay automatically from next cycle")}
           </label>
@@ -1907,7 +1907,7 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
                     setShare(on);
                     void f.run(() => api.put(`/circles/${c.id}/share-record`, { on }));
                   }}
-                  className="mt-0.5 size-5 accent-[#1f4fd8]"
+                  className="mt-0.5 size-5 accent-[#213f91]"
                 />
                 <span>{t("Let this circle's order use my payment record")}</span>
               </label>

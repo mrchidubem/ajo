@@ -456,7 +456,7 @@ function AuditLog({ rows, onExport }: { rows: AdminOverviewDto["audit"]; onExpor
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search actor, action, target"
-            className="block min-h-10 w-full rounded-full border border-line bg-white pr-4 pl-10 text-[14px] outline-none transition-shadow focus:border-hot focus:shadow-[0_0_0_4px_rgb(31_79_216/0.12)]"
+            className="block min-h-10 w-full rounded-full border border-line bg-white pr-4 pl-10 text-[14px] outline-none transition-shadow focus:border-hot focus:shadow-[0_0_0_4px_rgb(33_63_145/0.12)]"
           />
         </label>
         <div role="group" aria-label="Kind of event" className="flex flex-wrap gap-1.5">
