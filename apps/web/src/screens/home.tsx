@@ -212,7 +212,7 @@ export function Home() {
             {/* MOBILE (< 768px): Compact Solid Obsidian-Slate Balance Card + Monochrome Action Grid */}
             <div className="md:hidden">
               <section className="vault-card p-4">
-                <Art name="money-bag" size={72} className="pointer-events-none absolute top-8 right-3 opacity-95" />
+                <Art name="money-bag" size={68} className="pointer-events-none absolute top-11 right-3 opacity-95" />
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-white/70">
                     <span>{t("Saved this year")}</span>
