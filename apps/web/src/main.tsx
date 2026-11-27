@@ -1,6 +1,7 @@
 import { Component, type ComponentType, lazy, type ReactElement, type ReactNode, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { checksWithoutEval } from "@ajo/shared";
 import { demoOnly, inPreview, isDemo } from "./lib/api";
 import { languageReady } from "./lib/lang";
 import "./lib/install";
@@ -45,6 +46,8 @@ const Status = page(tools, "Status");
 
 const Shell = lazy(() => import("./ui/shell").then((m) => ({ default: m.Shell })));
 import "./index.css";
+
+checksWithoutEval();
 
 const signedIn = (screen: ReactElement) => (
   <RequireSession fallback={<CheckingSession />}>

@@ -124,7 +124,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       tellOtherTabs("signed-out");
     });
     // a first-time visitor to the website has no session to ask about, so nothing is asked
-    const nobodyHere = (demoOnly && !isDemo) || (window.location.pathname === "/" && !looksSignedIn());
+    const front = ["/", "/signin", "/signup", "/forgot", "/start"].includes(window.location.pathname);
+    const nobodyHere = (demoOnly && !isDemo) || (front && !looksSignedIn());
     if (nobodyHere) setChecking(false);
     else void refresh();
   }, [refresh, endHere]);

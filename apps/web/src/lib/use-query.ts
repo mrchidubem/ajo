@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FRESH } from "./activity";
 import { ApiError, api } from "./api";
+import { busy } from "./busy";
 
 export type Query<T> = { data: T | null; error: ApiError | null; loading: boolean; reload: () => Promise<void> };
 
@@ -49,6 +50,7 @@ export function useQuery<T>(path: string | null): Query<T> {
       const mine = ++latest.current;
       askedAt.current = Date.now();
       setLoading(true);
+      busy.start();
       try {
         const answer = first ? await shared<T>(path) : await api.get<T>(path);
         if (mine !== latest.current) return;
@@ -60,6 +62,7 @@ export function useQuery<T>(path: string | null): Query<T> {
         // a quiet refresh that fails keeps the answer already on screen
         setError(e instanceof ApiError ? e : new ApiError(0, "INTERNAL", "Something went wrong"));
       } finally {
+        busy.done();
         if (mine === latest.current) setLoading(false);
       }
     },

@@ -1,6 +1,7 @@
 import type { HomeDto } from "@ajo/shared";
-import { type ReactNode, useEffect, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation, useNavigationType } from "react-router-dom";
+import { useBusy } from "../lib/busy";
 import { demoOnly, inPreview, isDemo } from "../lib/api";
 import { useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
@@ -31,17 +32,48 @@ function OfflineLine() {
   );
 }
 
+// scroll positions by history entry, for this tab only
+const scrolled = new Map<string, number>();
+
 export function Shell({ children }: { children: ReactNode }) {
   const me = useMe();
   const { t } = useLang();
-  const { pathname, search } = useLocation();
+  const { pathname, search, key } = useLocation();
+  const navType = useNavigationType();
+  const working = useBusy();
+  const mainRef = useRef<HTMLElement>(null);
   const home = useQuery<HomeDto>("/me/home");
   const owed = home.data?.owed.length ?? 0;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: run on navigation
   useEffect(() => {
-    window.scrollTo(0, 0);
     void home.reload();
+  }, [pathname]);
+
+  // where each page was scrolled to, so Back returns there; a new page starts at the top
+  useEffect(() => {
+    const save = () => scrolled.set(key, window.scrollY);
+    window.addEventListener("scroll", save, { passive: true });
+    return () => window.removeEventListener("scroll", save);
+  }, [key]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: run on navigation
+  useEffect(() => {
+    const y = navType === "POP" ? (scrolled.get(key) ?? 0) : 0;
+    window.scrollTo({ top: y, behavior: "instant" });
+    // a second try after the page's own answer is drawn
+    const again = requestAnimationFrame(() =>
+      requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "instant" })),
+    );
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      mainRef.current?.animate(
+        [
+          { opacity: 0, transform: "translateY(6px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 220, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
+      );
+    }
+    return () => cancelAnimationFrame(again);
   }, [pathname]);
 
   const nav = [
@@ -205,7 +237,8 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main id="main" className="px-4 pt-3.5 pb-14 md:px-10 md:pt-8 md:pb-20">
+      <div aria-hidden className={`top-progress ${working ? "on" : ""}`} />
+      <main ref={mainRef} id="main" className="px-4 pt-3.5 pb-14 md:px-10 md:pt-8 md:pb-20">
         {children}
       </main>
 
