@@ -6,6 +6,8 @@ import { useLang } from "../lib/lang";
 import { faqs } from "../lib/faqs";
 import { useQuery } from "../lib/use-query";
 import {
+  Art,
+  Avatar,
   Badge,
   Button,
   Card,
@@ -350,55 +352,225 @@ export function Admin() {
               </Card>
             </div>
             <DisputesCard />
-            <Card className="mt-5">
-              <CardHead
-                title="Audit log"
-                sub="Append-only. Nobody can edit it."
-                right={
-                  <Button kind="line" size="s" onClick={() => exportAudit(o)}>
-                    <Icon name="down" size={15} />
-                    Export
-                  </Button>
-                }
-              />
-              <Scroll>
-                <table className="ledger w-full text-[13px]">
-                  <thead>
-                    <tr className="border-line border-b">
-                      <th className={th}>Time</th>
-                      <th className={th}>Actor</th>
-                      <th className={th}>Action</th>
-                      <th className={th}>Target</th>
-                      <th className={th}>Detail</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {o.audit.map((a) => (
-                      <tr key={a.id}>
-                        <td className={`${td} whitespace-nowrap font-mono text-[12px] text-muted`} data-c="sub">
-                          {moment(a.at)}
-                        </td>
-                        <td className={td} data-c="end">
-                          {a.actor ?? <Badge>system</Badge>}
-                        </td>
-                        <td className={`${td} font-mono text-[12px]`} data-c="lead">
-                          {a.action}
-                        </td>
-                        <td className={`${td} break-all text-ink-2`} data-c="sub">
-                          {a.target}
-                        </td>
-                        <td className={`${td} max-w-[320px] break-all font-mono text-[12px] text-muted`} data-c="sub">
-                          {a.detail ? JSON.stringify(a.detail) : ""}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </Scroll>
-            </Card>
+            <AuditLog rows={o.audit} onExport={() => exportAudit(o)} />
           </Page>
         );
       }}
     </Loaded>
+  );
+}
+
+// ---------- Audit log ----------
+type AuditKind = "Money" | "Circles" | "Account" | "Security" | "System";
+const AUDIT_KINDS: AuditKind[] = ["Money", "Circles", "Account", "Security", "System"];
+const auditKind = (action: string, actor: string | null): AuditKind => {
+  const head = action.split(".")[0] ?? "";
+  if (["payment", "payout", "contribution", "money_out", "cash", "card", "direct_debit", "books"].includes(head))
+    return "Money";
+  if (["circle", "message", "nudge", "dispute", "record"].includes(head)) return "Circles";
+  if (["session", "password", "identity", "email", "phone"].includes(head)) return "Security";
+  if (!actor) return "System";
+  return "Account";
+};
+const KIND_LOOK: Record<AuditKind, { icon: Parameters<typeof Icon>[0]["name"]; tone: string }> = {
+  Money: { icon: "card", tone: "bg-brand-tint text-hot" },
+  Circles: { icon: "ring", tone: "bg-[#ede9fe] text-[#5b21b6]" },
+  Account: { icon: "user", tone: "bg-[#e0f2fe] text-[#075985]" },
+  Security: { icon: "lock", tone: "bg-[#fef3c7] text-[#92400e]" },
+  System: { icon: "sliders", tone: "bg-sunk text-ink-2" },
+};
+const PROBLEM = /failed|missed|mismatch|refund_due|deleted|disputed|late/;
+/** "payment.duplicate_refund_due" reads as "Payment: duplicate refund due". */
+const auditTitle = (action: string) => {
+  const [head = "", ...rest] = action.split(".");
+  const what = rest.join(" ").replace(/_/g, " ");
+  const who = head.replace(/_/g, " ");
+  return `${who.charAt(0).toUpperCase()}${who.slice(1)}${what ? `: ${what}` : ""}`;
+};
+const dayLabel = (iso: string) => {
+  const d = new Date(iso);
+  const today = new Date();
+  const y = new Date();
+  y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+};
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+function AuditLog({ rows, onExport }: { rows: AdminOverviewDto["audit"]; onExport: () => void }) {
+  const [kind, setKind] = useState<AuditKind | "All">("All");
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<number | null>(null);
+  // newest first, whatever order the rows came in
+  const shown = [...rows]
+    .sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime())
+    .filter((r) => {
+      if (kind !== "All" && auditKind(r.action, r.actor) !== kind) return false;
+      if (!q.trim()) return true;
+      const hay =
+        `${r.action} ${r.actor ?? "system"} ${r.target} ${r.detail ? JSON.stringify(r.detail) : ""}`.toLowerCase();
+      return hay.includes(q.trim().toLowerCase());
+    });
+  const days: [string, typeof shown][] = [];
+  for (const r of shown) {
+    const label = dayLabel(r.at);
+    const last = days[days.length - 1];
+    if (last && last[0] === label) last[1].push(r);
+    else days.push([label, [r]]);
+  }
+  const problems = rows.filter((r) => PROBLEM.test(r.action)).length;
+  return (
+    <section className="paper mt-5 overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-line border-b px-5 pt-5 pb-4 md:px-6">
+        <div className="flex items-center gap-3.5">
+          <span aria-hidden className="grid size-11 place-items-center rounded-[14px] bg-brand-tint text-hot">
+            <Icon name="shield" size={20} />
+          </span>
+          <div>
+            <h2 className="font-bold text-[17px] tracking-[-0.02em]">Audit log</h2>
+            <p className="text-[13.5px] text-muted">
+              Append-only. Nobody can edit it. {rows.length} events
+              {problems ? (
+                <>
+                  {" · "}
+                  <span className="font-semibold text-danger">{problems} need a look</span>
+                </>
+              ) : null}
+            </p>
+          </div>
+        </div>
+        <Button kind="line" size="s" onClick={onExport}>
+          <Icon name="down" size={15} />
+          Export CSV
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2.5 border-line border-b bg-head px-5 py-3 md:px-6">
+        <label className="relative min-w-[200px] flex-1 md:max-w-[320px]">
+          <span className="sr-only">Search the audit log</span>
+          <span aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted">
+            <Icon name="search" size={16} />
+          </span>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search actor, action, target"
+            className="block min-h-10 w-full rounded-full border border-line bg-white pr-4 pl-10 text-[14px] outline-none transition-shadow focus:border-hot focus:shadow-[0_0_0_4px_rgb(31_79_216/0.12)]"
+          />
+        </label>
+        <div role="group" aria-label="Kind of event" className="flex flex-wrap gap-1.5">
+          {(["All", ...AUDIT_KINDS] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={kind === k}
+              onClick={() => setKind(k)}
+              className={`min-h-9 rounded-full px-3.5 font-semibold text-[13px] transition-colors ${
+                kind === k
+                  ? "bg-ink text-white"
+                  : "border border-line bg-white text-ink-2 hover:border-ink/25 hover:text-ink"
+              }`}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!shown.length ? (
+        <div className="grid place-items-center gap-2 px-6 py-12 text-center">
+          <Art name="target" size={72} />
+          <p className="font-semibold text-[15px]">Nothing matches</p>
+          <p className="text-[13.5px] text-muted">Try another word, or show every kind of event.</p>
+        </div>
+      ) : (
+        days.map(([label, list]) => (
+          <div key={label}>
+            <p className="sticky top-0 z-[1] border-line border-b bg-card/95 px-5 py-2 font-semibold text-[12.5px] text-muted backdrop-blur md:px-6">
+              {label}
+            </p>
+            <ul className="divide-y divide-line">
+              {list.map((r) => {
+                const k = auditKind(r.action, r.actor);
+                const look = KIND_LOOK[k];
+                const bad = PROBLEM.test(r.action);
+                const isOpen = open === r.id;
+                return (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpen(isOpen ? null : r.id)}
+                      className="grid w-full grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3.5 px-5 py-3.5 text-left transition-colors hover:bg-head md:grid-cols-[40px_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:px-6"
+                    >
+                      <span
+                        aria-hidden
+                        className={`grid size-10 place-items-center rounded-[12px] ${bad ? "bg-danger-tint text-danger" : look.tone}`}
+                      >
+                        <Icon name={bad ? "alert" : look.icon} size={18} />
+                      </span>
+                      <span className="min-w-0">
+                        <span
+                          className={`block truncate font-semibold text-[14.5px] ${bad ? "text-danger" : "text-ink"}`}
+                        >
+                          {auditTitle(r.action)}
+                        </span>
+                        <span className="block truncate text-[12.5px] text-muted md:hidden">
+                          {r.actor ?? "System"} · {r.target}
+                        </span>
+                      </span>
+                      <span className="hidden min-w-0 items-center gap-2 md:flex">
+                        {r.actor ? (
+                          <>
+                            <Avatar name={r.actor} size={24} />
+                            <span className="truncate text-[13.5px] text-ink-2">{r.actor}</span>
+                          </>
+                        ) : (
+                          <Badge>System</Badge>
+                        )}
+                      </span>
+                      <span className="hidden truncate text-[13.5px] text-ink-2 md:block">{r.target}</span>
+                      <span className="flex items-center gap-2.5">
+                        <time
+                          dateTime={r.at}
+                          title={new Date(r.at).toLocaleString("en-GB")}
+                          className="num text-[13px] text-muted"
+                        >
+                          {clock(r.at)}
+                        </time>
+                        <span aria-hidden className={`text-muted transition-transform ${isOpen ? "rotate-90" : ""}`}>
+                          <Icon name="right" size={15} />
+                        </span>
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <div className="grid gap-3 bg-head px-5 pt-1 pb-4 text-[13.5px] md:grid-cols-[repeat(3,minmax(0,auto))_1fr] md:gap-8 md:px-6 md:pl-[78px]">
+                        <p>
+                          <span className="block text-[12px] text-muted">Kind</span>
+                          {k}
+                        </p>
+                        <p>
+                          <span className="block text-[12px] text-muted">Code</span>
+                          <code className="num">{r.action}</code>
+                        </p>
+                        <p>
+                          <span className="block text-[12px] text-muted">When</span>
+                          {new Date(r.at).toLocaleString("en-GB")}
+                        </p>
+                        {r.detail ? (
+                          <pre className="num max-h-48 overflow-auto rounded-[12px] border border-line bg-card p-3 text-[12.5px] leading-relaxed md:col-span-4">
+                            {JSON.stringify(r.detail, null, 2)}
+                          </pre>
+                        ) : null}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
+      )}
+    </section>
   );
 }

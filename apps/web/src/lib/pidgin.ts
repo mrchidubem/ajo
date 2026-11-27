@@ -83,6 +83,9 @@ export const PIDGIN: Record<string, string> = {
   "Every kobo, on one page.": "Every kobo, for one page.",
 
   // ---- Signing in ----
+  "Good morning, {name}": "Good morning, {name}",
+  "Good afternoon, {name}": "Good afternoon, {name}",
+  "Good evening, {name}": "Good evening, {name}",
   "Welcome back": "Welcome back",
   "Sign in to see your circles.": "Sign in make you see your ajo.",
   "New to Ajo?": "You new for Ajo?",

@@ -99,12 +99,12 @@ export function Shell({ children }: { children: ReactNode }) {
     }`;
 
   const side = ({ isActive }: { isActive: boolean }) =>
-    `flex h-10 items-center gap-3 rounded-[10px] px-3 text-[14px] transition-colors ${
+    `flex h-11 items-center gap-3.5 rounded-[12px] px-3.5 text-[15px] transition-colors ${
       isActive ? "bg-brand-tint font-semibold text-hot" : "font-medium text-ink-2 hover:bg-sunk hover:text-ink"
     }`;
 
   return (
-    <div className="app min-h-svh bg-white pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0 lg:pl-[252px]">
+    <div className="app min-h-svh bg-white pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 lg:pl-[252px]">
       <aside
         aria-label="Main"
         className="app-side no-print fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col border-line border-r bg-card lg:flex"
@@ -115,7 +115,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav className="grid gap-1 px-3 pt-2">
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === "/"} className={side}>
-              <Icon name={n.icon} size={19} />
+              <Icon name={n.icon} size={21} />
               {n.label}
               {n.to === "/activity" && owed > 0 && (
                 <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-hot px-1.5 font-semibold text-[11px] text-white">
@@ -125,24 +125,24 @@ export function Shell({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
           <NavLink to="/goals" className={side}>
-            <Icon name="target" size={19} />
+            <Icon name="target" size={21} />
             {t("Goals")}
           </NavLink>
         </nav>
         <div className="mx-6 my-4 border-line border-t" />
         <nav className="grid gap-1 px-3">
           <NavLink to="/help" className={side}>
-            <Icon name="alert" size={19} />
+            <Icon name="alert" size={21} />
             {t("Help")}
           </NavLink>
           {me.isAdmin && (
             <NavLink to="/admin" className={side}>
-              <Icon name="shield" size={19} />
+              <Icon name="shield" size={21} />
               {t("Admin")}
             </NavLink>
           )}
           <NavLink to="/settings" className={side}>
-            <Icon name="sliders" size={19} />
+            <Icon name="sliders" size={21} />
             {t("Settings")}
           </NavLink>
         </nav>
@@ -261,12 +261,12 @@ export function Shell({ children }: { children: ReactNode }) {
             to={to}
             end={to === "/"}
             className={({ isActive }) =>
-              `flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 text-[11px] transition-colors ${
+              `flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 text-[11.5px] transition-colors active:scale-95 ${
                 isActive ? "font-semibold text-hot" : "font-medium text-muted"
               }`
             }
           >
-            <Icon name={icon} size={20} />
+            <Icon name={icon} size={23} />
             <span className="max-w-full truncate">{label}</span>
           </NavLink>
         ))}
@@ -278,7 +278,7 @@ export function Shell({ children }: { children: ReactNode }) {
 /** While Ajo checks who you are: the app's frame (sidebar, top bar, tabs) with soft placeholders. */
 export function ShellSkeleton({ note }: { note?: ReactNode }) {
   return (
-    <div className="app min-h-svh bg-white pb-[calc(58px+env(safe-area-inset-bottom))] md:pb-0 lg:pl-[252px]">
+    <div className="app min-h-svh bg-white pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 lg:pl-[252px]">
       <aside
         aria-hidden
         className="app-side fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col border-line border-r bg-card lg:flex"
@@ -314,7 +314,7 @@ export function ShellSkeleton({ note }: { note?: ReactNode }) {
       </main>
       <nav
         aria-hidden
-        className="tabbar fixed inset-x-0 bottom-0 z-40 h-[calc(58px+env(safe-area-inset-bottom))] border-line border-t md:hidden"
+        className="tabbar fixed inset-x-0 bottom-0 z-40 h-[calc(64px+env(safe-area-inset-bottom))] border-line border-t md:hidden"
       />
     </div>
   );

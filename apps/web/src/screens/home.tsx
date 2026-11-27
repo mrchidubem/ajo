@@ -7,7 +7,7 @@ import type {
   PaymentsDto,
   UpcomingRowDto,
 } from "@ajo/shared";
-import { type FormEvent, lazy, Suspense, useState } from "react";
+import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { activityIcon, activityLink, activityTitle } from "../lib/activity";
@@ -29,6 +29,7 @@ import {
   Card,
   Cover,
   Dialog,
+  Empty,
   Field,
   Icon,
   LinkButton,
@@ -137,12 +138,43 @@ function OpenInvite() {
   );
 }
 
+// the year's savings count up once, the first time this tab opens Home; never again, never for reduced motion
+let countedUp = false;
+function CountUp({ minor }: { minor: number }) {
+  const still = countedUp || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [shown, setShown] = useState(still ? minor : 0);
+  useEffect(() => {
+    if (still) {
+      setShown(minor);
+      return;
+    }
+    countedUp = true;
+    const start = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / 900);
+      setShown(Math.round(minor * (1 - (1 - p) ** 3)));
+      if (p < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [minor, still]);
+  return <>{naira(shown === minor ? minor : shown - (shown % 100))}</>;
+}
+
 export function Home() {
   const { t } = useLang();
   const me = useMe();
   const masked = useAmountsHidden();
   const home = useQuery<HomeDto>("/me/home");
   const shownNaira = (minor: number) => (masked ? "₦ ••••••" : naira(minor));
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12
+      ? t("Good morning, {name}", { name: firstName(me.name) })
+      : hour < 17
+        ? t("Good afternoon, {name}", { name: firstName(me.name) })
+        : t("Good evening, {name}", { name: firstName(me.name) });
   return (
     <Loaded query={home} whole>
       {(h) => {
@@ -214,6 +246,9 @@ export function Home() {
         return (
           <div className="rise desk">
             <div className="mx-auto max-w-[1240px] md:pt-6">
+              <p className="mb-3 font-bold text-[20px] text-ink tracking-[-0.02em] md:mb-1 md:font-medium md:text-[15px] md:text-muted md:tracking-normal">
+                {greeting}
+              </p>
               <h1 className="sr-only md:hidden">
                 <Headline owed={owed} first={firstName(me.name)} />
               </h1>
@@ -252,7 +287,7 @@ export function Home() {
                       </span>
                     </div>
                     <p className="display mt-2.5 text-[34px] text-white tabular-nums leading-none md:text-[46px]">
-                      {shownNaira(h.savedThisYearMinor)}
+                      {masked ? shownNaira(h.savedThisYearMinor) : <CountUp minor={h.savedThisYearMinor} />}
                     </p>
                     <p className="mt-2.5 truncate text-[13px] text-white/75 md:text-[14px]">{nextLine}</p>
                     <div className="mt-4 flex flex-wrap items-center gap-2 md:mt-5">
@@ -775,7 +810,7 @@ export function Activity() {
             )}
             <Paper title={t("What happened")}>
               {!a.rows.length ? (
-                <p className="px-4 py-4 text-[14px] text-muted md:px-5">{t("Nothing yet.")}</p>
+                <Empty art="notify-heart">{t("Nothing yet.")}</Empty>
               ) : (
                 <ul className="divide-y divide-line">
                   {a.rows.map((r) => {

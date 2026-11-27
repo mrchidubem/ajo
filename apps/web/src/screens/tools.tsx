@@ -46,6 +46,7 @@ import {
   Card,
   CardHead,
   Dialog,
+  Empty,
   errorText,
   Failed,
   Field,
@@ -62,9 +63,9 @@ import {
   Spinner,
   Stamp,
   Stat,
-  ThemeToggle,
   td,
   th,
+  ThemeToggle,
 } from "../ui";
 import { DateField, Picker } from "../ui/pickers";
 import { Seal, SealedRing } from "../ui/seal";
@@ -331,9 +332,7 @@ export function BookTab({ id }: { id: string }) {
             <Card>
               <CardHead title={t("Every sealed line")} sub={t("Oldest first.")} />
               {!b.lines.length ? (
-                <p className="py-5 text-[15px] text-muted">
-                  {t("Nothing yet. The first payment will be the first line.")}
-                </p>
+                <Empty art="card">{t("Nothing yet. The first payment will be the first line.")}</Empty>
               ) : (
                 <Scroll>
                   <table className="ledger w-full text-[13px]">
@@ -799,7 +798,7 @@ function Wall({ id }: { id: string }) {
       <Loaded query={wall}>
         {({ posts }) =>
           !posts.length ? (
-            <p className="px-4 py-6 text-[15px] text-muted md:px-6">{t("Nothing yet. Say hello.")}</p>
+            <Empty art="chat-bubble">{t("Nothing yet. Say hello.")}</Empty>
           ) : (
             <ul>
               {posts.map((p) => (

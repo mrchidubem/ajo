@@ -453,6 +453,13 @@ export const Art = ({ name, size = 64, className = "" }: { name: ArtName; size?:
     className={`art ${className}`}
   />
 );
+/** An empty list, said kindly: a soft picture and a line of words. */
+export const Empty = ({ art, children }: { art: ArtName; children: ReactNode }) => (
+  <div className="grid place-items-center gap-3 px-6 py-10 text-center">
+    <Art name={art} size={80} />
+    <p className="max-w-[34ch] text-[15px] text-ink-2 leading-relaxed">{children}</p>
+  </div>
+);
 /** The line icons that have a 3D picture to stand in for them in stat cards and tiles. */
 export const ICON_ART: Record<string, ArtName> = {
   wallet: "wallet",

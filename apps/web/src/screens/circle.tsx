@@ -44,6 +44,7 @@ import {
   CardHead,
   Cover,
   Dialog,
+  Empty,
   errorText,
   Failed,
   Field,
@@ -1468,9 +1469,7 @@ function StatementTab({ id }: { id: string }) {
             />
             {error && <Notice tone="hot">{error}</Notice>}
             {!s.lines.length ? (
-              <p className="py-5 text-[15px] text-muted">
-                {t("Nothing yet. The first payment will be the first line.")}
-              </p>
+              <Empty art="card">{t("Nothing yet. The first payment will be the first line.")}</Empty>
             ) : (
               <Scroll>
                 <table className="ledger w-full text-[14px]">

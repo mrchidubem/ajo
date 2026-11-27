@@ -150,14 +150,11 @@ export function Settings() {
         {/* on a phone this is the whole first screen; on a computer it stays beside what you're reading */}
         <nav aria-label={t("Settings")} className={asked ? "hidden lg:block" : ""}>
           <div className="paper mb-3 flex items-center gap-3 p-3.5 lg:hidden">
-            <Avatar name={me.name} size={38} photoOf={me.hasPhoto ? me.id : null} />
+            <Avatar name={me.name} size={48} photoOf={me.hasPhoto ? me.id : null} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold text-[14.5px] text-ink">{me.name}</p>
-              <p className="truncate text-[12.5px] text-muted">{me.email}</p>
+              <p className="truncate font-bold text-[16px] text-ink tracking-[-0.015em]">{me.name}</p>
+              <p className="truncate text-[13.5px] text-muted">{me.email}</p>
             </div>
-            <Badge tone={me.payoutAccount ? "good" : "none"}>
-              {me.payoutAccount ? me.payoutAccount.bankName : t("Profile")}
-            </Badge>
           </div>
           <ul className="paper divide-y divide-line">
             {SECTIONS.map(([name, icon]) => {
