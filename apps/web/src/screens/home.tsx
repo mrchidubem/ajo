@@ -1,16 +1,9 @@
-import type {
-  ActivityDto,
-  CircleSummaryDto,
-  HomeDto,
-  OwedDto,
-  PaymentRowDto,
-  PaymentsDto,
-  UpcomingRowDto,
-} from "@ajo/shared";
+import type { ActivityDto, HomeDto, OwedDto, PaymentRowDto, PaymentsDto, UpcomingRowDto } from "@ajo/shared";
 import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { activityAction, activityBadge, activityLink, activityTitle } from "../lib/activity";
+import { CircleCard, circleMeter, circleState, monogram, Segments } from "./circle-card";
 import { api, csvCell, saveText } from "../lib/api";
 import {
   dayFull,
@@ -28,17 +21,16 @@ import {
   todayLong,
   weekdayLong,
 } from "../lib/format";
-import { inked, useLang } from "../lib/lang";
+import { useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import { Seal, SealMeter } from "../ui/seal";
+import { Seal } from "../ui/seal";
 import { Brand } from "../ui/brand";
 import { InstallBand } from "../ui/phone";
 import { DebtsBand, PotBand, ReadAloud } from "./bits";
 
 const ReceiptProof = lazy(() => import("./tools").then((m) => ({ default: m.ReceiptProof })));
 import {
-  Art,
   Avatar,
   Badge,
   Button,
@@ -61,27 +53,6 @@ import {
   th,
   useAmountsHidden,
 } from "../ui";
-
-export function circleState(c: CircleSummaryDto, t: ReturnType<typeof useLang>["t"]) {
-  if (c.status === "forming") return { label: t("Forming"), tone: "none" as const };
-  if (c.status === "finished") return { label: t("Finished"), tone: "none" as const };
-  if (c.iPaid) return { label: t("You paid"), tone: "good" as const };
-  if (c.cycle && daysUntil(c.cycle.dueOn) < 0) return { label: t("Late"), tone: "danger" as const };
-  return { label: t("You owe"), tone: "warn" as const };
-}
-
-export function circleMeter(c: CircleSummaryDto, t: ReturnType<typeof useLang>["t"]) {
-  const total = c.status === "forming" ? c.maxMembers : c.members;
-  const done = c.status === "forming" ? c.members : c.status === "finished" ? total : (c.cycle?.paidCount ?? 0);
-  const hot = c.status === "running" && !c.iPaid ? done : undefined;
-  const word =
-    c.status === "forming"
-      ? t("{a} of {b} joined", { a: done, b: total })
-      : c.status === "finished"
-        ? t("Finished")
-        : t("{a} of {b} paid", { a: done, b: total });
-  return { total, done, hot, word };
-}
 
 /** Where you stand, as one quiet pill: all paid up, due on a day, or late. Due and late open the circle. */
 function Standing({ owed }: { owed: OwedDto | undefined }) {
@@ -150,6 +121,161 @@ function OpenInvite() {
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Your next pot: the figure, its circle, when, and how far the circle has got; what you've received below. */
+function NextPotCard({ h, className = "" }: { h: HomeDto; className?: string }) {
+  const { t } = useLang();
+  const masked = useAmountsHidden();
+  const money = (m: number) => (masked ? "₦ ••••••" : naira(m));
+  const next = h.nextPot;
+  const c = next ? h.circles.find((x) => x.id === next.circleId) : undefined;
+  const meter = c ? circleMeter(c, t) : null;
+  const mark = c ? monogram(c.id, c.name) : null;
+  return (
+    <section className={`paper flex-col p-5 md:p-6 ${className}`}>
+      <p className="font-medium text-[13px] text-muted">{t("Your next pot")}</p>
+      {next ? (
+        <>
+          <p className="amount mt-2 text-[30px] text-ink">{money(next.amountMinor)}</p>
+          <Link to={`/circles/${next.circleId}`} className="group mt-3.5 flex items-center gap-2.5">
+            {mark && (
+              <span aria-hidden className="monogram monogram-sm" style={{ background: mark.colour }}>
+                {mark.letters}
+              </span>
+            )}
+            <span className="min-w-0">
+              <span className="block truncate font-semibold text-[14px] group-hover:text-hot">{next.circle}</span>
+              <span className="block text-[12.5px] text-muted">{dayLong(next.date)}</span>
+            </span>
+          </Link>
+          {meter && (
+            <>
+              <Segments className="mt-4" total={meter.total} done={meter.done} label={meter.word} />
+              <p className="mt-2 text-[12.5px] text-ink-2">{meter.word}</p>
+            </>
+          )}
+        </>
+      ) : (
+        <p className="mt-2 text-[14px] text-ink-2">{t("None coming up")}</p>
+      )}
+      <div aria-hidden className="min-h-4 flex-1" />
+      <div className="flex items-center justify-between gap-3 border-line border-t pt-3.5 text-[13px]">
+        <span className="text-muted">{t("Received so far")}</span>
+        <span>
+          <span className="num font-semibold text-ink">{money(h.receivedMinor)}</span>{" "}
+          <span className="text-muted">
+            · {h.receivedCount === 1 ? t("1 pot") : t("{n} pots", { n: h.receivedCount })}
+          </span>
+        </span>
+      </div>
+    </section>
+  );
+}
+
+/** The last six months, oldest first, on a Lagos calendar. */
+const lastMonths = (n: number) => {
+  const now = lagosDay(new Date().toISOString());
+  let y = Number(now.slice(0, 4));
+  let m = Number(now.slice(5, 7));
+  const out: { key: string; short: string; long: string }[] = [];
+  for (let i = 0; i < n; i++) {
+    const d = new Date(Date.UTC(y, m - 1, 15));
+    out.unshift({
+      key: `${y}-${String(m).padStart(2, "0")}`,
+      short: d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }),
+      long: d.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }),
+    });
+    m -= 1;
+    if (m === 0) {
+      m = 12;
+      y -= 1;
+    }
+  }
+  return out;
+};
+
+/** Paid in, month by month: one calm series, a tooltip on each month, the latest month labelled. */
+function MoneyFlow() {
+  const { t } = useLang();
+  const masked = useAmountsHidden();
+  const money = (m: number) => (masked ? "₦ ••••" : naira(m));
+  const q = useQuery<PaymentsDto>("/me/payments");
+  const [hover, setHover] = useState<number | null>(null);
+  const months = lastMonths(6);
+  const totals = months.map((mo) =>
+    (q.data?.rows ?? [])
+      .filter((r) => r.kind === "paid" && lagosDay(r.at).startsWith(mo.key))
+      .reduce((sum, r) => sum + r.amountMinor, 0),
+  );
+  const max = Math.max(1, ...totals);
+  const sum = totals.reduce((a, b) => a + b, 0);
+  const last = totals.length - 1;
+  const pct = (v: number) => (v ? Math.max(3, (v / max) * 100) : 0);
+  return (
+    <section aria-labelledby="home-flow">
+      <div className="mb-2 flex items-center justify-between gap-3 px-1">
+        <h2 id="home-flow" className="font-semibold text-[15px] text-ink md:text-[16px]">
+          {t("Paid in, month by month")}
+        </h2>
+        <span className="text-[13px] text-muted">{t("Last 6 months")}</span>
+      </div>
+      <div className="paper p-5 md:p-6">
+        <p className="text-[12.5px] text-muted">{t("Total")}</p>
+        <p className="amount mt-1 text-[24px] text-ink">{money(sum)}</p>
+        {!q.data ? (
+          <div className="skel mt-5 h-[176px] rounded-[12px]" />
+        ) : (
+          <>
+            <div className="flow-plot mt-5">
+              {totals.map((v, i) => (
+                <div
+                  key={months[i]!.key}
+                  className={`flow-col ${hover !== null && hover !== i ? "dim" : ""}`}
+                  onMouseEnter={() => setHover(i)}
+                  onMouseLeave={() => setHover(null)}
+                  onFocus={() => setHover(i)}
+                  onBlur={() => setHover(null)}
+                  // biome-ignore lint/a11y/noNoninteractiveTabindex: each month can be focused to read its tooltip
+                  tabIndex={0}
+                  aria-label={`${months[i]!.long}: ${money(v)}`}
+                >
+                  {i === last && v > 0 && hover === null && (
+                    <span className="flow-label num" style={{ bottom: `calc(${pct(v)}% + 6px)` }}>
+                      {money(v)}
+                    </span>
+                  )}
+                  <span className="flow-bar" style={{ height: `${pct(v)}%` }} />
+                  {hover === i && (
+                    <span className="flow-tip" style={{ bottom: `calc(${pct(v)}% + 10px)` }}>
+                      <span className="block text-[11.5px] opacity-75">{months[i]!.long}</span>
+                      <span className="num block font-semibold text-[13.5px]">{money(v)}</span>
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div aria-hidden className="flow-axis">
+              {months.map((mo) => (
+                <span key={mo.key}>{mo.short}</span>
+              ))}
+            </div>
+            <table className="sr-only">
+              <caption>{t("Paid in, month by month")}</caption>
+              <tbody>
+                {months.map((mo, i) => (
+                  <tr key={mo.key}>
+                    <th scope="row">{mo.long}</th>
+                    <td>{money(totals[i]!)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -296,29 +422,6 @@ export function Home() {
             </div>
           );
         }
-        const seal = owed?.circleId ?? h.circles[0]?.id ?? me.name;
-        const activeCircle = (owed ? h.circles.find((c) => c.id === owed.circleId) : undefined) ?? h.circles[0];
-        const heroMeter = activeCircle ? circleMeter(activeCircle, t) : { total: 5, done: 5, hot: undefined, word: "" };
-        const kpis = [
-          [
-            t("Saved this year"),
-            shownNaira(h.savedThisYearMinor),
-            h.savedCircles === 1 ? t("Across 1 circle") : t("Across {n} circles", { n: h.savedCircles }),
-            "wallet",
-          ],
-          [
-            t("Your next pot"),
-            h.nextPot ? shownNaira(h.nextPot.amountMinor) : shownNaira(0),
-            h.nextPot ? `${h.nextPot.circle}, ${dayLong(h.nextPot.date)}` : t("None coming up"),
-            "calendar",
-          ],
-          [
-            t("Received so far"),
-            shownNaira(h.receivedMinor),
-            h.receivedCount === 1 ? t("1 pot") : t("{n} pots", { n: h.receivedCount }),
-            "bank",
-          ],
-        ] as const;
 
         const quickActions = [
           ["/circles/new", t("New circle"), "plus"],
@@ -406,53 +509,7 @@ export function Home() {
                   </div>
                 </section>
 
-                <div className="paper hidden overflow-hidden lg:flex lg:flex-col">
-                  <div className="flex flex-1 items-center gap-4 px-5 py-5">
-                    <SealMeter
-                      seed={seal}
-                      total={heroMeter.total}
-                      done={heroMeter.done}
-                      hot={heroMeter.hot}
-                      hero
-                      label={heroMeter.word || t("Your circles")}
-                      className="size-[76px]"
-                    />
-                    <div className="min-w-0 flex-1">
-                      {owed ? (
-                        <>
-                          <p className="tiny-caps text-muted">
-                            {owed.recipientIsMe
-                              ? t("You receive")
-                              : t("{name} receives", { name: firstName(owed.recipientName) })}
-                          </p>
-                          <p className="display mt-1 text-[26px] tabular-nums">{shownNaira(owed.potMinor)}</p>
-                          <p className="type mt-0.5 truncate text-[12.5px] text-muted">{dayLong(owed.dueOn)}</p>
-                        </>
-                      ) : (
-                        <>
-                          <p className="tiny-caps text-muted">{t("Your next pot")}</p>
-                          <p className="display mt-1 text-[26px] tabular-nums">
-                            {h.nextPot ? shownNaira(h.nextPot.amountMinor) : shownNaira(0)}
-                          </p>
-                          {h.nextPot && (
-                            <p className="type mt-0.5 truncate text-[12.5px] text-muted">{dayLong(h.nextPot.date)}</p>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  {activeCircle && (
-                    <div className="flex items-center justify-between gap-3 border-line border-t bg-head px-5 py-2.5 text-[12.5px]">
-                      <span className="truncate font-medium text-ink-2">
-                        {activeCircle.name}
-                        {activeCircle.cycle
-                          ? ` · ${t("Cycle {a} of {b}", { a: activeCircle.cycle.number, b: activeCircle.members })}`
-                          : ""}
-                      </span>
-                      {heroMeter.word && <span className="type shrink-0 text-muted">{heroMeter.word}</span>}
-                    </div>
-                  )}
-                </div>
+                <NextPotCard h={h} className="hidden lg:flex" />
               </div>
 
               <nav aria-label={t("Your circles")} className="mt-4 grid grid-cols-4 gap-2.5 md:gap-3 lg:hidden">
@@ -479,80 +536,30 @@ export function Home() {
                 <DebtsBand debts={h.debts} />
               </div>
 
-              <div className="grid grid-cols-2 gap-2 md:gap-4">
-                {kpis.slice(1).map(([label, value, note, icon]) => (
-                  <div key={label} className="paper px-3.5 py-3 md:px-5 md:py-4">
-                    <Stat label={label} value={value} note={note} icon={icon} />
-                  </div>
-                ))}
-              </div>
+              <NextPotCard h={h} className="mt-1 lg:hidden" />
 
-              <div className="mt-5 grid items-start gap-4 md:mt-6 lg:grid-cols-[1.65fr_1fr] lg:gap-5">
-                <section aria-labelledby="home-circles">
-                  <div className="mb-2 flex items-center justify-between gap-3 px-1">
-                    <h2 id="home-circles" className="font-semibold text-[15px] text-ink md:text-[16px]">
-                      {t("Your circles")}
-                    </h2>
-                    <TextLink to="/circles">{t("Everything")}</TextLink>
-                  </div>
-                  <div className="paper overflow-hidden">
-                    <ul>
-                      {h.circles.slice(0, 4).map((c) => {
-                        const state = circleState(c, t);
-                        const meter = circleMeter(c, t);
-                        const places = c.maxMembers - c.members;
-                        return (
-                          <li key={c.id} className="border-line border-b last:border-b-0">
-                            <Link
-                              to={`/circles/${c.id}`}
-                              className="group grid grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 transition-colors hover:bg-head md:grid-cols-[40px_minmax(0,1fr)_auto] md:gap-x-3.5 md:px-5"
-                            >
-                              <SealMeter
-                                seed={c.id}
-                                total={meter.total}
-                                done={meter.done}
-                                hot={meter.hot}
-                                label={meter.word}
-                                className="size-9 md:size-10"
-                              />
-                              <span className="min-w-0">
-                                <span className="block truncate font-semibold text-[14.5px] tracking-[-0.01em] group-hover:text-hot">
-                                  {c.name}
-                                </span>
-                                <span className="block line-clamp-2 text-[12.5px] text-muted md:text-[13px]">
-                                  {c.cycle
-                                    ? t("{name} receives this cycle", { name: c.cycle.recipientName })
-                                    : c.status === "forming"
-                                      ? places
-                                        ? t("{n} places left", { n: places })
-                                        : t("The circle is full")
-                                      : t("Every member has received")}
-                                  {" · "}
-                                  {meter.word}
-                                </span>
-                              </span>
-                              <span className="text-right">
-                                <span className="num block font-semibold text-[14px] md:text-[14.5px]">
-                                  {naira(c.contributionMinor)}
-                                  <span className="font-normal text-[12px] text-muted">
-                                    {" / "}
-                                    {c.frequency === "weekly" ? t("wk") : t("mo")}
-                                  </span>
-                                </span>
-                                <span className="mt-1 block">
-                                  <Badge tone={state.tone}>{state.label}</Badge>
-                                </span>
-                              </span>
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                </section>
-
+              <div className="mt-6 grid items-start gap-5 md:mt-7 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+                <MoneyFlow />
                 <ComingUpPanel />
               </div>
+
+              <section aria-labelledby="home-circles" className="mt-7 md:mt-8">
+                <div className="mb-2 flex items-center justify-between gap-3 px-1">
+                  <h2 id="home-circles" className="font-semibold text-[15px] text-ink md:text-[16px]">
+                    {t("Your circles")}
+                  </h2>
+                  <TextLink to="/circles">{t("Everything")}</TextLink>
+                </div>
+                <ul className="grid gap-3.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
+                  {h.circles.slice(0, 6).map((c) => (
+                    <li key={c.id} className="flex">
+                      <div className="flex w-full flex-col [&>a]:flex-1">
+                        <CircleCard c={c} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             </div>
           </div>
         );
@@ -942,3 +949,5 @@ export function Activity() {
     </Page>
   );
 }
+
+export { circleMeter, circleState };
