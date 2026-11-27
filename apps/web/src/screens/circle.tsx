@@ -135,30 +135,29 @@ export function Circles() {
             ["finished", t("Finished")],
           ];
           const shown = show === "all" ? list : list.filter((c) => c.status === show);
+          const visible = tabs.filter(([f]) => f === "all" || count(f) > 0);
           return (
             <>
-              <div role="tablist" aria-label={t("Circles")} className="mb-4 flex flex-wrap gap-1.5 md:mb-5">
-                {tabs
-                  .filter(([f]) => f === "all" || count(f) > 0)
-                  .map(([f, label]) => (
-                    <button
-                      key={f}
-                      type="button"
-                      role="tab"
-                      aria-selected={show === f}
-                      onClick={() => setShow(f)}
-                      className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 font-semibold text-[13.5px] transition-colors ${
-                        show === f
-                          ? "bg-ink text-card"
-                          : "border border-line bg-card text-ink-2 hover:border-ink/25 hover:text-ink"
-                      }`}
-                    >
-                      {label}
-                      <span className={`num text-[12px] ${show === f ? "text-card/70" : "text-muted"}`}>
-                        {count(f)}
-                      </span>
-                    </button>
-                  ))}
+              {/* phones: one full-width segmented bar, equal columns; computers: pills */}
+              <div
+                role="tablist"
+                aria-label={t("Circles")}
+                className="segmented mb-4 md:mb-5"
+                style={{ gridTemplateColumns: `repeat(${visible.length}, minmax(0, 1fr))` }}
+              >
+                {visible.map(([f, label]) => (
+                  <button
+                    key={f}
+                    type="button"
+                    role="tab"
+                    aria-selected={show === f}
+                    onClick={() => setShow(f)}
+                    className={`segmented-item ${show === f ? "on" : ""}`}
+                  >
+                    <span className="truncate">{label}</span>
+                    <span className="segmented-count num">{count(f)}</span>
+                  </button>
+                ))}
               </div>
               <ul className="grid gap-3.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
                 {shown.map((c) => (
