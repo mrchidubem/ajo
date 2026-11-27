@@ -91,7 +91,7 @@ function AuthFrame({
     <div className="flex min-h-svh flex-col bg-sunk text-ink">
       <header className="shell-bar shrink-0">
         <div className="mx-auto flex h-[54px] max-w-[1160px] items-center justify-between gap-4 px-4 md:px-8">
-          <Link to="/" aria-label="Ajo home">
+          <Link to="/" aria-label="Ajo home" viewTransition>
             <Brand />
           </Link>
           <div className="flex items-center gap-2">

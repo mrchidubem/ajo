@@ -43,6 +43,8 @@
   if (hero && root && !lowData && (!language || language === "en")) {
     // tell the app there's a first paint on its way, so it doesn't draw its own loading screen over it
     window.__firstHeroWanted = true;
+    // the website goes straight to its top: no loading mark first
+    document.documentElement.classList.add("hero-coming");
     const paint = () => {
       if (window.__appStarted) return;
       root.replaceChildren(hero.content.cloneNode(true));

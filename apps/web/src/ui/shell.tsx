@@ -6,7 +6,7 @@ import { demoOnly, inPreview, isDemo } from "../lib/api";
 import { useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import { Avatar, Icon, ThemeToggle } from ".";
+import { Avatar, Icon, PageLoading, ThemeToggle } from ".";
 import { Brand } from "./brand";
 import { Bell } from "./live";
 import { Search } from "./search";
@@ -271,6 +271,51 @@ export function Shell({ children }: { children: ReactNode }) {
           </NavLink>
         ))}
       </nav>
+    </div>
+  );
+}
+
+/** While Ajo checks who you are: the app's frame (sidebar, top bar, tabs) with soft placeholders. */
+export function ShellSkeleton({ note }: { note?: ReactNode }) {
+  return (
+    <div className="app min-h-svh bg-white pb-[calc(58px+env(safe-area-inset-bottom))] md:pb-0 lg:pl-[252px]">
+      <aside
+        aria-hidden
+        className="app-side fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col border-line border-r bg-card lg:flex"
+      >
+        <div className="flex h-[68px] items-center px-6">
+          <Brand size={30} />
+        </div>
+        <div className="grid gap-3 px-5 pt-3">
+          {[64, 52, 60, 56, 48, 44].map((w) => (
+            <div key={w} className="flex items-center gap-3">
+              <span className="skel size-5 rounded-[6px]" />
+              <span className="skel h-3.5" style={{ width: `${w}%` }} />
+            </div>
+          ))}
+        </div>
+      </aside>
+      <header aria-hidden className="shell-bar sticky top-0 z-30">
+        <div className="mx-auto flex h-[54px] items-center gap-3 px-4 md:px-6 lg:h-[68px] lg:px-10">
+          <span className="skel size-7 rounded-full md:hidden" />
+          <span className="skel h-3.5 w-28 md:hidden" />
+          <span className="hidden md:inline-flex lg:hidden">
+            <Brand />
+          </span>
+          <span className="ml-auto flex items-center gap-3">
+            <span className="skel size-8 rounded-full" />
+            <span className="skel size-8 rounded-full" />
+          </span>
+        </div>
+      </header>
+      <main className="px-4 pt-3.5 pb-14 md:px-10 md:pt-8 md:pb-20">
+        <PageLoading />
+        {note}
+      </main>
+      <nav
+        aria-hidden
+        className="tabbar fixed inset-x-0 bottom-0 z-40 h-[calc(58px+env(safe-area-inset-bottom))] border-line border-t md:hidden"
+      />
     </div>
   );
 }

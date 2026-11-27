@@ -1118,3 +1118,20 @@ button,
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
+
+/* page changes on the website cross-fade (and full page loads too, where the browser supports it) */
+@view-transition {
+  /* biome-ignore lint/correctness/noUnknownProperty: the at-rule's own property, newer than the linter */
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

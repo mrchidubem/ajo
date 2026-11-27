@@ -38,13 +38,17 @@ function useSeen<T extends Element>(ref: RefObject<T | null>) {
   return seen;
 }
 
+/** A 24px copy of the hero photo, shown blurred while the real one downloads. */
+const HERO_PREVIEW =
+  "data:image/webp;base64,UklGRhIBAABXRUJQVlA4IAYBAAAwBgCdASoYABIAPtFepk6oJSMiKAqpABoJYwCxHuI31RjbRRdgi6ggZ2Hx3yDCEoFO7MaqlbZVFx+AAPzYe81zFGEw2cPPTjnP3ZW8q1zL8JLkCXcboIqVFthSO+rkZVMgZwgZNtuVrGnOeJCwTdiMP1zDssPqhltOhR0cRRCpNQJb2Ldhc4HrGtra7Rc+TzmpGdEizgwPUFOKeiS8sjzplAQa++SUi6M+Y3FTcxyLiJI7GBtZtU+bfbBTcKnLo4jOadliF0oHX9UItqz7v1baR5n/NheQyEYa5Gs2X3bnG2KfBMzIi/2irqYrklsVt+rvvMNhTBwXr4mzGpibLZAvrdqKAAAA";
+
 function Door({ to, className, children }: { to: string; className?: string; children: ReactNode }) {
   return demoOnly ? (
     <a href={`/demo${to}`} className={className}>
       {children}
     </a>
   ) : (
-    <Link to={to} className={className}>
+    <Link to={to} className={className} viewTransition>
       {children}
     </Link>
   );
@@ -773,7 +777,10 @@ export function Landing() {
           </div>
 
           <div className="line-up relative pb-6 md:pb-0" style={delay(400)}>
-            <div className="overflow-hidden rounded-[28px] bg-sunk shadow-[0_34px_70px_-32px_rgb(11_34_87/0.55)]">
+            <div
+              className="overflow-hidden rounded-[28px] bg-sunk bg-cover bg-center shadow-[0_34px_70px_-32px_rgb(11_34_87/0.55)]"
+              style={{ backgroundImage: `url(${HERO_PREVIEW})` }}
+            >
               <img
                 src="/img/hero/circle-960.webp"
                 srcSet="/img/hero/circle-640.webp 640w, /img/hero/circle-960.webp 960w, /img/hero/circle-1400.webp 1400w"

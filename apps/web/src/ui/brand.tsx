@@ -28,6 +28,15 @@ export const BrandMark = ({ size = 28, className = "" }: { size?: number; classN
   );
 };
 
+/** While the first screen's code arrives: the mark and a thin moving line, exactly as index.html draws it
+ * (its styles live in index.html, so they are there before any code). Shows only after a quarter second. */
+export const BootSplash = () => (
+  <div id="boot" role="status" aria-label="Ajo is loading">
+    <BrandMark size={44} />
+    <span className="boot-line" />
+  </div>
+);
+
 /** The logo: the mark and the word "ajo". */
 export const Brand = ({ light, size = 28 }: { light?: boolean; size?: number }) => (
   <span className="inline-flex items-center gap-2">

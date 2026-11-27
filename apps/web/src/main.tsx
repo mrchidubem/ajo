@@ -6,8 +6,9 @@ import { demoOnly, inPreview, isDemo } from "./lib/api";
 import { languageReady } from "./lib/lang";
 import "./lib/install";
 import { applyLowData } from "./lib/low-data";
-import { InkFilter, PageLoading } from "./ui";
-import { Brand } from "./ui/brand";
+import { InkFilter } from "./ui";
+import { BootSplash, Brand } from "./ui/brand";
+import { ShellSkeleton } from "./ui/shell";
 import { looksSignedIn, RequireSession, SessionProvider, useSession } from "./lib/session";
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })));
@@ -58,14 +59,15 @@ const signedIn = (screen: ReactElement) => (
 function CheckingSession() {
   const { unreachable } = useSession();
   return (
-    <main className="px-4 pt-7 md:px-10 md:pt-12">
-      <PageLoading />
-      {unreachable && (
-        <p className="mx-auto mt-3 max-w-[1240px] text-[15px] text-muted">
-          We can't reach Ajo right now. Check your connection, then refresh.
-        </p>
-      )}
-    </main>
+    <ShellSkeleton
+      note={
+        unreachable && (
+          <p className="mx-auto mt-3 max-w-[1240px] text-[15px] text-muted">
+            We can't reach Ajo right now. Check your connection, then refresh.
+          </p>
+        )
+      }
+    />
   );
 }
 
@@ -163,13 +165,7 @@ void ready.finally(() => {
         <SessionProvider>
           <InkFilter />
           <ScreenFailed>
-            <Suspense
-              fallback={
-                <main className="px-4 pt-7 md:px-10 md:pt-12">
-                  <PageLoading />
-                </main>
-              }
-            >
+            <Suspense fallback={<BootSplash />}>
               <Routes>
                 <Route path="/" element={<Root />} />
                 <Route path="/signin" element={open(<SignIn />)} />
