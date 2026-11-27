@@ -977,4 +977,9 @@ export const YORUBA: Record<string, string> = {
     "Ṣé o ṣí èyí láti WhatsApp tàbí àpù míràn? Kọ́kọ́ ṣí i nínú Chrome.",
   "Open your browser's menu.": "Ṣí àkójọ aṣàwákiri rẹ.",
   "Tap Install app, or Add to Home screen.": "Tẹ Install app, tàbí Add to Home screen.",
+  "You pay exactly what the circle asks. No fee is added.":
+    "Iye gangan tí ẹgbẹ́ béèrè ni o máa san. A kò fi owó kankan kún un.",
+  "Is there a fee when I pay?": "Ṣé owó àfikún wà nígbà tí mo bá sanwó?",
+  "No. You pay exactly what the circle asks, and every kobo goes to the circle.":
+    "Rárá. Iye gangan tí ẹgbẹ́ béèrè ni o máa san, gbogbo kọ́bọ̀ sì máa lọ sí ẹgbẹ́.",
 };

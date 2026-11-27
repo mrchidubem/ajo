@@ -27,19 +27,35 @@ const miss = (cycleId: string, userId: string) =>
   w.one("select * from missed_payments where cycle_id=$1 and user_id=$2", [cycleId, userId]);
 
 describe("the fee is shown, charged on top, and goes to the right place", () => {
-  it("charges contribution + fee, puts only the contribution in the pool, and books Ajo's share", async () => {
+  it("with the fee off: charges the contribution only, the pool is whole, and Ajo carries Paystack's charge", async () => {
     w.paystack.feeMinor = 25_000;
     const { owner, cycleId, circleId } = await w.runningCircle(2, R);
     const { reference } = await w.pay(owner, cycleId);
-    const fee = paymentFeeMinor(R);
-    expect(w.paystack.charges.get(reference)!.amountMinor).toBe(R + fee);
+    expect(paymentFeeMinor(R)).toBe(0);
+    expect(w.paystack.charges.get(reference)!.amountMinor).toBe(R);
     expect(await w.poolBalance(circleId)).toBe(R);
-    const a = await w.one(
-      "select -sum(e.amount_minor)::bigint as f from ledger_entries e join ledger_accounts a on a.id=e.account_id where a.kind='ajo_fees'",
+    const f = await w.one(
+      "select coalesce(sum(e.amount_minor),0)::bigint as f from ledger_entries e join ledger_accounts a on a.id=e.account_id where a.kind='provider_fees'",
     );
-    expect(a.f).toBe(fee);
+    expect(Number(f.f)).toBe(25_000);
     await noProblems();
   });
+  it.skipIf(paymentFeeMinor(R) === 0)(
+    "charges contribution + fee, puts only the contribution in the pool, and books Ajo's share",
+    async () => {
+      w.paystack.feeMinor = 25_000;
+      const { owner, cycleId, circleId } = await w.runningCircle(2, R);
+      const { reference } = await w.pay(owner, cycleId);
+      const fee = paymentFeeMinor(R);
+      expect(w.paystack.charges.get(reference)!.amountMinor).toBe(R + fee);
+      expect(await w.poolBalance(circleId)).toBe(R);
+      const a = await w.one(
+        "select -sum(e.amount_minor)::bigint as f from ledger_entries e join ledger_accounts a on a.id=e.account_id where a.kind='ajo_fees'",
+      );
+      expect(a.f).toBe(fee);
+      await noProblems();
+    },
+  );
   it("offers only the way the member chose", async () => {
     const { owner, cycleId } = await w.runningCircle(2, R);
     await w.startPayment(owner, cycleId, { method: "bank_transfer" });

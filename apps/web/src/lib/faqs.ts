@@ -1,3 +1,4 @@
+import { PAYMENT_FEE_ON } from "@ajo/shared/rules";
 import type { useLang } from "./lang";
 
 /** The straight answers about money. Help, search and the website all read this list. */
@@ -32,12 +33,17 @@ export const faqs = (t: ReturnType<typeof useLang>["t"]): [string, string][] => 
       "The money goes back to the pool, the owner is told, and Ajo tries again with the same reference, so it can't be paid twice.",
     ),
   ],
-  [
-    t("What does the fee pay for?"),
-    t(
-      "Paystack's charge for moving your money, and 0.5% for Ajo, never more than ₦500. You see the exact figure before you pay, and nothing is added later.",
-    ),
-  ],
+  PAYMENT_FEE_ON
+    ? [
+        t("What does the fee pay for?"),
+        t(
+          "Paystack's charge for moving your money, and 0.5% for Ajo, never more than ₦500. You see the exact figure before you pay, and nothing is added later.",
+        ),
+      ]
+    : [
+        t("Is there a fee when I pay?"),
+        t("No. You pay exactly what the circle asks, and every kobo goes to the circle."),
+      ],
   [
     t("Someone sent me a receipt. Is it real?"),
     t("Scan its QR code. Ajo's own page says GENUINE or NOT GENUINE, with no account needed."),

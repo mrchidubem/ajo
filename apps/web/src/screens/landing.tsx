@@ -480,7 +480,7 @@ function Cost() {
     [t("Starting a circle"), t("Free")],
     [t("Monthly fee"), t("None")],
     [t("Cash circles"), t("Free")],
-    [t("Paying through Ajo"), t("Paystack's charge, plus 0.5% to Ajo, never more than ₦500")],
+    [t("Paying through Ajo"), fee ? t("Paystack's charge, plus 0.5% to Ajo, never more than ₦500") : t("Free")],
   ];
   return (
     <section id="cost" className="border-line border-b bg-white">
@@ -489,7 +489,9 @@ function Cost() {
           <Reveal>
             <h2 className="display text-[30px] md:text-[46px] lg:text-[52px]">{t("What it costs.")}</h2>
             <p className="mt-3 max-w-[46ch] text-[15.5px] text-ink-2 leading-relaxed">
-              {t("You only pay a small fee when you pay in, and you see it before you do. Nothing is added later.")}
+              {fee
+                ? t("You only pay a small fee when you pay in, and you see it before you do. Nothing is added later.")
+                : t("You pay exactly what the circle asks. No fee is added.")}
             </p>
           </Reveal>
           <dl className="mt-6 divide-y divide-line border-line border-y">
@@ -516,7 +518,7 @@ function Cost() {
               <dl className="mt-4 divide-y divide-line border-line border-t text-[15px]">
                 {[
                   [t("Goes to the circle"), naira(amount)],
-                  [t("Payment fee"), naira(fee)],
+                  [t("Payment fee"), fee ? naira(fee) : t("Free")],
                   [t("You pay in all"), naira(amount + fee)],
                 ].map(([k, v], idx) => (
                   <div

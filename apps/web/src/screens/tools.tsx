@@ -116,7 +116,7 @@ export function FeeLines({ amountMinor }: { amountMinor: number }) {
       </div>
       <div className="flex justify-between gap-4 py-1.5">
         <dt className="text-muted">{t("Payment fee")}</dt>
-        <dd>{naira(fee)}</dd>
+        <dd>{fee ? naira(fee) : t("Free")}</dd>
       </div>
       <div className="flex justify-between gap-4 border-ink border-t-2 py-1.5 font-bold">
         <dt>{t("You pay in all")}</dt>

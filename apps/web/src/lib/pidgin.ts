@@ -1076,4 +1076,8 @@ export const PIDGIN: Record<string, string> = {
     "You open this one from WhatsApp or another app? First open am for Chrome.",
   "Open your browser's menu.": "Open your browser menu.",
   "Tap Install app, or Add to Home screen.": "Tap Install app, or Add to Home screen.",
+  "You pay exactly what the circle asks. No fee is added.": "You go pay exactly wetin the ajo ask. No fee dey on top.",
+  "Is there a fee when I pay?": "Fee dey when I pay?",
+  "No. You pay exactly what the circle asks, and every kobo goes to the circle.":
+    "No. You go pay exactly wetin the ajo ask, and every kobo go enter the ajo.",
 };

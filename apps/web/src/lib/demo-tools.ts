@@ -1,3 +1,4 @@
+import { paymentFeeMinor } from "@ajo/shared/rules";
 import type {
   BookDto,
   CircleTurnsDto,
@@ -138,7 +139,7 @@ async function demoBook(
 const receiptFor = (reference: string): ReceiptDto => ({
   kind: "paid",
   amountMinor: 1_000_000,
-  feeMinor: 30_457,
+  feeMinor: paymentFeeMinor(1_000_000),
   heldBackMinor: 0,
   deductedMinor: 0,
   circle: "Office circle",

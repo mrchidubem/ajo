@@ -3,6 +3,8 @@ import {
   contributionForPot,
   holdbackMinor,
   maskedName,
+  feeOnTopMinor,
+  PAYMENT_FEE_ON,
   paymentFeeMinor,
   paystackFeeMinor,
   roundsBetween,
@@ -16,10 +18,18 @@ import { onePagePdf } from "../../src/kernel/pdf.js";
 const amount = fc.integer({ min: 1, max: 10_000_000_000 });
 
 describe("the payment fee", () => {
+  it("is switched off for now: a member pays exactly the contribution", () => {
+    expect(PAYMENT_FEE_ON).toBe(false);
+    fc.assert(
+      fc.property(amount, (a) => {
+        expect(paymentFeeMinor(a)).toBe(0);
+      }),
+    );
+  });
   it("always leaves the whole contribution and Ajo's share after Paystack takes its cut", () => {
     fc.assert(
       fc.property(amount, (a) => {
-        const charge = a + paymentFeeMinor(a);
+        const charge = a + feeOnTopMinor(a);
         expect(charge - paystackFeeMinor(charge)).toBeGreaterThanOrEqual(a + ajoFeeMinor(a));
       }),
       { numRuns: 2000 },
@@ -28,7 +38,7 @@ describe("the payment fee", () => {
   it("is never more than it needs to be: a kobo less would fall short", () => {
     fc.assert(
       fc.property(amount, (a) => {
-        const charge = a + paymentFeeMinor(a) - 1;
+        const charge = a + feeOnTopMinor(a) - 1;
         if (charge < a) return;
         const leaves = charge - paystackFeeMinor(charge);
         // the ₦100 step at ₦2,500 is the one place a lower charge can leave more
@@ -44,7 +54,7 @@ describe("the payment fee", () => {
         const f = ajoFeeMinor(a);
         expect(f).toBeLessThanOrEqual(50_000);
         expect(Number.isInteger(f)).toBe(true);
-        expect(Number.isInteger(paymentFeeMinor(a))).toBe(true);
+        expect(Number.isInteger(feeOnTopMinor(a))).toBe(true);
       }),
     );
   });

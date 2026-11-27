@@ -10,10 +10,19 @@ export const paystackFeeMinor = (chargeMinor: number) => {
 export const ajoFeeMinor = (amountMinor: number) => Math.min(Math.ceil((amountMinor * 5) / 1000), 50_000);
 
 /**
- * What a member pays on top of their contribution, shown before they pay: the smallest fee that still
- * leaves the whole contribution and Ajo's charge after Paystack takes its share.
+ * The payment fee switch. Off: a member pays exactly the contribution, and Ajo carries Paystack's charge
+ * (it lands in provider_fees). On: the fee below is added on top. Flip to true to charge it again.
  */
-export function paymentFeeMinor(amountMinor: number) {
+export const PAYMENT_FEE_ON = false;
+
+/** What a member pays on top of their contribution, shown before they pay. Zero while the switch is off. */
+export const paymentFeeMinor = (amountMinor: number) => (PAYMENT_FEE_ON ? feeOnTopMinor(amountMinor) : 0);
+
+/**
+ * The fee when the switch is on: the smallest fee that still leaves the whole contribution and Ajo's
+ * charge after Paystack takes its share.
+ */
+export function feeOnTopMinor(amountMinor: number) {
   const wanted = amountMinor + ajoFeeMinor(amountMinor);
   let charge = wanted;
   for (;;) {

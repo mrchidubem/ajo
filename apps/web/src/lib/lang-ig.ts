@@ -983,4 +983,9 @@ export const IGBO: Record<string, string> = {
     "I si na WhatsApp ma ọ bụ ngwa ọzọ mepee nke a? Buru ụzọ mepee ya na Chrome.",
   "Open your browser's menu.": "Mepee menu ihe nchọgharị gị.",
   "Tap Install app, or Add to Home screen.": "Pịa Install app, ma ọ bụ Add to Home screen.",
+  "You pay exactly what the circle asks. No fee is added.":
+    "Ị ga-akwụ kpọmkwem ihe otu ahụ chọrọ. A gaghị agbakwunye ụgwọ ọ bụla.",
+  "Is there a fee when I pay?": "Ọ nwere ụgwọ ọzọ mgbe m kwụrụ ego?",
+  "No. You pay exactly what the circle asks, and every kobo goes to the circle.":
+    "Mba. Ị ga-akwụ kpọmkwem ihe otu ahụ chọrọ, kobo ọ bụla na-aga n'otu ahụ.",
 };

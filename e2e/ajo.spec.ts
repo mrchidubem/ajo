@@ -537,7 +537,8 @@ test.describe("what makes Ajo different, in a real browser", () => {
     await page.getByRole("button", { name: "Pay ₦10,000" }).click();
     const sheet = page.getByRole("dialog", { name: "Confirm your payment" });
     await expect(sheet.getByText("Payment fee")).toBeVisible();
-    await expect(sheet.getByText("₦10,304.57").first()).toBeVisible();
+    await expect(sheet.getByText("Free")).toBeVisible();
+    await expect(sheet.getByText("₦10,000").first()).toBeVisible();
     await expect(sheet.getByRole("button", { name: "Bank transfer" })).toHaveAttribute("aria-pressed", "true");
     await expect(sheet.getByText("Pay automatically from next cycle")).toBeHidden();
     await sheet.getByRole("button", { name: "Card" }).click();

@@ -981,4 +981,9 @@ export const HAUSA: Record<string, string> = {
     "Ka buɗe wannan daga WhatsApp ko wata manhaja? Ka fara buɗe ta a Chrome.",
   "Open your browser's menu.": "Buɗe menu na burauzarka.",
   "Tap Install app, or Add to Home screen.": "Taɓa Install app, ko Add to Home screen.",
+  "You pay exactly what the circle asks. No fee is added.":
+    "Za ka biya ainihin abin da adashen ya nema. Ba a ƙara wani kuɗi ba.",
+  "Is there a fee when I pay?": "Akwai kuɗin biya idan na biya?",
+  "No. You pay exactly what the circle asks, and every kobo goes to the circle.":
+    "A'a. Za ka biya ainihin abin da adashen ya nema, kuma kowane kobo yana zuwa adashen.",
 };
