@@ -665,37 +665,23 @@ export function Toggle({
   );
 }
 
+/** A page's header: its title, one line about it, and its actions. No banner picture: the content leads. */
 export const Page = ({
   title,
   sub,
   right,
-  art,
   children,
 }: { title: string; sub?: string; right?: ReactNode; art?: ArtName; children: ReactNode }) => (
   <div className="rise desk">
     <Cover top className="page-cover">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 pb-3.5 md:items-end md:py-6">
-        <div className="flex min-w-0 items-center gap-3">
-          {art && !sub && <Art name={art} size={44} className="-my-2" />}
-          <div className="min-w-0">
-            <h1 className="display text-[19px] md:text-[25px]">{title}</h1>
-            {sub && !art && (
-              <p className="mt-0.5 max-w-[64ch] text-[12.5px] text-muted md:mt-1 md:text-[14px] md:text-ink-2">{sub}</p>
-            )}
-          </div>
+        <div className="min-w-0">
+          <h1 className="display text-[22px] md:text-[28px]">{title}</h1>
+          {sub && <p className="mt-0.5 max-w-[64ch] text-[13px] text-muted md:mt-1 md:text-[14.5px]">{sub}</p>}
         </div>
-        {right && !(art && sub) && <div className="flex flex-wrap items-center gap-2">{right}</div>}
+        {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
       </div>
     </Cover>
-    {art && sub && (
-      <div className="mx-auto mt-3 max-w-[1240px] md:mt-6">
-        <div className="brand-banner flex-wrap sm:flex-nowrap">
-          <Art name={art} size={72} className="-my-1" />
-          <p className="min-w-0 flex-1 basis-[180px] font-medium text-[14.5px] text-ink md:text-[16px]">{sub}</p>
-          {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
-        </div>
-      </div>
-    )}
     <div className="mx-auto mt-3 max-w-[1240px] md:mt-6">{children}</div>
   </div>
 );

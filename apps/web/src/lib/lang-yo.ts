@@ -660,6 +660,7 @@ export const YORUBA: Record<string, string> = {
   "Paid in, month by month": "Ohun tí o san, oṣù sí oṣù",
   "Last 6 months": "Oṣù mẹ́fà tó kọjá",
   Total: "Àpapọ̀",
+  "Turn {n}": "Ìgbà {n}",
   "Welcome back": "Káàbọ̀ padà",
   "What are you saving for?": "Kí lo ń fowó pamọ́ fún?",
   "What does the fee pay for?": "Kí ni owó ìsanwó yìí wà fún?",

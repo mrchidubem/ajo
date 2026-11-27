@@ -71,7 +71,7 @@ import { DateField, LangSelect, Picker } from "../ui/pickers";
 import { Seal, SealedRing, SealMeter } from "../ui/seal";
 import { Brand } from "../ui/brand";
 import { check, useSubmit } from "./auth";
-import { CircleCard } from "./circle-card";
+import { CircleCard, monogram, Segments as ProgressBar } from "./circle-card";
 import {
   BookTab,
   CashTab,
@@ -456,7 +456,6 @@ export function NewCircle() {
   return (
     <Page
       title={t("New circle")}
-      art="rocket"
       sub={t("These rules are fixed once the circle starts, so everyone knows where they stand.")}
     >
       <CircleBuilder
@@ -602,9 +601,14 @@ export function CircleDetail() {
             <Cover top className="page-cover">
               <div className="paper mb-3.5 px-4 pt-3.5 md:mb-0 md:rounded-none md:border-0 md:shadow-none md:bg-transparent md:px-0 md:pt-0">
                 <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2.5 pb-3 md:pt-6 md:pb-4">
-                  <div className="min-w-0">
-                    <h1 className="display text-[20px] md:text-[26px]">{c.name}</h1>
-                    <p className="mt-0.5 text-[12.5px] text-muted md:mt-1 md:text-[14px] md:text-ink-2">{sub}</p>
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <span aria-hidden className="monogram" style={{ background: monogram(c.id, c.name).colour }}>
+                      {monogram(c.id, c.name).letters}
+                    </span>
+                    <div className="min-w-0">
+                      <h1 className="display text-[20px] md:text-[26px]">{c.name}</h1>
+                      <p className="mt-0.5 text-[12.5px] text-muted md:mt-1 md:text-[14px] md:text-ink-2">{sub}</p>
+                    </div>
                   </div>
                   <ShareRing d={d} />
                 </div>
@@ -847,21 +851,36 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
     <>
       <div className="mx-auto mt-3.5 grid max-w-[1240px] items-stretch gap-3.5 md:mt-5 md:gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,420px)] lg:gap-5">
         {iOwe ? (
-          <div className="paper flex flex-col justify-between p-4 md:p-7">
+          <div className="paper flex flex-col p-5 md:p-7">
             <div>
-              <div className="flex items-center justify-between gap-2 border-line border-b pb-3">
-                <span className="tiny-caps inline-flex items-center gap-1.5 rounded-[5px] border border-line bg-sunk px-2.5 py-1 text-ink-2">
-                  <span aria-hidden className="size-1.5 rounded-full bg-hot" />
+              <div className="flex items-center justify-between gap-2">
+                <span className="eyebrow">
+                  <span aria-hidden />
                   {t("Cycle {a} of {b}", { a: cur.number, b: d.cycles.length })}
                 </span>
                 <MaskToggle />
               </div>
-              <h2 className="display mt-4 text-[20px] md:text-[25px]">
-                {inked(
-                  unpaid.length === 1 ? t("Your name is the only one *missing.*") : t("Your name is still *missing.*"),
-                )}
-              </h2>
-              <div className="mt-4 flex flex-wrap items-center gap-2.5 md:mt-5">
+              <p className="mt-5 font-medium text-[13px] text-muted">{t("You owe")}</p>
+              <p className="amount mt-1.5 text-[34px] text-ink md:text-[40px]">
+                {masked ? "₦ ••••••" : naira(d.circle.contributionMinor)}
+              </p>
+              <p className="mt-2 text-[15px] text-ink-2">
+                {(unpaid.length === 1
+                  ? t("Your name is the only one *missing.*")
+                  : t("Your name is still *missing.*")
+                ).replace(/\*/g, "")}
+              </p>
+              <ProgressBar
+                className="mt-5"
+                total={cur.memberCount}
+                done={cur.paidCount}
+                label={t("{a} of {b} paid", { a: cur.paidCount, b: cur.memberCount })}
+              />
+              <p className="mt-2 text-[13px] text-ink-2">
+                {t("{a} of {b} paid", { a: cur.paidCount, b: cur.memberCount })} ·{" "}
+                {iReceive ? t("You receive") : t("{name} receives", { name: firstName(cur.recipientName) })}
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
                 {d.circle.moneyMode === "cash" ? (
                   <LinkButton to={`/circles/${id}/cash`} kind="ink" size="l" className="w-full sm:w-auto sm:px-7">
                     {t("Record your cash")}
@@ -952,9 +971,17 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
             {d.members.map((m, i) => (
               <li
                 key={m.userId}
-                className="grid min-h-[56px] grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-2 border-line border-b px-4 py-2 last:border-b-0 md:px-5"
+                className="grid min-h-[60px] grid-cols-[42px_minmax(0,1fr)_auto] items-center gap-x-3 border-line border-b px-4 py-2.5 last:border-b-0 md:px-5"
               >
-                <span className="num text-[13px] text-muted">{m.position}.</span>
+                <span className="relative" title={t("Turn {n}", { n: m.position })}>
+                  <Avatar name={m.name} size={38} />
+                  <span
+                    aria-hidden
+                    className="num absolute -right-1 -bottom-1 grid size-[18px] place-items-center rounded-full bg-[#334155] font-semibold text-[10px] text-white ring-2 ring-card"
+                  >
+                    {m.position}
+                  </span>
+                </span>
                 <span className="min-w-0">
                   <span className="block truncate font-semibold text-[14.5px]">
                     <Link

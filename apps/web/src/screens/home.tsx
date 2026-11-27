@@ -573,7 +573,7 @@ export function Calendar() {
   const { t } = useLang();
   const rows = useQuery<{ rows: UpcomingRowDto[] }>("/me/upcoming");
   return (
-    <Page title={t("What's coming")} sub={t("Every payment and every pot, in order.")} art="calendar">
+    <Page title={t("What's coming")} sub={t("Every payment and every pot, in order.")}>
       <Loaded query={rows}>
         {({ rows: all }) => {
           if (!all.length)
@@ -661,7 +661,6 @@ export function Payments() {
       {(p) => (
         <Page
           title={t("Payments")}
-          art="card"
           sub={t("Everything you've paid and received.")}
           right={
             p.rows.length > 0 && (
@@ -690,64 +689,89 @@ export function Payments() {
               </div>
             </div>
           </Paper>
-          <Card>
-            {!p.rows.length ? (
+          {!p.rows.length ? (
+            <Card>
               <p className="py-4 text-[14px] text-muted">{t("No payments yet.")}</p>
-            ) : (
-              <Scroll>
-                <table className="ledger w-full text-[13.5px]">
-                  <thead>
-                    <tr className="border-line border-b">
-                      <th className={th}>{t("Date")}</th>
-                      <th className={th}>{t("Circle")}</th>
-                      <th className={th}>{t("Details")}</th>
-                      <th className={th}>{t("Status")}</th>
-                      <th className={`${th} text-right`}>{t("Amount")}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {p.rows.map((r) => (
-                      <tr
-                        key={r.reference + r.kind}
-                        onClick={() => setOpen(r)}
-                        className="cursor-pointer hover:bg-sunk"
-                      >
-                        <td className={`${td} whitespace-nowrap text-ink-2`} data-c="sub">
-                          {moment(r.at)}
-                        </td>
-                        <td className={`${td} font-medium`} data-c="lead">
-                          <button
-                            type="button"
-                            className="text-left underline-offset-4 hover:underline"
-                            onClick={() => setOpen(r)}
-                          >
-                            {r.circle}
-                          </button>
-                        </td>
-                        <td className={`${td} text-ink-2`} data-c="sub">
-                          {r.kind === "paid" ? t("Cycle {n} contribution", { n: r.number }) : t("You received the pot")}
-                        </td>
-                        <td className={td} data-c="end2">
-                          {r.kind === "paid" ? (
-                            <Badge tone={r.onTime ? "good" : "warn"}>{r.onTime ? t("Paid") : t("Paid late")}</Badge>
-                          ) : (
-                            <Badge tone="good">{t("Received")}</Badge>
+            </Card>
+          ) : (
+            <section className="paper overflow-hidden">
+              {(() => {
+                const months: [string, PaymentRowDto[]][] = [];
+                for (const r of p.rows) {
+                  const label = monthName(lagosDay(r.at));
+                  const last = months[months.length - 1];
+                  if (last && last[0] === label) last[1].push(r);
+                  else months.push([label, [r]]);
+                }
+                return months.map(([label, rows]) => {
+                  const paid = rows.filter((r) => r.kind === "paid").reduce((a, r) => a + r.amountMinor, 0);
+                  const got = rows.filter((r) => r.kind === "received").reduce((a, r) => a + r.amountMinor, 0);
+                  return (
+                    <div key={label}>
+                      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-line border-b bg-head px-5 py-2.5 md:px-6">
+                        <span className="font-semibold text-[13px] text-ink">{label}</span>
+                        <span className="flex gap-3 text-[12.5px] text-muted">
+                          {paid > 0 && (
+                            <span>
+                              {t("Paid")} <span className="num font-semibold text-ink">{naira(paid)}</span>
+                            </span>
                           )}
-                        </td>
-                        <td
-                          className={`${td} num text-right font-medium ${r.kind === "received" ? "text-good" : ""}`}
-                          data-c="end"
-                        >
-                          {r.kind === "received" ? "+" : ""}
-                          {naira(r.amountMinor)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </Scroll>
-            )}
-          </Card>
+                          {got > 0 && (
+                            <span>
+                              {t("Received")} <span className="num font-semibold text-hot">+{naira(got)}</span>
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      <ul className="divide-y divide-line">
+                        {rows.map((r) => {
+                          const mark = monogram(r.circleId, r.circle);
+                          const late = r.kind === "paid" && !r.onTime;
+                          return (
+                            <li key={r.reference + r.kind}>
+                              <button
+                                type="button"
+                                onClick={() => setOpen(r)}
+                                className="group grid w-full grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3.5 px-5 py-3.5 text-left transition-colors hover:bg-head md:px-6"
+                              >
+                                <span aria-hidden className="monogram monogram-sm" style={{ background: mark.colour }}>
+                                  {mark.letters}
+                                </span>
+                                <span className="min-w-0">
+                                  <span className="block truncate font-semibold text-[14.5px] text-ink group-hover:text-hot">
+                                    {r.circle}
+                                  </span>
+                                  <span className="block truncate text-[13px] text-muted">
+                                    {r.kind === "paid"
+                                      ? t("Cycle {n} contribution", { n: r.number })
+                                      : t("You received the pot")}{" "}
+                                    · {moment(r.at)}
+                                  </span>
+                                </span>
+                                <span className="text-right">
+                                  <span
+                                    className={`num block font-semibold text-[15px] ${r.kind === "received" ? "text-hot" : "text-ink"}`}
+                                  >
+                                    {r.kind === "received" ? "+" : ""}
+                                    {naira(r.amountMinor)}
+                                  </span>
+                                  <span
+                                    className={`block text-[12px] ${late ? "font-semibold text-warn" : "text-muted"}`}
+                                  >
+                                    {r.kind === "received" ? t("Received") : late ? t("Paid late") : t("Paid")}
+                                  </span>
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  );
+                });
+              })()}
+            </section>
+          )}
           {open && <Receipt row={open} onClose={() => setOpen(null)} />}
         </Page>
       )}

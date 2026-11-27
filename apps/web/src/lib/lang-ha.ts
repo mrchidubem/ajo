@@ -663,6 +663,7 @@ export const HAUSA: Record<string, string> = {
   "Paid in, month by month": "Abin da ka biya, wata-wata",
   "Last 6 months": "Watanni 6 da suka wuce",
   Total: "Jimilla",
+  "Turn {n}": "Juyi {n}",
   "Welcome back": "Barka da dawowa",
   "What are you saving for?": "Me kake tarawa dominsa?",
   "What does the fee pay for?": "Me wannan kuɗin biya ke biya?",

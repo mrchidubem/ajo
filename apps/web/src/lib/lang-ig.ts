@@ -664,6 +664,7 @@ export const IGBO: Record<string, string> = {
   "Paid in, month by month": "Ego i tinyere, ọnwa n'ọnwa",
   "Last 6 months": "Ọnwa isii gara aga",
   Total: "Mkpokọta",
+  "Turn {n}": "Oge {n}",
   "Welcome back": "Nnọọ ọzọ",
   "What are you saving for?": "Gịnị ka ị na-echekwa ego maka ya?",
   "What does the fee pay for?": "Gịnị ka ego ọrụ a na-akwụ?",

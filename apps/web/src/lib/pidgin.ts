@@ -127,6 +127,7 @@ export const PIDGIN: Record<string, string> = {
   "Paid in, month by month": "Wetin you pay, month by month",
   "Last 6 months": "Last 6 months",
   Total: "Total",
+  "Turn {n}": "Turn {n}",
   "Welcome back": "Welcome back",
   "Sign in to see your circles.": "Sign in make you see your ajo.",
   "New to Ajo?": "You new for Ajo?",
