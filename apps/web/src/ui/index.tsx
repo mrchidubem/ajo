@@ -146,9 +146,17 @@ export function NameRing({
   label: string;
 }) {
   const seats = Math.max(1, names.length);
-  const ring = size * 0.34;
-  const textR = size * 0.4;
   const font = size * 0.045;
+  const edge = size * 0.02;
+  const wide = (text: string, f: number) => text.length * f * 0.56;
+  const shortName = (n: string) => {
+    const parts = n.trim().split(/\s+/);
+    return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]?.[0] ?? ""}.` : n;
+  };
+  // long names get more room: the ring draws in (never below 32% of the square) so the names beside it fit
+  const need = Math.max(0, ...names.map((n) => wide(n, font)));
+  const textR = Math.min(size * 0.4, Math.max(size * 0.32, size / 2 - edge - need - size * 0.01));
+  const ring = textR - size * 0.06;
   const ink = light ? "#ffffff" : "var(--color-ink)";
   const quiet = light ? "rgb(255 255 255 / 0.72)" : "var(--color-ink-2)";
   const accent = light ? "#9db8ff" : "var(--color-hot)";
@@ -156,9 +164,41 @@ export function NameRing({
   const step = (2 * Math.PI) / seats;
   const gap = Math.min(0.08, step * 0.18);
   const at = (rr: number, angle: number) => [size / 2 + rr * Math.cos(angle), size / 2 + rr * Math.sin(angle)] as const;
+  // a name always fits the room beside its segment, inside the ring's own square: the full name, then
+  // "Joseph C." (a little smaller if need be), then the first name, then cut with an ellipsis (the full name stays in its title)
+  const fit = (n: string, room: number) => {
+    const short = shortName(n);
+    const first = n.trim().split(/\s+/)[0] ?? n;
+    const fits = (text: string, f: number) => wide(text, f) <= room + 0.5;
+    const small = size * 0.03;
+    const sized = (text: string) => Math.min(font, Math.max(small, room / (text.length * 0.56)));
+    // "Joseph O." (even a little smaller) comes before a bare first name, so two Josephs stay apart
+    for (const text of [n, short]) if (fits(text, font)) return { text, f: font };
+    if (fits(short, sized(short))) return { text: short, f: sized(short) };
+    if (fits(first, sized(first))) return { text: first, f: sized(first) };
+    return { text: `${first.slice(0, Math.max(3, Math.floor(room / (small * 0.56)) - 1))}…`, f: small };
+  };
+  // each name sits upright beside the middle of its own segment, like a label on a chart
+  const labels = names.map((n, i) => {
+    const mid = (i + 0.5) * step - Math.PI / 2;
+    const [x, y] = at(textR, mid);
+    const side = Math.cos(mid);
+    const room = side > 0.3 ? size - x - edge : side < -0.3 ? x - edge : 2 * Math.min(x, size - x) - edge * 2;
+    return { n, x, y, side, room, shown: fit(n, room) };
+  });
+  // two labels that came out the same ("Joseph O." twice) take every initial instead: "Joseph C.O."
+  for (const l of labels) {
+    if (l.shown.text === l.n || labels.filter((o) => o.shown.text === l.shown.text).length < 2) continue;
+    const parts = l.n.trim().split(/\s+/);
+    const text = `${parts[0]} ${parts
+      .slice(1)
+      .map((w) => `${w[0] ?? ""}.`)
+      .join("")}`;
+    l.shown = { text, f: Math.max(size * 0.026, Math.min(font, l.room / (text.length * 0.56))) };
+  }
   return (
     <div style={{ width: "100%", maxWidth: size, aspectRatio: "1 / 1" }} className="relative mx-auto">
-      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="block size-full overflow-visible">
+      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="block size-full">
         <circle cx={size / 2} cy={size / 2} r={ring} fill="none" stroke={track} strokeWidth={size * 0.022} />
         {names.map((_, i) => {
           const from = i * step - Math.PI / 2 + gap / 2;
@@ -177,11 +217,7 @@ export function NameRing({
             />
           );
         })}
-        {names.map((n, i) => {
-          // each name sits upright beside the middle of its own segment, like a label on a chart
-          const mid = (i + 0.5) * step - Math.PI / 2;
-          const [x, y] = at(textR, mid);
-          const side = Math.cos(mid);
+        {labels.map(({ n, x, y, side, shown }, i) => {
           return (
             <text
               key={`name-${i}`}
@@ -189,16 +225,20 @@ export function NameRing({
               y={y.toFixed(1)}
               dominantBaseline="middle"
               textAnchor={side > 0.3 ? "start" : side < -0.3 ? "end" : "middle"}
-              style={{ fontSize: font, fontWeight: 550 }}
+              style={{ fontSize: shown.f, fontWeight: 550 }}
               fill={open.includes(i) ? "var(--color-muted)" : unpaid.includes(i) ? accent : quiet}
             >
-              {n}
+              <title>{n}</title>
+              {shown.text}
             </text>
           );
         })}
       </svg>
       {children && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-[22%] text-center">
+        <div
+          className="absolute inset-0 flex flex-col items-center justify-center text-center"
+          style={{ paddingInline: `${(50 - (ring / size) * 80).toFixed(1)}%` }}
+        >
           {children}
         </div>
       )}

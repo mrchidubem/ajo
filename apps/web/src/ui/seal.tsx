@@ -142,7 +142,7 @@ export function SealedRing({
   children,
 }: { seed?: string; forceLightTheme?: boolean; forceDarkSurface?: boolean; children: ReactNode }) {
   return (
-    <div className="relative mx-auto w-full max-w-[min(100%,216px)] [container-type:inline-size] sm:max-w-[244px] lg:max-w-[272px]">
+    <div className="relative mx-auto w-full max-w-[min(100%,320px)] [container-type:inline-size] sm:max-w-[340px] lg:max-w-[360px]">
       <div className="relative">{children}</div>
     </div>
   );
@@ -158,7 +158,7 @@ export function SealedRingClassic({
   const isDark = useIsDark();
   const dark = forceDarkSurface ? true : forceLightTheme ? false : isDark;
   return (
-    <div className="relative mx-auto w-full max-w-[min(100%,216px)] [container-type:inline-size] sm:max-w-[244px] lg:max-w-[272px]">
+    <div className="relative mx-auto w-full max-w-[min(100%,320px)] [container-type:inline-size] sm:max-w-[340px] lg:max-w-[360px]">
       <Seal
         seed={seed}
         ring
