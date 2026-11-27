@@ -98,7 +98,18 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
   const handlers = jobHandlers(k);
 
   class Client {
-    cookie = "";
+    // every cookie the server set, by name (the session, and a trusted device's key)
+    jar = new Map<string, string>();
+    get cookie() {
+      return [...this.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    }
+    set cookie(v: string) {
+      this.jar.clear();
+      for (const part of v.split(/;\s*/)) {
+        const i = part.indexOf("=");
+        if (i > 0 && part.slice(i + 1)) this.jar.set(part.slice(0, i), part.slice(i + 1));
+      }
+    }
     csrf = "";
     email = "";
     id = "";
@@ -115,9 +126,13 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
         ...(body !== undefined ? { body: typeof body === "string" ? body : JSON.stringify(body) } : {}),
       });
       const set = res.headers.get("set-cookie");
-      if (set) {
-        const pair = set.split(";")[0] ?? "";
-        this.cookie = pair.endsWith("=") ? "" : pair;
+      for (const one of res.headers.getSetCookie()) {
+        const pair = one.split(";")[0] ?? "";
+        const i = pair.indexOf("=");
+        const name = pair.slice(0, i);
+        const value = pair.slice(i + 1);
+        if (!value || /max-age=0/i.test(one)) this.jar.delete(name);
+        else this.jar.set(name, value);
       }
       const text = await res.text();
       let json: any = null;

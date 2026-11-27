@@ -12,9 +12,25 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { deviceName, moment } from "../lib/format";
 import { type Lang, useLang } from "../lib/lang";
+import { setQuickUnlockHint } from "../lib/quick-unlock";
 import { useMe, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import { Avatar, Badge, Button, Card, CardHead, errorText, Field, Icon, Loaded, Notice, Page, Toggle } from "../ui";
+import {
+  Art,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardHead,
+  errorText,
+  Field,
+  Icon,
+  Loaded,
+  Notice,
+  Page,
+  Toggle,
+} from "../ui";
+import { PinPad } from "../ui/pin";
 import {
   AccountExtras,
   ChangeEmailCard,
@@ -406,10 +422,134 @@ function SecurityTab() {
   return (
     <>
       <IdentityCard />
+      <QuickUnlockCard />
       <TwoStepCard />
       <PasswordCard />
       <DevicesCard />
     </>
+  );
+}
+
+/** Quick unlock: a 6-digit PIN opens Ajo on this device when the session has ended. */
+function QuickUnlockCard() {
+  const { t } = useLang();
+  const mine = useQuery<{ on: boolean }>("/auth/device/mine");
+  const [step, setStep] = useState<"off" | "choose" | "again" | "confirm">("off");
+  const [first, setFirst] = useState("");
+  const [pin, setPin] = useState("");
+  const [password, setPassword] = useState("");
+  const [shake, setShake] = useState(0);
+  const [mismatch, setMismatch] = useState(false);
+  const f = useSubmit();
+  const on = !!mine.data?.on;
+  const reset = () => {
+    setStep("off");
+    setFirst("");
+    setPin("");
+    setPassword("");
+    setMismatch(false);
+  };
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    void f.run(async () => {
+      await api.post("/auth/device", { pin, password });
+      setQuickUnlockHint(true);
+      reset();
+      await mine.reload();
+    });
+  };
+  const turnOff = () =>
+    void f.run(async () => {
+      await api.post("/auth/device/forget");
+      setQuickUnlockHint(false);
+      await mine.reload();
+    });
+  return (
+    <Card className="py-5 md:py-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3.5">
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-brand-tint">
+            <Art name="lock" size={38} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-[16px]">{t("Quick unlock")}</h2>
+            <p className="mt-0.5 text-[14px] text-ink-2">
+              {t("Open Ajo with a 6-digit PIN on this device, instead of signing in again.")}
+            </p>
+          </div>
+        </div>
+        <Badge tone={on ? "good" : "none"}>{on ? t("On") : t("Off")}</Badge>
+      </div>
+      {step === "off" &&
+        (on ? (
+          <Button kind="line" size="s" className="mt-4" disabled={f.busy} onClick={turnOff}>
+            {t("Turn it off")}
+          </Button>
+        ) : (
+          <Button
+            kind="ink"
+            size="s"
+            className="mt-4"
+            disabled={f.busy || mine.loading}
+            onClick={() => setStep("choose")}
+          >
+            {t("Set a PIN")}
+          </Button>
+        ))}
+      {(step === "choose" || step === "again") && (
+        <div className="mt-6 grid justify-items-center gap-3 text-center">
+          <p className="font-semibold text-[15.5px]">
+            {step === "choose" ? t("Choose a 6-digit PIN") : t("Enter it again")}
+          </p>
+          <p role="alert" className="min-h-5 text-[13.5px] text-danger">
+            {mismatch ? t("The PINs don't match. Choose one again.") : ""}
+          </p>
+          <PinPad
+            key={step}
+            label={step === "choose" ? t("Choose a 6-digit PIN") : t("Enter it again")}
+            shake={shake}
+            onDone={(p) => {
+              if (step === "choose") {
+                setFirst(p);
+                setMismatch(false);
+                setStep("again");
+              } else if (p === first) {
+                setPin(p);
+                setStep("confirm");
+              } else {
+                setMismatch(true);
+                setShake((n) => n + 1);
+                setFirst("");
+                setStep("choose");
+              }
+            }}
+          />
+          <Button kind="ghost" size="s" onClick={reset}>
+            {t("Cancel")}
+          </Button>
+        </div>
+      )}
+      {step === "confirm" && (
+        <form className="mt-5 grid gap-4" onSubmit={save} noValidate>
+          <p className="text-[14px] text-ink-2">{t("Last step: confirm it's you.")}</p>
+          <SecretField value={password} onChange={setPassword} error={f.fields.password} />
+          {f.fields.pin && <Notice tone="hot">{f.fields.pin}</Notice>}
+          <div className="flex flex-wrap gap-2.5">
+            <Button kind="ink" type="submit" disabled={f.busy}>
+              {t("Turn on quick unlock")}
+            </Button>
+            <Button kind="ghost" onClick={reset}>
+              {t("Cancel")}
+            </Button>
+          </div>
+        </form>
+      )}
+      {f.error && (
+        <div className="mt-3">
+          <Notice tone="hot">{f.error}</Notice>
+        </div>
+      )}
+    </Card>
   );
 }
 

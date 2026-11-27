@@ -30,17 +30,29 @@ export class SessionRepository {
   revoke(q: Q, tokenHash: Buffer) {
     return q.query("update sessions set revoked_at=now() where token_hash=$1", [tokenHash]);
   }
-  revokeOthers(q: Q, userId: string, keep: Buffer) {
+  // Ending sessions ends quick unlock with them: a device can't open a new session after its person said
+  // "sign out everywhere", reset a password, changed email or left. The device behind the kept session stays.
+  async revokeOthers(q: Q, userId: string, keep: Buffer) {
+    await q.query(
+      "update trusted_devices set revoked_at=now() where user_id=$1 and revoked_at is null and session_hash is distinct from $2",
+      [userId, keep],
+    );
     return q.query("update sessions set revoked_at=now() where user_id=$1 and token_hash<>$2 and revoked_at is null", [
       userId,
       keep,
     ]);
   }
-  revokeAll(q: Q, userId: string) {
+  async revokeAll(q: Q, userId: string) {
+    await q.query("update trusted_devices set revoked_at=now() where user_id=$1 and revoked_at is null", [userId]);
     return q.query("update sessions set revoked_at=now() where user_id=$1 and revoked_at is null", [userId]);
   }
   /** Sessions are shown by a short id: the start of the hash, which reveals nothing. */
-  revokeById(q: Q, userId: string, id: string, keep: Buffer) {
+  async revokeById(q: Q, userId: string, id: string, keep: Buffer) {
+    await q.query(
+      `update trusted_devices set revoked_at=now() where user_id=$1 and revoked_at is null
+         and left(encode(session_hash,'hex'),16)=$2 and session_hash<>$3`,
+      [userId, id, keep],
+    );
     return q.query(
       "update sessions set revoked_at=now() where user_id=$1 and left(encode(token_hash,'hex'),16)=$2 and token_hash<>$3",
       [userId, id, keep],

@@ -11,6 +11,7 @@ import { accountRoutes } from "./modules/account/routes.js";
 import { adminRoutes } from "./modules/admin/routes.js";
 import { buildGuards, clientIp } from "./modules/auth/guards.js";
 import { authRoutes } from "./modules/auth/routes.js";
+import { quickUnlockRoutes } from "./modules/auth/quick-unlock-routes.js";
 import { cashRoutes } from "./modules/cash/routes.js";
 import { circleRoutes } from "./modules/circles/routes.js";
 import { contributionRoutes } from "./modules/contributions/routes.js";
@@ -162,6 +163,7 @@ export function createApp(k: Container) {
   const tables = [
     healthRoutes(k.db, k.queue),
     authRoutes(k.auth, k.rate, k.cfg),
+    quickUnlockRoutes(k.quickUnlock, k.rate, k.cfg),
     userRoutes(k.users, k.rate),
     circleRoutes(k.circles, k.auth, k.rate, k.cfg),
     contributionRoutes(k.contributions, k.rate),

@@ -12,10 +12,12 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import type { ZodTypeAny, z } from "zod";
 import { API_BASE, ApiError, api, type FieldErrors, isDemo } from "../lib/api";
+import { type DeviceStatus, quickUnlockHint, setQuickUnlockHint } from "../lib/quick-unlock";
+import { PinPad } from "../ui/pin";
 import { useLang } from "../lib/lang";
 import { safeNext, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import { Art, Badge, Button, Field, fieldClass, ICON_ART, Icon, Notice, Stamp, ThemeToggle } from "../ui";
+import { Art, Avatar, Badge, Button, Field, fieldClass, ICON_ART, Icon, Notice, Stamp, ThemeToggle } from "../ui";
 import { BrandMark } from "../ui/brand";
 import { LangSelect } from "../ui/pickers";
 import { SealMeter } from "../ui/seal";
@@ -323,8 +325,22 @@ export function SignIn() {
   const [code, setCode] = useState("");
   const f = useSubmit();
   const googleFailed = params.get("failed") === "google";
+  const [anotherWay, setAnotherWay] = useState(false);
+  const [lockedNote, setLockedNote] = useState("");
+  const device = useQuery<DeviceStatus>(quickUnlockHint() && !anotherWay ? "/auth/device" : null);
 
   if (me && !f.busy) return <Navigate to={next} replace />;
+  if (quickUnlockHint() && !anotherWay && !device.data && !device.error) return null;
+  if (device.data?.trusted && !anotherWay)
+    return (
+      <Unlock
+        name={device.data.name}
+        onAnotherWay={(note) => {
+          setLockedNote(note ?? "");
+          setAnotherWay(true);
+        }}
+      />
+    );
 
   const sendCode = (e: FormEvent) => {
     e.preventDefault();
@@ -391,6 +407,11 @@ export function SignIn() {
         </>
       }
     >
+      {lockedNote && (
+        <div className="mb-4">
+          <Notice tone="hot">{lockedNote}</Notice>
+        </div>
+      )}
       {googleFailed && (
         <div className="mb-4">
           <Notice tone="hot">{t("Google couldn't sign you in. Try again, or use your email.")}</Notice>
@@ -711,5 +732,76 @@ export function ResetPassword() {
         </Button>
       </form>
     </AuthFrame>
+  );
+}
+
+/** On a trusted device: the PIN opens Ajo again. "Sign in another way" and "use another account" are always there. */
+function Unlock({ name, onAnotherWay }: { name: string; onAnotherWay: (note?: string) => void }) {
+  const { t } = useLang();
+  const { refresh } = useSession();
+  const nav = useNavigate();
+  const next = useNext();
+  const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState(0);
+  const [note, setNote] = useState("");
+  const tryPin = async (pin: string) => {
+    setBusy(true);
+    setNote("");
+    try {
+      await api.post("/auth/unlock", { pin });
+      await refresh();
+      nav(next, { replace: true });
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "WRONG_PIN") {
+        const left = Number(e.fields.pin ?? 0);
+        setNote(
+          left === 1 ? t("That PIN is wrong. 1 try left.") : t("That PIN is wrong. {n} tries left.", { n: left }),
+        );
+        setShake((n) => n + 1);
+      } else if (e instanceof ApiError && (e.code === "DEVICE_LOCKED" || e.code === "NOT_TRUSTED")) {
+        setQuickUnlockHint(false);
+        onAnotherWay(t(e.message));
+      } else {
+        setNote(e instanceof ApiError ? t(e.message) : t("Something went wrong"));
+        setShake((n) => n + 1);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  const anotherAccount = async () => {
+    await api.post("/auth/device/forget").catch(() => {});
+    setQuickUnlockHint(false);
+    onAnotherWay();
+  };
+  return (
+    <main className="unlock-screen grid min-h-svh place-items-center px-5 py-10">
+      <div className="grid w-full max-w-[360px] justify-items-center text-center">
+        <BrandMark size={40} />
+        <div className="mt-8">
+          <Avatar name={name} size={64} />
+        </div>
+        <h1 className="display mt-4 text-[26px]">{t("Welcome back, {name}", { name })}</h1>
+        <p className="mt-1.5 text-[15px] text-ink-2">{t("Enter your PIN to open Ajo")}</p>
+        <p role="alert" className="mt-3 min-h-6 font-semibold text-[14px] text-danger">
+          {note}
+        </p>
+        <div className="mt-3">
+          <PinPad label={t("Your PIN")} onDone={(pin) => void tryPin(pin)} busy={busy} shake={shake} />
+        </div>
+        <div className="mt-9 grid gap-2.5">
+          <button
+            type="button"
+            onClick={() => onAnotherWay()}
+            className="font-semibold text-[14.5px] text-hot hover:underline"
+          >
+            {t("Sign in another way")}
+          </button>
+          <button type="button" onClick={() => void anotherAccount()} className="text-[14px] text-muted hover:text-ink">
+            {t("Use another account")}
+          </button>
+        </div>
+      </div>
+    </main>
   );
 }

@@ -50,6 +50,11 @@ export const SixDigits = z.object({
     .regex(/^\d{6}$/, "Enter the 6-digit code"),
 });
 export const ConfirmPassword = z.object({ password: z.string().min(1, "Enter your password").max(256) });
+
+/** Quick unlock: a 6-digit PIN for a device you trust. */
+const pin = z.string().regex(/^\d{6}$/, "Enter 6 digits");
+export const TrustDevice = z.object({ pin, password: z.string().min(1, "Enter your password").max(256) });
+export const UnlockWithPin = z.object({ pin });
 export const PayoutAccount = z.object({
   bankCode: z.string().trim().min(3, "Choose a bank").max(12),
   accountNumber: z

@@ -52,6 +52,7 @@ import { UserService } from "./modules/users/service.js";
 import { WebhookRepository } from "./modules/webhooks/repository.js";
 import { WebhookService } from "./modules/webhooks/service.js";
 import { Reauth } from "./modules/auth/reauth.js";
+import { QuickUnlockService, TrustedDeviceRepository } from "./modules/auth/quick-unlock.js";
 import { GroupRepository } from "./modules/group/repository.js";
 import { GroupService } from "./modules/group/service.js";
 
@@ -113,6 +114,7 @@ export function buildContainer(cfg: Config, edges: Edges) {
     cfg,
     google,
   );
+  const quickUnlock = new QuickUnlockService(db, new TrustedDeviceRepository(), sessionRepo, reauth);
   const featuresOff = cfg.FEATURES_OFF.split(",")
     .map((f) => f.trim())
     .filter(Boolean);
@@ -207,6 +209,7 @@ export function buildContainer(cfg: Config, edges: Edges) {
     ...edges,
     rate,
     auth,
+    quickUnlock,
     users,
     circles,
     contributions,

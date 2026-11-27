@@ -9,6 +9,7 @@ import { applyLowData } from "./lib/low-data";
 import { InkFilter } from "./ui";
 import { BootSplash, Brand } from "./ui/brand";
 import { ShellSkeleton } from "./ui/shell";
+import { quickUnlockHint } from "./lib/quick-unlock";
 import { looksSignedIn, RequireSession, SessionProvider, useSession } from "./lib/session";
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })));
@@ -134,6 +135,7 @@ function Root() {
       </Shell>
     );
   if (checking && looksSignedIn()) return <CheckingSession />;
+  if (!checking && quickUnlockHint()) return <Navigate to="/signin" replace />;
   return ReadyLanding ? <ReadyLanding /> : <Landing />;
 }
 

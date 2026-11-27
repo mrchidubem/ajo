@@ -728,6 +728,8 @@ const ok = { ok: true };
 /** Same paths as the API. Unknown paths answer as the API would, so a mistake in the demo shows up. */
 // The picture chosen in Settings. Like everything in the demo, it's gone when the page closes.
 let demoPhoto: string | null = null;
+let demoQuickUnlock = false;
+
 export const demoPhotoUrl = () => {
   if (!demoPhoto) return null;
   const bytes = Uint8Array.from(atob(demoPhoto), (c) => c.charCodeAt(0));
@@ -748,6 +750,9 @@ function answer(method: string, path: string, body: Record<string, any>): unknow
   if (newer !== undefined) return newer;
   if (method === "GET") {
     if (path === "/auth/options") return { google: false };
+    // quick unlock in the demo: the Settings card works; the demo never locks itself
+    if (path === "/auth/device/mine") return { on: demoQuickUnlock };
+    if (path === "/auth/device") return { trusted: false };
     if (path === "/users/me") {
       if (inTour()) throw new ApiError(401, "UNAUTHENTICATED", "Please sign in");
       return { user: me, csrfToken: "demo" } satisfies MeDto;
@@ -883,6 +888,14 @@ function answer(method: string, path: string, body: Record<string, any>): unknow
   }
   if (path === "/users/me/2fa/disable") {
     me.twoStep = false;
+    return ok;
+  }
+  if (path === "/auth/device") {
+    demoQuickUnlock = true;
+    return ok;
+  }
+  if (path === "/auth/device/forget") {
+    demoQuickUnlock = false;
     return ok;
   }
   if (path === "/me/activity/seen") {
