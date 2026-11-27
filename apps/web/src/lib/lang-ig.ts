@@ -659,6 +659,8 @@ export const IGBO: Record<string, string> = {
   Today: "Taa",
   Yesterday: "Ụnyaahụ",
   New: "Ọhụrụ",
+  All: "Niile",
+  Running: "Na-aga",
   "Welcome back": "Nnọọ ọzọ",
   "What are you saving for?": "Gịnị ka ị na-echekwa ego maka ya?",
   "What does the fee pay for?": "Gịnị ka ego ọrụ a na-akwụ?",

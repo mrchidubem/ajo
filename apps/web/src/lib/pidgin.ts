@@ -122,6 +122,8 @@ export const PIDGIN: Record<string, string> = {
   Today: "Today",
   Yesterday: "Yesterday",
   New: "New",
+  All: "All",
+  Running: "Dey run",
   "Welcome back": "Welcome back",
   "Sign in to see your circles.": "Sign in make you see your ajo.",
   "New to Ajo?": "You new for Ajo?",

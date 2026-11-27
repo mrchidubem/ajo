@@ -468,7 +468,7 @@ function AuditLog({ rows, onExport }: { rows: AdminOverviewDto["audit"]; onExpor
               onClick={() => setKind(k)}
               className={`min-h-9 rounded-full px-3.5 font-semibold text-[13px] transition-colors ${
                 kind === k
-                  ? "bg-ink text-white"
+                  ? "bg-ink text-card"
                   : "border border-line bg-white text-ink-2 hover:border-ink/25 hover:text-ink"
               }`}
             >

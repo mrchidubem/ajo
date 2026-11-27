@@ -658,6 +658,8 @@ export const HAUSA: Record<string, string> = {
   Today: "Yau",
   Yesterday: "Jiya",
   New: "Sabo",
+  All: "Duka",
+  Running: "Yana gudana",
   "Welcome back": "Barka da dawowa",
   "What are you saving for?": "Me kake tarawa dominsa?",
   "What does the fee pay for?": "Me wannan kuɗin biya ke biya?",

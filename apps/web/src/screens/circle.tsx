@@ -95,13 +95,109 @@ const frequencyWord = (f: string, t: T) => (f === "weekly" ? t("weekly") : t("mo
 const ringNames = (names: string[]) => (names.length > 8 ? names.map(firstName) : names);
 
 // ---------- The list ----------
+/** A circle's own mark: its initials on a deep colour that stays the same for that circle. */
+const MONOGRAM = ["#213f91", "#334155", "#4c1d95", "#831843", "#78350f", "#1e3a5f"];
+const monogram = (id: string, name: string) => {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const words = name.trim().split(/\s+/);
+  const letters = `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? words[0]?.[1] ?? ""}`.toUpperCase();
+  return { letters, colour: MONOGRAM[h % MONOGRAM.length]! };
+};
+
+type CircleFilter = "all" | "running" | "forming" | "finished";
+
+function CircleCard({ c }: { c: CircleSummaryDto }) {
+  const { t } = useLang();
+  const state = circleState(c, t);
+  const meter = circleMeter(c, t);
+  const mark = monogram(c.id, c.name);
+  const seats = c.status === "forming" ? c.maxMembers : c.members;
+  const pot = c.contributionMinor * seats;
+  const per = c.frequency === "weekly" ? t("wk") : t("mo");
+  const progress =
+    c.status === "forming"
+      ? `${meter.word} · ${t("Starts {date}", { date: dayShort(c.startsOn) })}`
+      : c.status === "finished"
+        ? t("Every member has received")
+        : c.cycle
+          ? `${meter.word} · ${t("Due {date}", { date: dayShort(c.cycle.dueOn) })}`
+          : meter.word;
+  const places = c.maxMembers - c.members;
+  return (
+    <Link to={`/circles/${c.id}`} className="paper group flex flex-col p-5">
+      <div className="flex items-start gap-3.5">
+        <span aria-hidden className="monogram" style={{ background: mark.colour }}>
+          {mark.letters}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold text-[16px] tracking-[-0.015em] group-hover:text-hot">
+            {c.name}
+          </span>
+          <span className="block truncate text-[13px] text-muted">
+            {c.frequency === "weekly" ? t("Weekly") : t("Monthly")} · {t("{n} members", { n: seats })}
+          </span>
+        </span>
+        <Badge tone={state.tone}>{state.label}</Badge>
+      </div>
+
+      <div className="mt-5 flex items-end justify-between gap-3">
+        <span>
+          <span className="block text-[12.5px] text-muted">{t("Each pot")}</span>
+          <span className="amount mt-1.5 block text-[26px] text-ink">{naira(pot)}</span>
+        </span>
+        <span className="pb-0.5 text-right text-[13px] text-muted">
+          <span className="num font-semibold text-[14px] text-ink">{naira(c.contributionMinor)}</span> / {per}
+        </span>
+      </div>
+
+      <div className="mt-4 flex gap-1" role="img" aria-label={meter.word}>
+        {Array.from({ length: Math.max(1, meter.total) }, (_, i) => (
+          <span
+            key={i}
+            className={`h-1.5 flex-1 rounded-full ${
+              i < meter.done ? (c.status === "finished" ? "bg-ink-2/50" : "bg-hot") : "bg-sunk"
+            }`}
+          />
+        ))}
+      </div>
+      <p className="mt-2 text-[13px] text-ink-2">{progress}</p>
+
+      <div aria-hidden className="min-h-4 flex-1" />
+      {(c.status !== "finished" || c.isOwner || c.autopay || c.moneyMode === "cash") && (
+        <div className="flex items-center justify-between gap-3 border-line border-t pt-3.5">
+          <span className="flex min-w-0 items-center gap-2 text-[13px] text-ink-2">
+            {c.status === "running" && c.cycle ? (
+              <>
+                <Avatar name={c.cycle.recipientName} size={26} />
+                <span className="truncate">
+                  {c.cycle.recipientIsMe
+                    ? t("You receive")
+                    : t("{name} receives", { name: c.cycle.recipientName.split(/\s+/)[0] ?? c.cycle.recipientName })}
+                </span>
+              </>
+            ) : c.status === "forming" ? (
+              <span className="truncate">{places ? t("{n} places left", { n: places }) : t("The circle is full")}</span>
+            ) : null}
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5">
+            {c.isOwner && <span className="circle-flag">{t("Owner")}</span>}
+            {c.autopay && <span className="circle-flag">{t("Autopay")}</span>}
+            {c.moneyMode === "cash" && <span className="circle-flag">{t("Cash")}</span>}
+          </span>
+        </div>
+      )}
+    </Link>
+  );
+}
+
 export function Circles() {
   const { t } = useLang();
   const circles = useQuery<{ circles: CircleSummaryDto[] }>("/circles");
+  const [show, setShow] = useState<CircleFilter>("all");
   return (
     <Page
       title={t("Circles")}
-      art="money-bag"
       sub={t("Every savings circle you belong to.")}
       right={
         <LinkButton to="/circles/new" kind="ink">
@@ -111,73 +207,65 @@ export function Circles() {
       }
     >
       <Loaded query={circles}>
-        {({ circles: list }) =>
-          !list.length ? (
-            <Card className="py-6">
-              <SealMeter seed="first circle" total={5} done={0} label={t("{a} of {b} joined", { a: 0, b: 5 })} />
-              <h2 className="mt-3 font-semibold text-[16px]">{t("Start your first circle")}</h2>
-              <p className="mt-1 max-w-[42ch] text-[14px] text-ink-2">
-                {t("Create one and invite your people, or open an invite link someone sent you.")}
-              </p>
-              <LinkButton to="/circles/new" kind="ink" className="mt-4">
-                {t("Create a circle")}
-              </LinkButton>
-            </Card>
-          ) : (
-            <ul className="grid gap-2.5 md:block md:gap-0 md:rounded-[8px] md:border md:border-line md:bg-card md:overflow-clip">
-              {list.map((c) => {
-                const state = circleState(c, t);
-                const meter = circleMeter(c, t);
-                return (
-                  <li
-                    key={c.id}
-                    className="paper md:rounded-none md:border-x-0 md:border-t-0 md:border-b md:border-line md:last:border-b-0"
-                  >
-                    <Link
-                      to={`/circles/${c.id}`}
-                      className="group grid grid-cols-[36px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 px-4 py-3 transition-colors hover:bg-sunk md:grid-cols-[40px_minmax(0,1.5fr)_auto] md:gap-x-3.5 md:px-5"
+        {({ circles: list }) => {
+          if (!list.length)
+            return (
+              <Card className="py-6">
+                <SealMeter seed="first circle" total={5} done={0} label={t("{a} of {b} joined", { a: 0, b: 5 })} />
+                <h2 className="mt-3 font-semibold text-[16px]">{t("Start your first circle")}</h2>
+                <p className="mt-1 max-w-[42ch] text-[14px] text-ink-2">
+                  {t("Create one and invite your people, or open an invite link someone sent you.")}
+                </p>
+                <LinkButton to="/circles/new" kind="ink" className="mt-4">
+                  {t("Create a circle")}
+                </LinkButton>
+              </Card>
+            );
+          const count = (f: CircleFilter) => (f === "all" ? list.length : list.filter((c) => c.status === f).length);
+          const tabs: [CircleFilter, string][] = [
+            ["all", t("All")],
+            ["running", t("Running")],
+            ["forming", t("Forming")],
+            ["finished", t("Finished")],
+          ];
+          const shown = show === "all" ? list : list.filter((c) => c.status === show);
+          return (
+            <>
+              <div role="tablist" aria-label={t("Circles")} className="mb-4 flex flex-wrap gap-1.5 md:mb-5">
+                {tabs
+                  .filter(([f]) => f === "all" || count(f) > 0)
+                  .map(([f, label]) => (
+                    <button
+                      key={f}
+                      type="button"
+                      role="tab"
+                      aria-selected={show === f}
+                      onClick={() => setShow(f)}
+                      className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 font-semibold text-[13.5px] transition-colors ${
+                        show === f
+                          ? "bg-ink text-card"
+                          : "border border-line bg-card text-ink-2 hover:border-ink/25 hover:text-ink"
+                      }`}
                     >
-                      <SealMeter
-                        seed={c.id}
-                        total={meter.total}
-                        done={meter.done}
-                        hot={meter.hot}
-                        label={meter.word}
-                        className="size-9 md:size-10"
-                      />
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold text-[14.5px] tracking-[-0.01em] group-hover:text-hot md:text-[15px]">
-                          {c.name}
-                        </span>
-                        <span className="block text-[12.5px] text-muted md:text-[13px]">
-                          {c.status === "forming" && t("Not started. Starts {date}", { date: dayShort(c.startsOn) })}
-                          {c.status === "finished" && t("Finished")}
-                          {c.status === "running" &&
-                            c.cycle &&
-                            `${t("Cycle {a} of {b}", { a: c.cycle.number, b: c.members })} · ${dayShort(c.cycle.dueOn)}`}
-                        </span>
-                        {c.status !== "finished" && (
-                          <span className="mt-0.5 block text-[12.5px] text-ink-2">{meter.word}</span>
-                        )}
+                      {label}
+                      <span className={`num text-[12px] ${show === f ? "text-card/70" : "text-muted"}`}>
+                        {count(f)}
                       </span>
-                      <span className="col-span-2 flex items-center justify-between gap-4 md:col-span-1 md:block md:text-right">
-                        <span className="num font-semibold text-[14.5px] md:text-[15px]">
-                          {naira(c.contributionMinor)}{" "}
-                          <span className="font-normal text-[12.5px] text-muted">
-                            / {c.frequency === "weekly" ? t("wk") : t("mo")}
-                          </span>
-                        </span>
-                        <span className="md:mt-1 md:block">
-                          <Badge tone={state.tone}>{state.label}</Badge>
-                        </span>
-                      </span>
-                    </Link>
+                    </button>
+                  ))}
+              </div>
+              <ul className="grid gap-3.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
+                {shown.map((c) => (
+                  <li key={c.id} className="flex">
+                    <div className="flex w-full flex-col [&>a]:flex-1">
+                      <CircleCard c={c} />
+                    </div>
                   </li>
-                );
-              })}
-            </ul>
-          )
-        }
+                ))}
+              </ul>
+            </>
+          );
+        }}
       </Loaded>
     </Page>
   );
@@ -1380,7 +1468,7 @@ function ScheduleTab({ d }: { d: CircleDetailDto }) {
           return (
             <li key={y.id} className="flex items-center gap-4 border-line border-b py-4 last:border-0">
               <span
-                className={`num grid size-9 shrink-0 place-items-center font-medium text-[13px] ${past ? "bg-ink text-white" : now ? "bg-hot text-white" : "bg-sunk text-ink-2"}`}
+                className={`num grid size-9 shrink-0 place-items-center rounded-full font-semibold text-[13px] ${past ? "bg-[#213f91] text-white" : now ? "bg-card text-hot ring-2 ring-hot" : "bg-sunk text-ink-2"}`}
               >
                 {past ? <Icon name="check" size={16} /> : y.number}
               </span>

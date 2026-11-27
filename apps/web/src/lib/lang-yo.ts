@@ -655,6 +655,8 @@ export const YORUBA: Record<string, string> = {
   Today: "Òní",
   Yesterday: "Àná",
   New: "Tuntun",
+  All: "Gbogbo rẹ̀",
+  Running: "Ń lọ lọ́wọ́",
   "Welcome back": "Káàbọ̀ padà",
   "What are you saving for?": "Kí lo ń fowó pamọ́ fún?",
   "What does the fee pay for?": "Kí ni owó ìsanwó yìí wà fún?",
