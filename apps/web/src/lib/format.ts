@@ -9,6 +9,8 @@ export const koboFromText = (text: string) => Number(text.replace(/[^\d]/g, ""))
 const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);
 const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, ...o });
 
+/** Thursday, 27 November: today, on a Lagos clock */
+export const todayLong = () => fmt({ weekday: "long", day: "numeric", month: "long" }).format(new Date());
 /** 28 Mar */
 export const dayShort = (day: string) => fmt({ day: "numeric", month: "short" }).format(plainDay(day));
 /** 28 March */

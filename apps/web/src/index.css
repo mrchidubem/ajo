@@ -1197,3 +1197,53 @@ button,
 .pin-key:disabled {
   opacity: 0.55;
 }
+
+/* ===== Home's top: one greeting, one standing pill ============================================================== */
+.greeting {
+  font-size: 24px;
+  font-weight: 680;
+  letter-spacing: -0.032em;
+  line-height: 1.15;
+  color: var(--color-ink);
+}
+@media (min-width: 768px) {
+  .greeting {
+    font-size: 32px;
+  }
+}
+.standing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+a.standing:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 34%, transparent);
+}
+.standing-good {
+  color: var(--color-hot);
+  background: var(--color-brand-tint);
+}
+.standing-due {
+  color: var(--color-warn);
+  background: var(--color-warn-tint);
+}
+.standing-late {
+  color: var(--color-danger);
+  background: var(--color-danger-tint);
+}
+@media (max-width: 767px) {
+  .standing {
+    min-height: 34px;
+    font-size: 13px;
+    padding: 0 13px 0 10px;
+  }
+}

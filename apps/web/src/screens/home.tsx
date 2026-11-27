@@ -12,7 +12,18 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { activityIcon, activityLink, activityTitle } from "../lib/activity";
 import { api, csvCell, saveText } from "../lib/api";
-import { dayLong, dayOfMonth, dayFull, daysUntil, firstName, moment, monthName, naira, shortRef } from "../lib/format";
+import {
+  dayFull,
+  dayLong,
+  dayOfMonth,
+  daysUntil,
+  firstName,
+  moment,
+  monthName,
+  naira,
+  shortRef,
+  todayLong,
+} from "../lib/format";
 import { inked, useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
@@ -67,28 +78,27 @@ export function circleMeter(c: CircleSummaryDto, t: ReturnType<typeof useLang>["
   return { total, done, hot, word };
 }
 
-function Headline({ owed, first }: { owed: OwedDto | undefined; first: string }) {
+/** Where you stand, as one quiet pill: all paid up, due on a day, or late. Due and late open the circle. */
+function Standing({ owed }: { owed: OwedDto | undefined }) {
   const { t } = useLang();
-  if (!owed) return <>{inked(t("{name}, you're *all paid up.*", { name: first }))}</>;
-  const days = daysUntil(owed.dueOn);
-  if (days < 0)
+  const masked = useAmountsHidden();
+  const amount = (minor: number) => (masked ? "₦ ••••" : naira(minor));
+  if (!owed)
     return (
-      <>
-        {inked(
-          t("{name}, your *{amount}* is {n} days late.", { name: first, amount: naira(owed.amountMinor), n: -days }),
-        )}
-      </>
+      <span className="standing standing-good">
+        <Icon name="check" size={16} />
+        {t("You're all paid up")}
+      </span>
     );
+  const days = daysUntil(owed.dueOn);
   return (
-    <>
-      {inked(
-        t("{name}, you owe *{amount}* by {date}.", {
-          name: first,
-          amount: naira(owed.amountMinor),
-          date: dayLong(owed.dueOn),
-        }),
-      )}
-    </>
+    <Link to={`/circles/${owed.circleId}`} className={`standing ${days < 0 ? "standing-late" : "standing-due"}`}>
+      <Icon name={days < 0 ? "alert" : "calendar"} size={16} />
+      {days < 0
+        ? t("{amount} is {n} days late", { amount: amount(owed.amountMinor), n: -days })
+        : t("{amount} due {date}", { amount: amount(owed.amountMinor), date: dayLong(owed.dueOn) })}
+      <Icon name="arrow" size={15} />
+    </Link>
   );
 }
 
@@ -246,17 +256,13 @@ export function Home() {
         return (
           <div className="rise desk">
             <div className="mx-auto max-w-[1240px] md:pt-6">
-              <p className="mb-3 font-bold text-[20px] text-ink tracking-[-0.02em] md:mb-1 md:font-medium md:text-[15px] md:text-muted md:tracking-normal">
-                {greeting}
-              </p>
-              <h1 className="sr-only md:hidden">
-                <Headline owed={owed} first={firstName(me.name)} />
-              </h1>
-              <div className="mb-5 hidden md:block">
-                <h1 className="display max-w-[34ch] text-[25px] leading-[1.2]">
-                  <Headline owed={owed} first={firstName(me.name)} />
-                </h1>
-              </div>
+              <header className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 md:mb-6">
+                <div className="min-w-0">
+                  <p className="font-medium text-[13px] text-muted md:text-[14px]">{todayLong()}</p>
+                  <h1 className="greeting mt-0.5 md:mt-1">{greeting}</h1>
+                </div>
+                <Standing owed={owed} />
+              </header>
 
               <div className="grid items-stretch gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
                 <section className="vault-card relative overflow-hidden p-5 md:p-7">
