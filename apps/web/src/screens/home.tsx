@@ -22,6 +22,7 @@ import { DebtsBand, PotBand, ReadAloud } from "./bits";
 
 const ReceiptProof = lazy(() => import("./tools").then((m) => ({ default: m.ReceiptProof })));
 import {
+  Art,
   Badge,
   Button,
   Card,
@@ -29,16 +30,17 @@ import {
   Dialog,
   Field,
   Icon,
-  Loaded,
+  ICON_ART,
   LinkButton,
+  Loaded,
   MaskToggle,
   Page,
   Paper,
   Scroll,
   Stamp,
   Stat,
-  TextLink,
   td,
+  TextLink,
   th,
   useAmountsHidden,
 } from "../ui";
@@ -47,7 +49,7 @@ export function circleState(c: CircleSummaryDto, t: ReturnType<typeof useLang>["
   if (c.status === "forming") return { label: t("Forming"), tone: "none" as const };
   if (c.status === "finished") return { label: t("Finished"), tone: "none" as const };
   if (c.iPaid) return { label: t("You paid"), tone: "good" as const };
-  if (c.cycle && daysUntil(c.cycle.dueOn) < 0) return { label: t("Late"), tone: "hot" as const };
+  if (c.cycle && daysUntil(c.cycle.dueOn) < 0) return { label: t("Late"), tone: "danger" as const };
   return { label: t("You owe"), tone: "hot" as const };
 }
 
@@ -210,6 +212,7 @@ export function Home() {
             {/* MOBILE (< 768px): Compact Solid Obsidian-Slate Balance Card + Monochrome Action Grid */}
             <div className="md:hidden">
               <section className="vault-card p-4">
+                <Art name="money-bag" size={72} className="pointer-events-none absolute top-8 right-3 opacity-95" />
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-white/70">
                     <span>{t("Saved this year")}</span>
@@ -256,7 +259,7 @@ export function Home() {
               <nav aria-label={t("Your circles")} className="mt-2.5 grid grid-cols-4 gap-2">
                 {quickActions.map(([to, label, icon]) => (
                   <Link key={to} to={to} className="quick-tile">
-                    <Icon name={icon} size={18} />
+                    <Art name={ICON_ART[icon] ?? "plus"} size={34} />
                     <span className="max-w-full truncate font-medium text-[11.5px]">{label}</span>
                   </Link>
                 ))}
@@ -326,6 +329,7 @@ export function Home() {
                         </>
                       )}
                     </div>
+                    <Art name="money-bag" size={84} className="-my-3 hidden lg:block" />
                   </div>
                   {activeCircle && (
                     <div className="flex items-center justify-between gap-3 border-line border-t bg-sunk/60 px-5 py-2 text-[12px]">
@@ -484,7 +488,7 @@ export function Calendar() {
   const { t } = useLang();
   const rows = useQuery<{ rows: UpcomingRowDto[] }>("/me/upcoming");
   return (
-    <Page title={t("What's coming")} sub={t("Every payment and every pot, in order.")}>
+    <Page title={t("What's coming")} sub={t("Every payment and every pot, in order.")} art="calendar">
       <Loaded query={rows}>
         {({ rows: all }) => {
           if (!all.length)
@@ -572,6 +576,7 @@ export function Payments() {
       {(p) => (
         <Page
           title={t("Payments")}
+          art="card"
           sub={t("Everything you've paid and received.")}
           right={
             p.rows.length > 0 && (
@@ -733,6 +738,7 @@ export function Activity() {
   return (
     <Page
       title={t("Activity")}
+      art="notify-heart"
       sub={t("What's happened across your circles.")}
       right={
         <Button kind="line" size="s" onClick={markRead}>

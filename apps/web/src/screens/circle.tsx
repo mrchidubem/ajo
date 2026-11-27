@@ -36,19 +36,20 @@ import { inked, useLang } from "../lib/lang";
 import { safeNext, useMe, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
 import {
+  Art,
   Avatar,
   Badge,
   Button,
   Card,
-  Cover,
   CardHead,
+  Cover,
   Dialog,
   errorText,
   Failed,
   Field,
   Icon,
-  Loaded,
   LinkButton,
+  Loaded,
   Loading,
   MaskToggle,
   NameRing,
@@ -58,11 +59,11 @@ import {
   Scroll,
   Spinner,
   Stamp,
-  Stat,
-  ThemeToggle,
   stampLean,
+  Stat,
   td,
   th,
+  ThemeToggle,
   useAmountsHidden,
 } from "../ui";
 import { DateField, LangSelect, Picker } from "../ui/pickers";
@@ -99,6 +100,7 @@ export function Circles() {
   return (
     <Page
       title={t("Circles")}
+      art="money-bag"
       sub={t("Every savings circle you belong to.")}
       right={
         <LinkButton to="/circles/new" kind="ink">
@@ -460,6 +462,7 @@ export function NewCircle() {
   return (
     <Page
       title={t("New circle")}
+      art="rocket"
       sub={t("These rules are fixed once the circle starts, so everyone knows where they stand.")}
     >
       <CircleBuilder
@@ -820,6 +823,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
             <div className="cover-pod px-4 py-4 md:px-5 md:py-5">
               <SealedRing seed={d.circle.id}>
                 <NameRing names={names} label={t("Every name is solid. This circle is finished.")}>
+                  <Art name="trophy" size={64} className="mx-auto mb-1" />
                   <p className="tiny-caps text-muted">{t("Finished")}</p>
                   <div className="mt-2">
                     <Stamp size="m">DONE</Stamp>
@@ -979,7 +983,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
                 ) : (
                   <span className="flex flex-wrap items-center justify-end gap-2">
                     {canRemind(m) && <RemindButton m={m} circleId={id} reload={reload} />}
-                    <Badge tone="hot">{m.overdue ? t("Late") : t("Due")}</Badge>
+                    <Badge tone={m.overdue ? "danger" : "hot"}>{m.overdue ? t("Late") : t("Due")}</Badge>
                   </span>
                 )}
               </li>
@@ -1343,7 +1347,7 @@ function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
                   {m.status === "paid" ? (
                     <Badge tone="good">{t("Paid")}</Badge>
                   ) : (
-                    <Badge tone="hot">{m.overdue ? t("Late") : t("Due")}</Badge>
+                    <Badge tone={m.overdue ? "danger" : "hot"}>{m.overdue ? t("Late") : t("Due")}</Badge>
                   )}
                 </td>
                 <td className={`${td} text-ink-2`} data-c="sub" data-label={t("Received")}>

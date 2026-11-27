@@ -1479,6 +1479,7 @@ export function Goals() {
   return (
     <Page
       title={t("What are you saving for?")}
+      art="target"
       sub={t("Rent, school fees, a shop. Name it, and see which pots get you there in time.")}
     >
       <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_1fr] lg:gap-6">

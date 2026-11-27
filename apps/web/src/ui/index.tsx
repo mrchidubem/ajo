@@ -361,13 +361,94 @@ export const CardHead = ({ title, sub, right }: { title: string; sub?: string; r
   </div>
 );
 
-const TONES = { good: "text-good", hot: "text-hot", warn: "text-warn", none: "text-ink-2", ink: "text-ink" };
+const TONES = {
+  good: "text-good",
+  hot: "text-hot",
+  danger: "text-danger",
+  warn: "text-warn",
+  none: "text-ink-2",
+  ink: "text-ink",
+};
+
+/** Ajo's soft 3D pictures, all in Ajo orange (3dicons, CC0). Decorative: the words beside them carry the meaning. */
+export const ART = [
+  "boy",
+  "calculator",
+  "calendar",
+  "card",
+  "chat",
+  "chat-bubble",
+  "clock",
+  "coin",
+  "gift",
+  "girl",
+  "lock",
+  "medal",
+  "megaphone",
+  "mobile",
+  "money-bag",
+  "notify-heart",
+  "plus",
+  "rocket",
+  "shield",
+  "star",
+  "target",
+  "tick",
+  "trophy",
+  "wallet",
+] as const;
+export type ArtName = (typeof ART)[number];
+export const Art = ({ name, size = 64, className = "" }: { name: ArtName; size?: number; className?: string }) => (
+  <img
+    src={`/img/3d/${name}-240.webp`}
+    srcSet={`/img/3d/${name}-96.webp 96w, /img/3d/${name}-240.webp 240w`}
+    sizes={`${size}px`}
+    width={size}
+    height={size}
+    alt=""
+    aria-hidden
+    loading="lazy"
+    decoding="async"
+    draggable={false}
+    className={`art ${className}`}
+  />
+);
+/** The line icons that have a 3D picture to stand in for them in stat cards and tiles. */
+export const ICON_ART: Record<string, ArtName> = {
+  wallet: "wallet",
+  calendar: "calendar",
+  bank: "money-bag",
+  card: "card",
+  check: "tick",
+  up: "rocket",
+  ring: "boy",
+  plus: "plus",
+  bell: "notify-heart",
+  alert: "megaphone",
+  lock: "lock",
+  shield: "shield",
+};
 export const Badge = ({ tone = "none", children }: { tone?: keyof typeof TONES; children: ReactNode }) => (
   <span className={`pill-badge ${TONES[tone]}`}>
     <span aria-hidden className="size-1.5 rounded-full bg-current" />
     {children}
   </span>
 );
+
+/** Warm, steady colours for initials: the same name always gets the same soft colour. */
+const WARMTH = [
+  "bg-[#ffe8dc] text-[#9a3412]",
+  "bg-[#e0f2fe] text-[#075985]",
+  "bg-[#ede9fe] text-[#5b21b6]",
+  "bg-[#fef3c7] text-[#92400e]",
+  "bg-[#fce7f3] text-[#9d174d]",
+  "bg-[#e0e7ff] text-[#3730a3]",
+];
+const warmth = (name: string) => {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return WARMTH[h % WARMTH.length];
+};
 
 /** Upright, level enterprise member avatar (zero paper rotation). */
 export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: number; photoOf?: string | null }) => {
@@ -411,7 +492,7 @@ export const Avatar = ({ name, size = 28, photoOf }: { name: string; size?: numb
         height: size,
         fontSize: Math.max(10, Math.round(size * 0.38)),
       }}
-      className="grid shrink-0 place-items-center rounded-full border border-line bg-sunk font-semibold text-ink tracking-tight"
+      className={`grid shrink-0 place-items-center rounded-full font-semibold tracking-tight ${warmth(name)}`}
     >
       {initials}
     </span>
@@ -435,11 +516,14 @@ export const Stat = ({
   <div className="min-w-0">
     <div className="flex items-center justify-between gap-2">
       <p className="tiny-caps text-muted">{label}</p>
-      {icon && (
-        <span aria-hidden className="shrink-0 text-muted">
-          <Icon name={icon} size={16} />
-        </span>
-      )}
+      {icon &&
+        (ICON_ART[icon] ? (
+          <Art name={ICON_ART[icon]} size={36} className="-my-1.5" />
+        ) : (
+          <span aria-hidden className="shrink-0 text-muted">
+            <Icon name={icon} size={16} />
+          </span>
+        ))}
     </div>
     <p
       className={`display mt-1.5 whitespace-nowrap ${value.length > 9 ? "text-[16px]" : "text-[18px]"} sm:text-[20px] md:text-[23px] ${hot ? "text-hot" : ""}`}
@@ -541,21 +625,34 @@ export const Page = ({
   title,
   sub,
   right,
+  art,
   children,
-}: { title: string; sub?: string; right?: ReactNode; children: ReactNode }) => (
+}: { title: string; sub?: string; right?: ReactNode; art?: ArtName; children: ReactNode }) => (
   <div className="rise desk">
     <Cover top className="page-cover">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 pb-3.5 md:items-end md:py-6">
-        <div className="min-w-0">
-          <h1 className="display text-[19px] md:text-[25px]">{title}</h1>
-          {sub && (
-            <p className="mt-0.5 max-w-[64ch] text-[12.5px] text-muted md:mt-1 md:text-[14px] md:text-ink-2">{sub}</p>
-          )}
+        <div className="flex min-w-0 items-center gap-3">
+          {art && !sub && <Art name={art} size={44} className="-my-2" />}
+          <div className="min-w-0">
+            <h1 className="display text-[19px] md:text-[25px]">{title}</h1>
+            {sub && !art && (
+              <p className="mt-0.5 max-w-[64ch] text-[12.5px] text-muted md:mt-1 md:text-[14px] md:text-ink-2">{sub}</p>
+            )}
+          </div>
         </div>
-        {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
+        {right && !(art && sub) && <div className="flex flex-wrap items-center gap-2">{right}</div>}
       </div>
     </Cover>
-    <div className="mx-auto max-w-[1240px] md:mt-6">{children}</div>
+    {art && sub && (
+      <div className="mx-auto mt-3 max-w-[1240px] md:mt-6">
+        <div className="brand-banner flex-wrap sm:flex-nowrap">
+          <Art name={art} size={72} className="-my-1" />
+          <p className="min-w-0 flex-1 basis-[180px] font-medium text-[14.5px] text-ink md:text-[16px]">{sub}</p>
+          {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
+        </div>
+      </div>
+    )}
+    <div className="mx-auto mt-3 max-w-[1240px] md:mt-6">{children}</div>
   </div>
 );
 

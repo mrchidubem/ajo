@@ -145,7 +145,7 @@ export function Settings() {
   const asked = SECTIONS.find(([name]) => name === params.get("tab"))?.[0];
   const tab: Section = asked ?? "Profile";
   return (
-    <Page title={t("Settings")}>
+    <Page title={t("Settings")} art="lock">
       <div className="grid items-start gap-5 lg:grid-cols-[252px_minmax(0,1fr)] lg:gap-7">
         {/* on a phone this is the whole first screen; on a computer it stays beside what you're reading */}
         <nav aria-label={t("Settings")} className={asked ? "hidden lg:block" : ""}>

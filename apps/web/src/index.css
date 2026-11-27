@@ -15,9 +15,13 @@
   --color-ink: #0f172a;
   --color-ink-2: #334155;
   --color-muted: #5f6b7a;
-  --color-hot: #c22e0c;
-  --color-hot-2: #a32508;
-  --color-hot-tint: #fdf0ec;
+  --color-hot: #cf4510;
+  --color-hot-2: #b43b0c;
+  --color-hot-tint: #fff1ea;
+  --color-danger: #d92d20;
+  --color-danger-tint: #fef3f2;
+  --color-brand-tint: #fff6f1;
+  --color-brand-line: #ffdccb;
   --color-good: #067647;
   --color-good-tint: #ecfdf3;
   --color-warn: #93370d;
@@ -861,4 +865,67 @@ details > summary.cursor-pointer:not([class*="min-h"]) {
 }
 .ledger-scroll {
   overflow-y: hidden;
+}
+
+/* ===== Ajo friendly layer: warm Ajo orange, soft 3D pictures, tinted banners =========================== */
+.text-danger {
+  color: var(--color-danger);
+}
+:root:not([data-theme="dark"]) .btn-ink,
+:root:not([data-theme="dark"]) .btn-hot {
+  background-color: var(--color-hot);
+  border-color: var(--color-hot);
+  color: #ffffff;
+}
+:root:not([data-theme="dark"]) .btn-ink:hover,
+:root:not([data-theme="dark"]) .btn-hot:hover {
+  background-color: var(--color-hot-2);
+  border-color: var(--color-hot-2);
+}
+.vault-card {
+  background: linear-gradient(135deg, #ee6a2a 0%, #d24c14 55%, #b43b0c 100%);
+  border: 0;
+  border-radius: 16px;
+  color: #ffffff;
+  box-shadow: 0 10px 24px -12px rgb(180 59 12 / 0.55);
+}
+.vault-cta {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #b43b0c;
+}
+.vault-cta:hover {
+  background-color: #fff1ea;
+  border-color: #fff1ea;
+}
+.vault-pill {
+  background-color: rgb(255 255 255 / 0.16);
+  border-color: rgb(255 255 255 / 0.3);
+  color: #ffffff;
+}
+.vault-pill:hover {
+  background-color: rgb(255 255 255 / 0.24);
+}
+.brand-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--color-brand-tint);
+  border: 1px solid var(--color-brand-line);
+}
+:root[data-theme="dark"] .brand-banner {
+  background: rgb(255 122 82 / 0.08);
+  border-color: rgb(255 122 82 / 0.22);
+}
+.art {
+  display: block;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+:root:not([data-theme="dark"]) .cover-pod {
+  background: var(--color-brand-tint);
+  border-color: var(--color-brand-line);
 }

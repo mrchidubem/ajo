@@ -4,7 +4,7 @@ import { inPreview } from "../lib/api";
 import { useInstall } from "../lib/install";
 import { useLang } from "../lib/lang";
 import { isIphone, type PhoneAlerts, phoneAlerts, turnOffAlerts, turnOnAlerts } from "../lib/push";
-import { Button, Card, Dialog, Icon, Notice, Toggle } from ".";
+import { Art, Button, Card, Dialog, Icon, Notice, Toggle } from ".";
 
 const NOT_NOW = "ajo-install-later";
 const saidLater = () => {
@@ -71,9 +71,7 @@ export function InstallRow() {
   if (done || inPreview) return null;
   return (
     <div className="paper flex items-center gap-3 px-3.5 py-2.5">
-      <span aria-hidden className="shrink-0 text-muted">
-        <Icon name="down" size={18} />
-      </span>
+      <Art name="mobile" size={48} className="-my-1" />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-[13.5px]">{t("Put Ajo on your phone")}</span>
         <span className="block text-[12.5px] text-muted">{t("It opens like an app, and you can get alerts.")}</span>
@@ -102,9 +100,7 @@ export function InstallBand() {
   };
   return (
     <div className="paper mb-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 px-3.5 py-2.5">
-      <span aria-hidden className="shrink-0 text-muted">
-        <Icon name="down" size={18} />
-      </span>
+      <Art name="mobile" size={48} className="-my-1" />
       <span className="min-w-0 flex-1 basis-[180px]">
         <span className="block font-semibold text-[13.5px]">{t("Put Ajo on your phone")}</span>
         <span className="block text-[12.5px] text-muted">{t("It opens like an app, and you can get alerts.")}</span>

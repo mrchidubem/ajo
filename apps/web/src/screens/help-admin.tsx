@@ -42,7 +42,7 @@ export function Help() {
     });
   };
   return (
-    <Page title={t("Ask anything.")} sub={t("Straight answers about your money.")}>
+    <Page title={t("Ask anything.")} sub={t("Straight answers about your money.")} art="chat-bubble">
       <div className="grid items-start gap-4 lg:grid-cols-[1.5fr_1fr] lg:gap-5">
         <div className="paper px-4 md:px-5 [&>details:last-child]:border-b-0">
           {answers.map(([q, a], i) => (
@@ -212,6 +212,7 @@ export function Admin() {
         return (
           <Page
             title="Admin"
+            art="shield"
             sub="The health of every circle and every kobo."
             right={
               <Button kind="line" disabled={busy} onClick={() => void act("/admin/reconcile")}>
