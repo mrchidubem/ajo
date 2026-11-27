@@ -410,7 +410,8 @@ const TONES = {
   ink: "text-ink",
 };
 
-/** Ajo's soft 3D pictures, all in Ajo orange (3dicons, CC0). Decorative: the words beside them carry the meaning. */
+/** Ajo's soft 3D pictures, in Ajo blue (3dicons, CC0). Decorative: the words beside them carry the meaning.
+ * Loaded straight away: they are a few KB each and many sit on the first screen. */
 export const ART = [
   "boy",
   "calculator",
@@ -447,7 +448,6 @@ export const Art = ({ name, size = 64, className = "" }: { name: ArtName; size?:
     height={size}
     alt=""
     aria-hidden
-    loading="lazy"
     decoding="async"
     draggable={false}
     className={`art ${className}`}
