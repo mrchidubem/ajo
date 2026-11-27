@@ -16,6 +16,32 @@ export function activityTitle(a: ActivityRowDto, t: T) {
   return t("{who} joined", { who: a.who });
 }
 
+/** What happened, in a few words, beside the person's name. */
+export function activityAction(a: ActivityRowDto, t: T) {
+  if (a.kind === "paid") return t("Paid for cycle {n}", { n: a.number });
+  if (a.kind === "received") return t("Received the pot");
+  if (a.kind === "left") return t("Left the circle");
+  if (a.kind === "wall") return t("Wrote on the wall");
+  if (a.kind === "nudge") return t("Reminded you to pay");
+  if (a.kind === "again") return t("Is running it again");
+  return t("Joined the circle");
+}
+/** The small badge on the avatar: its icon and its colour (fixed colours, clear in light and dark). */
+export const activityBadge = (kind: string) =>
+  kind === "paid"
+    ? { icon: "check", tone: "bg-[#213f91] text-white" }
+    : kind === "received"
+      ? { icon: "up", tone: "bg-[#213f91] text-white" }
+      : kind === "nudge"
+        ? { icon: "bell", tone: "bg-[#b45309] text-white" }
+        : kind === "left"
+          ? { icon: "x", tone: "bg-[#94a3b8] text-white" }
+          : kind === "wall"
+            ? { icon: "mail", tone: "bg-[#475569] text-white" }
+            : kind === "again"
+              ? { icon: "ring", tone: "bg-[#213f91] text-white" }
+              : { icon: "plus", tone: "bg-[#475569] text-white" };
+
 export const activityIcon = (kind: string) =>
   kind === "joined"
     ? "plus"

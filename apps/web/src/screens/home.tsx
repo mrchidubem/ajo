@@ -10,20 +10,23 @@ import type {
 import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
-import { activityIcon, activityLink, activityTitle } from "../lib/activity";
+import { activityAction, activityBadge, activityLink, activityTitle } from "../lib/activity";
 import { api, csvCell, saveText } from "../lib/api";
 import {
   dayFull,
   dayLong,
   dayOfMonth,
+  clock,
   dayShort,
   daysUntil,
   firstName,
+  lagosDay,
   moment,
   monthName,
   naira,
   shortRef,
   todayLong,
+  weekdayLong,
 } from "../lib/format";
 import { inked, useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
@@ -36,6 +39,7 @@ import { DebtsBand, PotBand, ReadAloud } from "./bits";
 const ReceiptProof = lazy(() => import("./tools").then((m) => ({ default: m.ReceiptProof })));
 import {
   Art,
+  Avatar,
   Badge,
   Button,
   Card,
@@ -810,7 +814,6 @@ export function Activity() {
   return (
     <Page
       title={t("Activity")}
-      art="notify-heart"
       sub={t("What's happened across your circles.")}
       right={
         <Button kind="line" size="s" onClick={markRead}>
@@ -828,8 +831,8 @@ export function Activity() {
                     const days = daysUntil(o.dueOn);
                     return (
                       <li key={o.cycleId} className="flex flex-wrap items-center gap-3 px-4 py-3 md:px-5">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-hot-tint text-hot">
-                          <Icon name="alert" size={15} />
+                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-warn-tint text-warn">
+                          <Icon name="calendar" size={18} />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block font-medium text-[14px] leading-snug">
@@ -856,41 +859,83 @@ export function Activity() {
                 </ul>
               </Paper>
             )}
-            <Paper title={t("What happened")}>
+            <section aria-labelledby="what-happened" className="paper overflow-hidden">
+              <h2 id="what-happened" className="border-line border-b px-5 py-3.5 font-semibold text-[15px] md:px-6">
+                {t("What happened")}
+              </h2>
               {!a.rows.length ? (
                 <Empty art="notify-heart">{t("Nothing yet.")}</Empty>
               ) : (
-                <ul className="divide-y divide-line">
-                  {a.rows.map((r) => {
-                    const fresh = !a.seenAt || r.at > a.seenAt;
-                    return (
-                      <li key={r.at + r.title}>
-                        <Link
-                          to={activityLink(r)}
-                          className="group flex items-start gap-3 px-4 py-3 transition-colors hover:bg-sunk md:px-5"
-                        >
-                          <span
-                            className={`grid size-8 shrink-0 place-items-center rounded-[5px] ${r.kind === "joined" || r.kind === "left" ? "bg-sunk text-ink-2" : "bg-good-tint text-good"}`}
-                          >
-                            <Icon name={activityIcon(r.kind)} size={15} />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span
-                              className={`block text-[14px] leading-snug group-hover:text-hot ${fresh ? "font-semibold" : ""}`}
-                            >
-                              {activityTitle(r, t)}
-                            </span>
-                            <span className="block text-[12.5px] text-muted">
-                              {r.circle} · {moment(r.at)}
-                            </span>
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+                (() => {
+                  const today = lagosDay(new Date().toISOString());
+                  const yesterday = lagosDay(new Date(Date.now() - 86_400_000).toISOString());
+                  const days: [string, typeof a.rows][] = [];
+                  for (const r of a.rows) {
+                    const d = lagosDay(r.at);
+                    const label = d === today ? t("Today") : d === yesterday ? t("Yesterday") : weekdayLong(r.at);
+                    const last = days[days.length - 1];
+                    if (last && last[0] === label) last[1].push(r);
+                    else days.push([label, [r]]);
+                  }
+                  return days.map(([label, list]) => (
+                    <div key={label}>
+                      <p className="border-line border-b bg-head px-5 py-2 font-semibold text-[12.5px] text-muted md:px-6">
+                        {label}
+                      </p>
+                      <ul className="divide-y divide-line">
+                        {list.map((r) => {
+                          const fresh = !a.seenAt || r.at > a.seenAt;
+                          const badge = activityBadge(r.kind);
+                          const money = r.kind === "paid" || r.kind === "received" || r.kind === "nudge";
+                          return (
+                            <li key={r.at + r.title}>
+                              <Link
+                                to={activityLink(r)}
+                                aria-label={activityTitle(r, t)}
+                                className="group grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-3.5 px-5 py-3.5 transition-colors hover:bg-head md:px-6"
+                              >
+                                <span className="relative">
+                                  <Avatar name={r.who} size={40} />
+                                  <span
+                                    aria-hidden
+                                    className={`absolute -right-1 -bottom-1 grid size-[19px] place-items-center rounded-full ring-2 ring-card ${badge.tone}`}
+                                  >
+                                    <Icon name={badge.icon as never} size={11} />
+                                  </span>
+                                </span>
+                                <span className="min-w-0">
+                                  <span className="flex items-center gap-2">
+                                    <span className="truncate font-semibold text-[14.5px] text-ink group-hover:text-hot">
+                                      {r.who}
+                                    </span>
+                                    {fresh && (
+                                      <span aria-label={t("New")} className="size-2 shrink-0 rounded-full bg-hot" />
+                                    )}
+                                  </span>
+                                  <span className="block truncate text-[13px] text-muted">
+                                    {activityAction(r, t)} · {r.circle}
+                                  </span>
+                                </span>
+                                <span className="text-right">
+                                  {money && (
+                                    <span
+                                      className={`num block font-semibold text-[14.5px] ${r.kind === "received" ? "text-hot" : "text-ink"}`}
+                                    >
+                                      {naira(r.amountMinor)}
+                                    </span>
+                                  )}
+                                  <span className="num block text-[12.5px] text-muted">{clock(r.at)}</span>
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ));
+                })()
               )}
-            </Paper>
+            </section>
           </div>
         )}
       </Loaded>

@@ -21,6 +21,14 @@ export const monthName = (day: string) => fmt({ month: "long", year: "numeric" }
 export const dayOfMonth = (day: string) => String(plainDay(day).getUTCDate());
 
 /** 21 Mar, 07:55, on a Lagos clock. */
+/** 11:14, on a Lagos clock */
+export const clock = (iso: string) => fmt({ hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+/** Lagos calendar day of an instant, as 2026-11-27 */
+export const lagosDay = (iso: string) =>
+  fmt({ year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)).split("/").reverse().join("-");
+/** Wednesday 26 November */
+export const weekdayLong = (iso: string) =>
+  fmt({ weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
 export const moment = (iso: string) => {
   const d = new Date(iso);
   return `${fmt({ day: "numeric", month: "short" }).format(d)}, ${fmt({ hour: "2-digit", minute: "2-digit", hour12: false }).format(d)}`;
