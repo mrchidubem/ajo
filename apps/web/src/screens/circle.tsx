@@ -1011,7 +1011,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
               </div>
               <span
                 aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-[5px] border border-line bg-sunk text-ink-2"
+                className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-tint text-hot"
               >
                 <Icon name="bank" size={16} />
               </span>

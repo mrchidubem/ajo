@@ -22,7 +22,7 @@ export function PotBand({
   if (me.payoutAccount || moneyMode === "cash" || days > 21) return null;
   return (
     <div className="paper mb-4 flex flex-wrap items-center gap-x-3.5 gap-y-2.5 px-4 py-3 md:px-5">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[5px] bg-warn-tint text-warn">
+      <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-warn-tint text-warn">
         <Icon name="bank" size={16} />
       </span>
       <span className="min-w-0 flex-1 basis-[220px]">

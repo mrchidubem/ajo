@@ -255,7 +255,7 @@ export function LangSelect({ light }: { light?: boolean }) {
         aria-expanded={open}
         aria-label={`Language: ${name}`}
         onClick={() => setOpen(true)}
-        className={`inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap px-1 font-medium text-[13.5px] ${light ? "text-white" : "text-ink"}`}
+        className={`inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 font-semibold text-[14px] transition-colors ${light ? "text-white hover:bg-white/10" : "text-ink hover:bg-sunk"}`}
       >
         {name}
         <Icon name="dn" size={12} />

@@ -31,7 +31,6 @@ import {
   Dialog,
   Field,
   Icon,
-  ICON_ART,
   LinkButton,
   Loaded,
   MaskToggle,
@@ -746,7 +745,7 @@ export function Activity() {
                     const days = daysUntil(o.dueOn);
                     return (
                       <li key={o.cycleId} className="flex flex-wrap items-center gap-3 px-4 py-3 md:px-5">
-                        <span className="grid size-8 shrink-0 place-items-center rounded-[5px] bg-hot-tint text-hot">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-hot-tint text-hot">
                           <Icon name="alert" size={15} />
                         </span>
                         <span className="min-w-0 flex-1">

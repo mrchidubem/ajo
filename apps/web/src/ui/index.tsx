@@ -249,8 +249,8 @@ export function NameRing({
 type BtnKind = "hot" | "ink" | "line" | "ghost" | "glass";
 type BtnSize = "s" | "m" | "l";
 const btnClass = (kind: BtnKind = "ink", size: BtnSize = "m") =>
-  `inline-flex items-center justify-center gap-1.5 rounded-[6px] font-semibold whitespace-nowrap select-none transition-colors duration-150 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 ${
-    { s: "min-h-8 px-3 text-[12.5px]", m: "min-h-9 px-4 text-[13.5px]", l: "min-h-[42px] px-5 text-[14px]" }[size]
+  `inline-flex items-center justify-center gap-1.5 rounded-[12px] font-semibold whitespace-nowrap select-none transition-colors duration-150 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 ${
+    { s: "min-h-9 px-3.5 text-[13px]", m: "min-h-11 px-5 text-[14px]", l: "min-h-12 px-6 text-[15px]" }[size]
   } ${
     {
       hot: "btn-hot",
@@ -575,7 +575,7 @@ export const Stat = ({
 );
 
 const fieldBase =
-  "block min-h-10 w-full rounded-[6px] border border-line bg-white px-3 text-[16px] shadow-[0_1px_1px_rgb(15_23_42/0.03)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 hover:border-ink/25 focus:border-ink focus:shadow-[0_0_0_2px_rgb(15_23_42/0.08)] disabled:bg-sunk disabled:text-muted md:text-[14px]";
+  "block min-h-12 w-full rounded-[12px] border border-line bg-white px-4 text-[16px] shadow-[0_1px_2px_rgb(15_23_42/0.04)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 hover:border-ink/25 focus:border-hot focus:shadow-[0_0_0_4px_rgb(31_79_216/0.12)] disabled:bg-sunk disabled:text-muted md:text-[15px]";
 export const fieldClass = `mt-1 ${fieldBase}`;
 
 export function Field({
@@ -819,7 +819,7 @@ export function Failed({ error, retry }: { error: ApiError; retry?: () => void }
   const offline = error.code === "OFFLINE";
   return (
     <div role="alert" className="paper mx-auto max-w-[560px] p-5">
-      <span className="grid size-9 place-items-center rounded-[6px] bg-hot-tint text-hot">
+      <span className="grid size-10 place-items-center rounded-[12px] bg-hot-tint text-hot">
         <Icon name={offline ? "x" : "alert"} size={16} />
       </span>
       <h2 className="mt-3 font-semibold text-[16px]">{offline ? t("You're offline") : t("That didn't work")}</h2>

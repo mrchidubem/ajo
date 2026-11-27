@@ -170,7 +170,7 @@ export function Settings() {
                     aria-current={open ? "page" : undefined}
                     className={`flex min-h-[50px] items-center gap-3 px-3.5 py-2 transition-colors hover:bg-sunk active:bg-sunk ${open ? "lg:bg-sunk" : ""}`}
                   >
-                    <span className="grid size-8 shrink-0 place-items-center rounded-[5px] border border-line bg-sunk text-ink-2">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-tint text-hot">
                       <Icon name={icon} size={16} />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -289,7 +289,7 @@ function PayoutTab() {
       <h2 className="text-[16px]">{t("Where your pot goes")}</h2>
       {account && (
         <div className="mt-3 flex items-center gap-3 border-line border-y py-3">
-          <span className="grid size-9 place-items-center rounded-[5px] border border-line bg-sunk">
+          <span className="grid size-10 place-items-center rounded-[12px] bg-brand-tint text-hot">
             <Icon name="bank" size={16} />
           </span>
           <span className="min-w-0 flex-1">

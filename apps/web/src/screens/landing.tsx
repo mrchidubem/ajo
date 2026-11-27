@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { faqs } from "../lib/faqs";
 import { naira } from "../lib/format";
 import { demoOnly } from "../lib/api";
-import { LangToggle, useLang } from "../lib/lang";
+import { useLang } from "../lib/lang";
 import { Art, type ArtName, Badge, Icon, NameRingClassic, Stamp, ThemeToggle } from "../ui";
 import { useInstallAction } from "../ui/phone";
 import { LangSelect } from "../ui/pickers";
@@ -98,9 +98,9 @@ function TopBar({ shown }: { shown: boolean }) {
         shown ? "visible translate-y-0" : "invisible -translate-y-full"
       }`}
     >
-      <div className="mx-auto flex h-[56px] max-w-[1280px] items-center justify-between gap-4 px-4 md:px-10">
-        <Brand />
-        <nav aria-label="Site" className="hidden items-center gap-6 font-medium text-[13.5px] text-ink-2 lg:flex">
+      <div className="mx-auto flex h-[64px] max-w-[1280px] items-center justify-between gap-4 px-4 md:h-[68px] md:px-10">
+        <Brand size={30} />
+        <nav aria-label="Site" className="hidden items-center gap-9 font-medium text-[15px] text-ink-2 lg:flex">
           <a href="#how" className="transition-colors hover:text-ink">
             {t("How it works")}
           </a>
@@ -115,12 +115,12 @@ function TopBar({ shown }: { shown: boolean }) {
           </a>
         </nav>
         <div className="flex items-center gap-4">
-          <Door to="/signin" className="tap hidden font-semibold text-[13.5px] text-ink-2 hover:text-ink sm:block">
+          <Door to="/signin" className="tap hidden font-semibold text-[15px] text-ink hover:text-hot sm:block">
             {t("Sign in")}
           </Door>
           <Door
             to="/start"
-            className="inline-flex min-h-9 items-center rounded-[6px] bg-hot px-4 font-semibold text-[13.5px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(15_23_42/0.08)] transition-colors hover:bg-hot-2"
+            className="inline-flex min-h-11 items-center rounded-full bg-hot px-5 font-semibold text-[14.5px] text-white shadow-[0_10px_22px_-12px_rgb(31_79_216/0.8)] transition-colors hover:bg-hot-2"
           >
             {t("Start a circle")}
           </Door>
@@ -203,7 +203,7 @@ function Story() {
       <div className="mx-auto max-w-[1280px] px-4 py-16 md:px-10 md:py-28">
         <div className="paper grid items-center gap-8 p-5 md:grid-cols-[1.15fr_0.85fr] md:gap-12 md:p-8">
           <div className="order-2 md:order-1">
-            <span className="pill-badge text-ink-2">{t("One cycle, start to finish")}</span>
+            <span className="eyebrow">{t("One cycle, start to finish")}</span>
             <h2 className="display mt-3 grid text-[24px] md:text-[clamp(26px,2.8vw,34px)]">
               <span className="sr-only">{beats[last]}</span>
               {beats.map((beat, i) => (
@@ -264,7 +264,7 @@ function Story() {
                     setMine(false);
                     setStep(0);
                   }}
-                  className="font-semibold text-[13px] text-ink-2 underline underline-offset-4 hover:text-hot"
+                  className="font-semibold text-[14.5px] text-ink-2 underline underline-offset-4 hover:text-hot"
                 >
                   {t("Watch again")}
                 </button>
@@ -325,15 +325,15 @@ function Comparison() {
           {/* Card 1: Unstructured Manual Tracking */}
           <div className="paper flex flex-col bg-sunk/40">
             <div className="paper-head flex items-center justify-between gap-3 px-5 py-3">
-              <span className="font-semibold text-[14px] text-ink-2">{t("The old way.")}</span>
+              <span className="font-semibold text-[15.5px] text-ink-2">{t("The old way.")}</span>
               <Badge tone="warn">WhatsApp</Badge>
             </div>
             <ol className="flex-1 divide-y divide-line px-5">
               {legacyRows.map(([name, status, tone]) => (
-                <li key={name} className="flex min-h-[46px] items-center justify-between gap-3 text-[14px]">
+                <li key={name} className="flex min-h-[46px] items-center justify-between gap-3 text-[15.5px]">
                   <span className="font-medium text-ink-2">{name}</span>
                   <span
-                    className={`font-mono text-[12.5px] ${
+                    className={`font-mono text-[14px] ${
                       tone === "hot" ? "text-hot" : tone === "warn" ? "text-warn" : "text-muted"
                     }`}
                   >
@@ -343,7 +343,7 @@ function Comparison() {
               ))}
             </ol>
             <div className="flex items-baseline justify-between border-line border-t bg-sunk/70 px-5 py-3.5">
-              <span className="text-[13px] text-muted">{t("You know this notebook.")}</span>
+              <span className="text-[14.5px] text-muted">{t("You know this notebook.")}</span>
               <span className="num font-semibold text-[18px] text-muted line-through">₦50,000</span>
             </div>
           </div>
@@ -353,13 +353,13 @@ function Comparison() {
             <div className="paper-head flex items-center justify-between gap-3 px-5 py-3">
               <div className="flex items-center gap-2.5">
                 <Brand />
-                <span className="text-[13px] text-muted">· {t("With Ajo.")}</span>
+                <span className="text-[14.5px] text-muted">· {t("With Ajo.")}</span>
               </div>
               <Badge tone="good">{t("Cycle {a} of {b}", { a: 2, b: 5 })}</Badge>
             </div>
             <ol ref={card} className="flex-1 divide-y divide-line px-5">
               {MEMBERS.map((name) => (
-                <li key={name} className="flex min-h-[46px] items-center justify-between gap-3 text-[14px]">
+                <li key={name} className="flex min-h-[46px] items-center justify-between gap-3 text-[15.5px]">
                   <span className="font-semibold text-ink">{name}</span>
                   <span className={seen ? "rise" : "invisible"}>
                     <Stamp>PAID</Stamp>
@@ -368,7 +368,7 @@ function Comparison() {
               ))}
             </ol>
             <div className="flex items-baseline justify-between border-line border-t bg-head px-5 py-3.5">
-              <span className="text-[13px] text-ink-2">{t("Same people. Nothing to argue about.")}</span>
+              <span className="text-[14.5px] text-ink-2">{t("Same people. Nothing to argue about.")}</span>
               <span className="display text-[20px] text-ink">₦50,000</span>
             </div>
           </div>
@@ -408,7 +408,7 @@ function Why() {
         </Reveal>
         <Reveal wait={100}>
           <div className="paper p-5 md:p-6">
-            <p className="font-semibold text-[14px]">
+            <p className="font-semibold text-[15.5px]">
               {t("Five people, {amount} a month. Pick your turn:", { amount: naira(each) })}
             </p>
             <div
@@ -422,7 +422,7 @@ function Why() {
                   type="button"
                   aria-pressed={turn === n}
                   onClick={() => setTurn(n)}
-                  className={`num min-h-9 rounded-[5px] font-semibold text-[14px] transition-colors ${
+                  className={`num min-h-9 rounded-[5px] font-semibold text-[15.5px] transition-colors ${
                     turn === n ? "seg-on" : "text-ink-2 hover:text-ink"
                   }`}
                 >
@@ -433,7 +433,7 @@ function Why() {
             <dl className="mt-5 grid gap-4">
               {bars.map(([label, amount, colour]) => (
                 <div key={label}>
-                  <dt className="flex items-baseline justify-between gap-3 text-[13.5px] text-ink-2">
+                  <dt className="flex items-baseline justify-between gap-3 text-[15px] text-ink-2">
                     {label}
                     <b className="display text-[20px] text-ink tabular-nums md:text-[24px]">{naira(amount)}</b>
                   </dt>
@@ -446,7 +446,7 @@ function Why() {
                 </div>
               ))}
             </dl>
-            <p className="mt-5 border-line border-t pt-3.5 text-[14px] text-ink-2 leading-relaxed" aria-live="polite">
+            <p className="mt-5 border-line border-t pt-3.5 text-[15.5px] text-ink-2 leading-relaxed" aria-live="polite">
               {turn === people
                 ? t("Last turn: the same {pot} you'd have saved alone. What you got is that nobody let you stop.", {
                     pot: naira(pot),
@@ -496,7 +496,7 @@ function Cost() {
                 className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3.5"
               >
                 <dt className="font-semibold text-[14.5px]">{k}</dt>
-                <dd className="text-[14px] text-ink-2">{v}</dd>
+                <dd className="text-[15.5px] text-ink-2">{v}</dd>
               </Reveal>
             ))}
           </dl>
@@ -504,12 +504,12 @@ function Cost() {
         <Reveal wait={100}>
           <div className="paper mx-auto w-full max-w-[420px]">
             <div className="paper-head flex items-center justify-between gap-3 px-5 py-3">
-              <span className="font-semibold text-[13.5px]">{t("A {amount} payment", { amount: naira(amount) })}</span>
+              <span className="font-semibold text-[15px]">{t("A {amount} payment", { amount: naira(amount) })}</span>
               <Badge tone="none">Paystack</Badge>
             </div>
             <div className="p-5 md:p-6">
               <p className="display text-[30px] md:text-[34px]">{naira(amount + fee)}</p>
-              <dl className="mt-4 divide-y divide-line border-line border-t text-[13.5px]">
+              <dl className="mt-4 divide-y divide-line border-line border-t text-[15px]">
                 {[
                   [t("Goes to the circle"), naira(amount)],
                   [t("Payment fee"), naira(fee)],
@@ -553,7 +553,7 @@ function Questions() {
                     className="shrink-0 text-muted transition-transform group-open:rotate-45"
                   />
                 </summary>
-                <p className="max-w-[62ch] pb-4 text-[14px] text-ink-2 leading-relaxed">{a}</p>
+                <p className="max-w-[62ch] pb-4 text-[15.5px] text-ink-2 leading-relaxed">{a}</p>
               </details>
             ))}
         </Reveal>
@@ -685,9 +685,9 @@ export function Landing() {
       {/* HERO SECTION: index.html's <template id="first-hero"> is a copy of this, made from the built page */}
       <section className="relative border-line border-b bg-white">
         <header className="relative z-20 border-line border-b bg-white">
-          <div className="mx-auto flex h-[58px] max-w-[1280px] items-center justify-between gap-3 px-4 md:px-10">
-            <Brand />
-            <nav aria-label="Site" className="hidden items-center gap-6 font-medium text-[13.5px] text-ink-2 lg:flex">
+          <div className="mx-auto flex h-[64px] max-w-[1280px] items-center justify-between gap-3 px-4 md:h-[76px] md:px-10">
+            <Brand size={30} />
+            <nav aria-label="Site" className="hidden items-center gap-9 font-medium text-[15px] text-ink-2 lg:flex">
               <a href="#how" className="transition-colors hover:text-ink">
                 {t("How it works")}
               </a>
@@ -702,21 +702,13 @@ export function Landing() {
               </a>
             </nav>
             <div className="flex items-center gap-2.5">
-              <span className="hidden sm:block">
-                <LangToggle />
-              </span>
-              <span className="sm:hidden">
-                <LangSelect />
-              </span>
-              <Door
-                to="/signin"
-                className="px-1.5 font-semibold text-[13.5px] text-ink transition-colors hover:text-hot"
-              >
+              <LangSelect />
+              <Door to="/signin" className="px-2 font-semibold text-[15px] text-ink transition-colors hover:text-hot">
                 {t("Sign in")}
               </Door>
               <Door
                 to="/start"
-                className="btn-ink hidden min-h-8 items-center rounded-[6px] px-3.5 font-semibold text-[13px] md:inline-flex"
+                className="btn-ink hidden min-h-11 items-center gap-1.5 rounded-full px-5 font-semibold text-[14.5px] shadow-[0_10px_22px_-12px_rgb(31_79_216/0.8)] md:inline-flex"
               >
                 {t("Start a circle")}
               </Door>
@@ -727,7 +719,7 @@ export function Landing() {
         <div className="mx-auto grid max-w-[1280px] items-center gap-8 px-4 pt-8 pb-12 md:px-10 md:pt-12 md:pb-18 lg:grid-cols-[1fr_1.12fr] lg:gap-14">
           <div ref={heroText}>
             <div className="line-up mb-4">
-              <span className="inline-flex items-center gap-2 rounded-[5px] border border-line bg-sunk px-2.5 py-1 font-medium text-[11.5px] text-ink-2">
+              <span className="eyebrow">
                 <span aria-hidden className="size-1.5 rounded-full bg-hot" />
                 {t("No one can edit the book.")}
               </span>
@@ -746,19 +738,19 @@ export function Landing() {
             <div className="line-up mt-6 flex flex-wrap gap-2.5" style={delay(220)}>
               <Door
                 to="/start"
-                className="btn-ink inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[12px] px-7 font-semibold text-[15.5px] sm:w-auto"
+                className="btn-ink inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full px-7 font-semibold text-[15.5px] sm:w-auto"
               >
                 {t("Start a circle")}
                 <Icon name="arrow" size={15} />
               </Door>
               <a
                 href="/demo"
-                className="btn-line inline-flex min-h-[50px] w-full items-center justify-center rounded-[12px] border border-line bg-white px-7 font-semibold text-[15.5px] text-ink transition-colors hover:border-ink/30 hover:bg-sunk sm:w-auto"
+                className="btn-line inline-flex min-h-[52px] w-full items-center justify-center rounded-full border border-line bg-white px-7 font-semibold text-[15.5px] text-ink transition-colors hover:border-ink/30 hover:bg-sunk sm:w-auto"
               >
                 {t("Try the live demo")}
               </a>
             </div>
-            <p className="line-up mt-3 text-[12.5px] text-muted" style={delay(300)}>
+            <p className="line-up mt-3 text-[14px] text-muted" style={delay(300)}>
               {t("No account needed for the demo. Test mode: no real money moves.")}
             </p>
             <dl
@@ -766,16 +758,16 @@ export function Landing() {
               style={delay(360)}
             >
               <div className="px-3.5 py-2.5">
-                <dt className="font-semibold text-[13px] text-ink">{t("Sealed book")}</dt>
-                <dd className="mt-0.5 font-mono text-[11.5px] text-muted">SHA-256</dd>
+                <dt className="font-semibold text-[14.5px] text-ink">{t("Sealed book")}</dt>
+                <dd className="mt-0.5 num text-[14px] text-muted">SHA-256</dd>
               </div>
               <div className="px-3.5 py-2.5">
-                <dt className="font-semibold text-[13px] text-ink">{t("The statement")}</dt>
-                <dd className="mt-0.5 text-[12px] font-medium text-hot">{t("Balanced")}</dd>
+                <dt className="font-semibold text-[14.5px] text-ink">{t("The statement")}</dt>
+                <dd className="mt-0.5 text-[13.5px] font-medium text-hot">{t("Balanced")}</dd>
               </div>
               <div className="px-3.5 py-2.5">
-                <dt className="font-semibold text-[13px] text-ink">{t("Receipts anyone can scan")}</dt>
-                <dd className="mt-0.5 font-mono text-[11.5px] text-muted">QR · Paystack</dd>
+                <dt className="font-semibold text-[14.5px] text-ink">{t("Receipts anyone can scan")}</dt>
+                <dd className="mt-0.5 num text-[14px] text-muted">QR · Paystack</dd>
               </div>
             </dl>
           </div>
@@ -798,8 +790,8 @@ export function Landing() {
                 <Icon name="check" size={20} />
               </span>
               <span className="min-w-0">
-                <span className="block font-semibold text-[13.5px] text-ink">{t("Pot handed over")}</span>
-                <span className="num block text-[12.5px] text-muted">Tunde · ₦250,000</span>
+                <span className="block font-semibold text-[15px] text-ink">{t("Pot handed over")}</span>
+                <span className="num block text-[14px] text-muted">Tunde · ₦250,000</span>
               </span>
             </div>
             <div className="hero-chip absolute top-3 right-3 md:top-8 md:-right-6">
@@ -816,10 +808,8 @@ export function Landing() {
                 />
               </svg>
               <span className="min-w-0">
-                <span className="block font-semibold text-[13.5px] text-ink">
-                  {t("{a} of {b} paid", { a: 5, b: 5 })}
-                </span>
-                <span className="block text-[12.5px] text-muted">{t("Five people. One pot.")}</span>
+                <span className="block font-semibold text-[15px] text-ink">{t("{a} of {b} paid", { a: 5, b: 5 })}</span>
+                <span className="block text-[14px] text-muted">{t("Five people. One pot.")}</span>
               </span>
             </div>
           </div>
@@ -847,7 +837,7 @@ export function Landing() {
                   <li key={h} className="paper flex flex-col p-6 md:p-7">
                     <Reveal wait={i * 80}>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono font-semibold text-[12px] text-hot">0{i + 1}</span>
+                        <span className="num font-bold text-[15px] text-hot">0{i + 1}</span>
                         <FeatureArt icon={icon} />
                       </div>
                       <h3 className="mt-5 font-bold text-[18px] tracking-[-0.02em]">{h}</h3>
@@ -885,7 +875,7 @@ export function Landing() {
                       className="block aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
                     />
                     <span className="hero-chip absolute right-4 bottom-4 left-4 justify-between md:right-6 md:bottom-6 md:left-6">
-                      <span className="font-semibold text-[14px] text-ink">{t("Try the live demo")}</span>
+                      <span className="font-semibold text-[15.5px] text-ink">{t("Try the live demo")}</span>
                       <span className="grid size-9 place-items-center rounded-full bg-hot text-white">
                         <Icon name="arrow" size={16} />
                       </span>
@@ -919,16 +909,11 @@ export function Landing() {
                 <ul className="mt-6 divide-y divide-line border-line border-t">
                   {trust.map(([icon, h, d], i) => (
                     <li key={h}>
-                      <Reveal wait={i * 70} className="flex items-start gap-3.5 py-4">
-                        <span
-                          aria-hidden
-                          className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[6px] border border-line bg-sunk text-ink-2"
-                        >
-                          <Icon name={icon} size={15} />
-                        </span>
+                      <Reveal wait={i * 70} className="flex items-center gap-5 py-5">
+                        <FeatureArt icon={icon} />
                         <div className="min-w-0">
-                          <h3 className="font-semibold text-[15px]">{h}</h3>
-                          <p className="mt-0.5 text-[14px] text-ink-2 leading-relaxed">{d}</p>
+                          <h3 className="font-bold text-[17px] tracking-[-0.02em] md:text-[18px]">{h}</h3>
+                          <p className="mt-1 text-[15px] text-ink-2 leading-relaxed">{d}</p>
                         </div>
                       </Reveal>
                     </li>
@@ -941,17 +926,17 @@ export function Landing() {
                 <div className="paper mx-auto w-full max-w-[420px]">
                   <div className="paper-head flex items-center justify-between gap-3 px-5 py-3">
                     <Brand />
-                    <span className="font-mono text-[11.5px] text-muted">#8F2C41 · SHA-256</span>
+                    <span className="num text-[14px] text-muted">#8F2C41 · SHA-256</span>
                   </div>
                   <div className="p-5 md:p-6">
                     <div className="flex items-start justify-between gap-3 border-line border-b pb-4">
                       <div>
-                        <p className="text-[12.5px] text-muted">Office circle · Cycle 3</p>
+                        <p className="text-[14px] text-muted">Office circle · Cycle 3</p>
                         <p className="display mt-1.5 text-[30px] md:text-[34px]">₦10,000</p>
                       </div>
                       <Stamp size="m">PAID</Stamp>
                     </div>
-                    <dl className="mt-3 divide-y divide-line text-[13.5px]">
+                    <dl className="mt-3 divide-y divide-line text-[15px]">
                       {[
                         ["From", "Dayo Musa"],
                         ["Date", "21 Mar, 07:55"],
@@ -984,13 +969,13 @@ export function Landing() {
                 <Reveal wait={100} className="flex flex-wrap gap-2.5">
                   <Door
                     to="/start"
-                    className="inline-flex min-h-[40px] items-center rounded-[6px] bg-hot px-5 font-semibold text-[14px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(15_23_42/0.08)] transition-colors hover:bg-hot-2"
+                    className="inline-flex min-h-[40px] items-center rounded-[6px] bg-hot px-5 font-semibold text-[15.5px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(15_23_42/0.08)] transition-colors hover:bg-hot-2"
                   >
                     {t("Start a circle")}
                   </Door>
                   <a
                     href="/demo"
-                    className="inline-flex min-h-[40px] items-center rounded-[6px] border border-line bg-white px-5 font-semibold text-[14px] text-ink transition-colors hover:border-ink/25 hover:bg-sunk"
+                    className="inline-flex min-h-[40px] items-center rounded-[6px] border border-line bg-white px-5 font-semibold text-[15.5px] text-ink transition-colors hover:border-ink/25 hover:bg-sunk"
                   >
                     {t("Try the live demo")}
                   </a>
@@ -1003,7 +988,7 @@ export function Landing() {
             <div className="mx-auto grid max-w-[1280px] gap-8 px-4 pt-12 pb-8 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-10 md:pt-14">
               <div>
                 <Brand light />
-                <p className="mt-3 max-w-[34ch] text-[13.5px] text-white/70 leading-relaxed">
+                <p className="mt-3 max-w-[34ch] text-[15px] text-white/70 leading-relaxed">
                   {t("Group savings with a book every member can check.")}
                 </p>
                 <div className="mt-4">
@@ -1034,7 +1019,7 @@ export function Landing() {
               ).map(([title, links]) => (
                 <nav key={title} aria-label={title}>
                   <p className="tiny-caps text-white/50">{title}</p>
-                  <ul className="mt-3 grid gap-2.5 text-[13.5px]">
+                  <ul className="mt-3 grid gap-2.5 text-[15px]">
                     {links.map(([label, href]) => (
                       <li key={href}>
                         <a href={href} className="text-white/80 transition-colors hover:text-white">
@@ -1058,7 +1043,7 @@ export function Landing() {
                 </nav>
               ))}
             </div>
-            <div className="mx-auto grid max-w-[1280px] gap-2 border-white/10 border-t px-4 py-5 text-[12px] text-white/55 md:px-10">
+            <div className="mx-auto grid max-w-[1280px] gap-2 border-white/10 border-t px-4 py-5 text-[13.5px] text-white/55 md:px-10">
               <span>
                 {t(
                   "Ajo runs in Paystack test mode and never holds real money. A live launch would need a licensed payments partner.",
@@ -1089,7 +1074,7 @@ export function NotFound() {
           <h1 className="display text-[26px] md:text-[32px]">{t("This page isn't in the book.")}</h1>
           <Link
             to="/"
-            className="mt-6 inline-flex min-h-[40px] items-center rounded-[6px] bg-hot px-5 font-semibold text-[14px] text-white transition-colors hover:bg-hot-2"
+            className="mt-6 inline-flex min-h-[40px] items-center rounded-[6px] bg-hot px-5 font-semibold text-[15.5px] text-white transition-colors hover:bg-hot-2"
           >
             {t("Back to Ajo")}
           </Link>

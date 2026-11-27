@@ -15,7 +15,8 @@ import { API_BASE, ApiError, api, type FieldErrors, isDemo } from "../lib/api";
 import { useLang } from "../lib/lang";
 import { safeNext, useSession } from "../lib/session";
 import { useQuery } from "../lib/use-query";
-import { Badge, Button, Field, fieldClass, Icon, Notice, Stamp, ThemeToggle } from "../ui";
+import { Art, Badge, Button, Field, fieldClass, ICON_ART, Icon, Notice, Stamp, ThemeToggle } from "../ui";
+import { BrandMark } from "../ui/brand";
 import { LangSelect } from "../ui/pickers";
 import { SealMeter } from "../ui/seal";
 import { Brand } from "../ui/brand";
@@ -102,12 +103,9 @@ function AuthFrame({
 
       <div className="mx-auto grid w-full max-w-[1160px] flex-1 items-center gap-8 px-4 py-8 md:px-8 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)] lg:gap-12">
         <main className="paper rise mx-auto w-full max-w-[430px] p-6 shadow-[0_8px_28px_-12px_rgb(15_23_42/0.08)] sm:p-8">
-          <span className="pill-badge text-ink-2">
-            <Icon name="shield" size={11} />
-            Ajo
-          </span>
-          <h1 className="display mt-3 text-[22px] md:text-[25px]">{title}</h1>
-          <p className="mt-1.5 mb-6 text-[14px] text-ink-2 leading-relaxed">{sub}</p>
+          <BrandMark size={48} />
+          <h1 className="display mt-5 text-[27px] md:text-[31px]">{title}</h1>
+          <p className="mt-2 mb-7 text-[15.5px] text-ink-2 leading-relaxed">{sub}</p>
           {children}
           {foot && <p className="mt-5 border-line border-t pt-4 text-[13.5px] text-ink-2">{foot}</p>}
         </main>
@@ -139,16 +137,13 @@ function AuthFrame({
           </div>
           <ul className="divide-y divide-line px-6">
             {pillars.map(([icon, heading, copy]) => (
-              <li key={heading} className="flex items-start gap-3.5 py-4">
-                <span
-                  aria-hidden
-                  className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[6px] border border-line bg-sunk text-ink-2"
-                >
-                  <Icon name={icon} size={15} />
+              <li key={heading} className="flex items-center gap-4 py-4">
+                <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-[16px] bg-brand-tint">
+                  <Art name={ICON_ART[icon] ?? "shield"} size={44} />
                 </span>
                 <div className="min-w-0">
-                  <p className="font-semibold text-[14px]">{heading}</p>
-                  <p className="mt-0.5 text-[13px] text-ink-2 leading-relaxed">{copy}</p>
+                  <p className="font-bold text-[15.5px] tracking-[-0.015em]">{heading}</p>
+                  <p className="mt-0.5 text-[14px] text-ink-2 leading-relaxed">{copy}</p>
                 </div>
               </li>
             ))}
