@@ -62,7 +62,7 @@ export function NameRingClassic({
   const longest = Math.max(1, ...names.map((n) => n.length));
   const font = Math.min(size * 0.082, ((c / Math.max(1, names.length)) * 0.88) / (longest * 0.82));
   const ink = light ? "#ffffff" : "var(--color-ink)";
-  const accent = light ? "#ff784f" : "var(--color-hot)";
+  const accent = light ? "#9db8ff" : "var(--color-hot)";
   return (
     <div style={{ width: "100%", maxWidth: size, aspectRatio: "1 / 1" }} className="relative mx-auto">
       <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="block size-full overflow-visible">
@@ -151,7 +151,7 @@ export function NameRing({
   const font = size * 0.045;
   const ink = light ? "#ffffff" : "var(--color-ink)";
   const quiet = light ? "rgb(255 255 255 / 0.72)" : "var(--color-ink-2)";
-  const accent = light ? "#ff784f" : "var(--color-hot)";
+  const accent = light ? "#9db8ff" : "var(--color-hot)";
   const track = light ? "rgb(255 255 255 / 0.16)" : "var(--color-line)";
   const step = (2 * Math.PI) / seats;
   const gap = Math.min(0.08, step * 0.18);
@@ -246,7 +246,7 @@ export const LinkButton = ({
 export const TextLink = ({ to, children }: { to: string; children: ReactNode }) => (
   <Link
     to={to}
-    className="inline-flex min-h-7 items-center gap-1 font-medium text-[13px] text-ink-2 underline-offset-4 transition-colors hover:text-ink hover:underline"
+    className="inline-flex min-h-7 items-center gap-1 font-semibold text-[13px] text-hot underline-offset-4 transition-colors hover:text-hot-2 hover:underline"
   >
     {children}
   </Link>
@@ -435,9 +435,9 @@ export const Badge = ({ tone = "none", children }: { tone?: keyof typeof TONES; 
   </span>
 );
 
-/** Warm, steady colours for initials: the same name always gets the same soft colour. */
+/** Soft, steady colours for initials (never green or orange): the same name always gets the same soft colour. */
 const WARMTH = [
-  "bg-[#ffe8dc] text-[#9a3412]",
+  "bg-[#e6edfd] text-[#1a3a8f]",
   "bg-[#e0f2fe] text-[#075985]",
   "bg-[#ede9fe] text-[#5b21b6]",
   "bg-[#fef3c7] text-[#92400e]",
@@ -721,34 +721,55 @@ export const Spinner = () => (
   <span aria-hidden className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />
 );
 
+/** One placeholder row, shaped like a real list row: a round mark, a name and a line, an amount and a badge. */
+const SkelRow = ({ i }: { i: number }) => (
+  <li className="grid grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-3 border-line border-b px-4 py-3.5 last:border-b-0 md:px-5">
+    <span className="skel size-9 rounded-full" />
+    <span className="grid gap-2">
+      <span className="skel h-3.5" style={{ width: `${[46, 62, 38, 54][i % 4]}%` }} />
+      <span className="skel h-3" style={{ width: `${[70, 52, 64, 44][i % 4]}%` }} />
+    </span>
+    <span className="grid justify-items-end gap-2">
+      <span className="skel h-3.5 w-16" />
+      <span className="skel h-4 w-12 rounded-[5px]" />
+    </span>
+  </li>
+);
+
 export function Loading({ rows = 3 }: { rows?: number }) {
   const { t } = useLang();
   return (
-    <div role="status" className="mx-auto max-w-[1240px]">
+    <div role="status" className="skel-wait mx-auto max-w-[1240px]">
       <span className="sr-only">{t("Opening the book")}</span>
-      <div className="grid gap-2.5">
+      <ul className="paper overflow-hidden">
         {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="skel h-[64px]" />
+          <SkelRow key={i} i={i} />
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
 export function PageLoading() {
   const { t } = useLang();
   return (
-    <div role="status" className="desk">
+    <div role="status" className="skel-wait desk">
       <span className="sr-only">{t("Opening the book")}</span>
-      <Cover top>
-        <div className="py-6 md:py-8">
-          <div className="skel h-7 w-[60%] max-w-[420px] md:h-8" />
-          <div className="skel mt-3 h-4 w-[45%] max-w-[320px]" />
+      <div className="mx-auto max-w-[1240px] md:pt-7">
+        <div className="skel mb-4 hidden h-7 w-[46%] max-w-[420px] md:block" />
+        <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+          <div className="skel h-[168px] rounded-[16px] md:h-[204px]" />
+          <div className="skel hidden h-[204px] rounded-[12px] lg:block" />
         </div>
-      </Cover>
-      <div className="mx-auto mt-5 grid max-w-[1240px] gap-2.5 md:mt-6">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="skel h-[72px]" />
-        ))}
+        <div className="mt-3 grid grid-cols-4 gap-2 md:mt-4 md:gap-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="skel h-[76px] rounded-[14px] md:h-[68px]" />
+          ))}
+        </div>
+        <ul className="paper mt-5 overflow-hidden md:mt-6">
+          {[0, 1, 2].map((i) => (
+            <SkelRow key={i} i={i} />
+          ))}
+        </ul>
       </div>
     </div>
   );

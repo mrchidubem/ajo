@@ -405,6 +405,7 @@ export const IGBO: Record<string, string> = {
   "Payment reminders": "Ncheta ịkwụ ụgwọ",
   "Payment under way": "Ịkwụ ụgwọ na-aga",
   Payments: "Ịkwụ ụgwọ",
+  Goals: "Ebumnuche",
   "Payout account": "Akaụntụ nnata",
   "Payout order": "Usoro nnata",
   Payouts: "Ego ndị pụrụ",

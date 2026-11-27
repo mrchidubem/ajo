@@ -1,2 +1,2 @@
 3D pictures: 3dicons by Vijay Verma (https://github.com/realvjy/3dicons), licence CC0-1.0 (public domain).
-Recoloured to Ajo orange from the 'clay' style.
+Recoloured to Ajo blue from the 'clay' style.

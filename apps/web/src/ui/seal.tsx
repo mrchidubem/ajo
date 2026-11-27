@@ -163,7 +163,7 @@ export function SealedRingClassic({
         seed={seed}
         ring
         color={dark ? "#e2e8f0" : "#334155"}
-        accent={dark ? "#ff784f" : "#c9320f"}
+        accent={dark ? "#84a6ff" : "#1f4fd8"}
         className={`seal-in absolute inset-[-4%] size-[108%] max-w-none ${dark ? "opacity-45" : "opacity-35"}`}
       />
       <div className="relative">{children}</div>

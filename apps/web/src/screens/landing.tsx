@@ -256,31 +256,6 @@ const Phone = ({ src, priority = false }: { src: string; priority?: boolean }) =
   </div>
 );
 
-/** Interactive Workspace Window used in the Hero (synced verbatim with #first-hero in index.html). */
-const WorkspaceStage = ({ priority = false }: { priority?: boolean }) => (
-  <div className="overflow-hidden rounded-[8px] border border-line bg-white shadow-[0_14px_36px_-18px_rgb(15_23_42/0.16)]">
-    <div className="grid h-8 grid-cols-[48px_minmax(0,1fr)_48px] items-center border-line border-b bg-sunk px-3">
-      <span aria-hidden className="flex gap-1.5">
-        <span className="size-2 rounded-full bg-ink/20" />
-        <span className="size-2 rounded-full bg-ink/20" />
-        <span className="size-2 rounded-full bg-ink/20" />
-      </span>
-      <span className="mx-auto flex min-w-0 max-w-full items-center gap-1.5 rounded-[4px] border border-line bg-white px-2.5 py-0.5 font-mono text-[11px] text-muted">
-        <span aria-hidden className="size-1.5 rounded-full bg-good" />
-        <span className="truncate">ajo / demo</span>
-      </span>
-    </div>
-    <LiveScreen
-      src="/demo"
-      w={1440}
-      h={860}
-      title="Ajo on a computer"
-      poster="/img/device-desktop.webp"
-      priority={priority}
-    />
-  </div>
-);
-
 function Story() {
   const { t } = useLang();
   const beats = [
@@ -807,7 +782,7 @@ export function Landing() {
 
   return (
     <div className={`landing overflow-x-clip bg-white ${watching ? "watching" : ""}`}>
-      {/* HERO SECTION — Must remain 100% DOM-synced with <template id="first-hero"> in index.html */}
+      {/* HERO SECTION: index.html's <template id="first-hero"> is a copy of this, made from the built page */}
       <section className="relative border-line border-b bg-white">
         <header className="relative z-20 border-line border-b bg-white">
           <div className="mx-auto flex h-[58px] max-w-[1240px] items-center justify-between gap-3 px-4 md:px-10">
@@ -853,7 +828,7 @@ export function Landing() {
           <div ref={heroText}>
             <div className="line-up mb-4">
               <span className="inline-flex items-center gap-2 rounded-[5px] border border-line bg-sunk px-2.5 py-1 font-medium text-[11.5px] text-ink-2">
-                <span aria-hidden className="size-1.5 rounded-full bg-good" />
+                <span aria-hidden className="size-1.5 rounded-full bg-hot" />
                 {t("No one can edit the book.")}
               </span>
             </div>
@@ -896,7 +871,7 @@ export function Landing() {
               </div>
               <div className="px-3.5 py-2.5">
                 <dt className="font-semibold text-[13px] text-ink">{t("The statement")}</dt>
-                <dd className="mt-0.5 text-[12px] font-medium text-good">{t("Balanced")}</dd>
+                <dd className="mt-0.5 text-[12px] font-medium text-hot">{t("Balanced")}</dd>
               </div>
               <div className="px-3.5 py-2.5">
                 <dt className="font-semibold text-[13px] text-ink">{t("Receipts anyone can scan")}</dt>
@@ -905,8 +880,48 @@ export function Landing() {
             </dl>
           </div>
 
-          <div className="line-up" style={delay(400)}>
-            <WorkspaceStage priority />
+          <div className="line-up relative pb-6 md:pb-0" style={delay(400)}>
+            <div className="overflow-hidden rounded-[20px] bg-sunk shadow-[0_28px_60px_-30px_rgb(11_34_87/0.5)]">
+              <img
+                src="/img/hero/circle-960.webp"
+                srcSet="/img/hero/circle-640.webp 640w, /img/hero/circle-960.webp 960w, /img/hero/circle-1400.webp 1400w"
+                sizes="(min-width: 1024px) 640px, 100vw"
+                width="1400"
+                height="1050"
+                alt=""
+                fetchPriority="high"
+                className="block aspect-[4/3] w-full object-cover"
+              />
+            </div>
+            <div className="hero-chip absolute bottom-0 left-3 md:bottom-8 md:-left-6">
+              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-hot text-white">
+                <Icon name="check" size={20} />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-semibold text-[13.5px] text-ink">{t("Pot handed over")}</span>
+                <span className="num block text-[12.5px] text-muted">Tunde · ₦250,000</span>
+              </span>
+            </div>
+            <div className="hero-chip absolute top-3 right-3 md:top-8 md:-right-6">
+              <svg aria-hidden viewBox="0 0 40 40" className="size-10 shrink-0 -rotate-90">
+                <circle cx="20" cy="20" r="15" fill="none" stroke="var(--color-line)" strokeWidth="5" />
+                <circle
+                  cx="20"
+                  cy="20"
+                  r="15"
+                  fill="none"
+                  stroke="var(--color-hot)"
+                  strokeWidth="5"
+                  strokeDasharray="16.85 2"
+                />
+              </svg>
+              <span className="min-w-0">
+                <span className="block font-semibold text-[13.5px] text-ink">
+                  {t("{a} of {b} paid", { a: 5, b: 5 })}
+                </span>
+                <span className="block text-[12.5px] text-muted">{t("Five people. One pot.")}</span>
+              </span>
+            </div>
           </div>
         </div>
       </section>

@@ -178,12 +178,12 @@ export function Shell({ children }: { children: ReactNode }) {
             to={to}
             end={to === "/"}
             className={({ isActive }) =>
-              `flex min-h-[54px] flex-col items-center justify-center gap-1 border-t-2 px-1 text-[10.5px] transition-colors ${
-                isActive ? "border-ink font-semibold text-ink" : "border-transparent font-medium text-muted"
+              `flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 text-[11px] transition-colors ${
+                isActive ? "font-semibold text-hot" : "font-medium text-muted"
               }`
             }
           >
-            <Icon name={icon} size={17} />
+            <Icon name={icon} size={20} />
             <span className="max-w-full truncate">{label}</span>
           </NavLink>
         ))}

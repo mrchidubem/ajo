@@ -7,6 +7,7 @@ export const PIDGIN: Record<string, string> = {
   Circles: "Your ajo",
   "Coming up": "Wetin dey come",
   Payments: "Money wey don move",
+  Goals: "Goals",
   Activity: "Wetin happen",
   Settings: "Settings",
   Help: "Help",

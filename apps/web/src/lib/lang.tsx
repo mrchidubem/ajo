@@ -133,7 +133,7 @@ export function LangToggle({ light, onChange }: { light?: boolean; onChange?: (l
             ? "bg-white text-ink"
             : "bg-ink text-white"
           : light
-            ? "text-white hover:text-[#ff7a52]"
+            ? "text-white hover:text-[#9db8ff]"
             : "text-ink hover:text-hot"
       }`}
     >

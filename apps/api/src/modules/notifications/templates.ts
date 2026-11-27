@@ -37,9 +37,9 @@ function page(o: {
 <div style="background:#0d0d0d;color:#ffffff;padding:14px 18px;font-size:24px;font-weight:800;letter-spacing:-1px">ajo<span style="color:#ff6a3d">.</span></div>
 <h1 style="margin:22px 0 10px;font-size:30px;line-height:1.05;letter-spacing:-1px;font-weight:800">${esc(o.heading)}</h1>
 <p style="margin:0 0 14px;font-size:16px;line-height:1.5;color:#36363a">${esc(o.body)}</p>
-${o.stamp ? `<div style="display:inline-block;margin:2px 0 14px;padding:6px 10px;border:2px solid #c9320f;color:#c9320f;font:bold 18px 'Courier New',monospace;letter-spacing:2px">${esc(o.stamp)}</div>` : ""}
+${o.stamp ? `<div style="display:inline-block;margin:2px 0 14px;padding:6px 10px;border:2px solid #1f4fd8;color:#1f4fd8;font:bold 18px 'Courier New',monospace;letter-spacing:2px">${esc(o.stamp)}</div>` : ""}
 ${rows ? `<table role="presentation" width="100%" style="border-collapse:collapse;font:14px 'Courier New',monospace;margin:0 0 16px">${rows}</table>` : ""}
-${o.cta ? `<a href="${esc(o.cta.url)}" style="display:inline-block;background:#c9320f;color:#ffffff;padding:13px 20px;font-weight:700;text-decoration:none">${esc(o.cta.label)}</a>` : ""}
+${o.cta ? `<a href="${esc(o.cta.url)}" style="display:inline-block;background:#1f4fd8;color:#ffffff;padding:13px 20px;font-weight:700;text-decoration:none">${esc(o.cta.label)}</a>` : ""}
 <p style="margin:22px 0 0;font-size:12.5px;color:#5f5f64">${esc(foot)}</p></td></tr></table></body></html>`;
   const text = [
     o.heading,

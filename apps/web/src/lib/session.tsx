@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { Navigate, useLocation } from "react-router-dom";
 import { ApiError, api, demoOnly, isDemo, setCsrfToken, whenSignedOut } from "./api";
 import { applyAccountLanguage, type Lang } from "./lang";
+import { forgetAnswers } from "./use-query";
 
 type Session = {
   me: MeDto["user"] | null;
@@ -29,6 +30,23 @@ const remember = (on: boolean) => {
 const clearOfflineCopy = () => {
   void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage("clear-data")).catch(() => {});
 };
+// Every open tab of Ajo hears when one of them signs out (or finds the session ended), and signs out too.
+// Signing in is heard the same way, so a second tab doesn't stay on the sign-in page.
+const tabs = (() => {
+  try {
+    return typeof BroadcastChannel === "undefined" || isDemo ? null : new BroadcastChannel("ajo-session");
+  } catch {
+    return null;
+  }
+})();
+const tellOtherTabs = (what: "signed-out" | "signed-in") => {
+  try {
+    tabs?.postMessage(what);
+  } catch {
+    // a closed channel: the other tabs find out at their next request
+  }
+};
+
 // back from signing in somewhere else, with only this to say so
 if (new URLSearchParams(window.location.search).has("signed-in")) {
   remember(true);
@@ -56,6 +74,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMe(answer.user);
       setUnreachable(false);
       if (!isDemo) {
+        if (!looksSignedIn()) tellOtherTabs("signed-in");
         remember(true);
         applyAccountLanguage(answer.user.language as Lang, askedAt);
       }
@@ -74,26 +93,41 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const signOut = useCallback(async () => {
-    await api.post("/auth/signout").catch(() => {});
+  // what this tab forgets when the session ends, however it ends
+  const endHere = useCallback(() => {
     clearOfflineCopy();
+    forgetAnswers();
     setCsrfToken("");
     setMe(null);
     remember(false);
   }, []);
 
+  const signOut = useCallback(async () => {
+    await api.post("/auth/signout").catch(() => {});
+    endHere();
+    tellOtherTabs("signed-out");
+  }, [endHere]);
+
+  useEffect(() => {
+    if (!tabs) return;
+    const heard = (e: MessageEvent) => {
+      if (e.data === "signed-out") endHere();
+      if (e.data === "signed-in") void refresh();
+    };
+    tabs.addEventListener("message", heard);
+    return () => tabs.removeEventListener("message", heard);
+  }, [endHere, refresh]);
+
   useEffect(() => {
     whenSignedOut(() => {
-      clearOfflineCopy();
-      setCsrfToken("");
-      setMe(null);
-      remember(false);
+      endHere();
+      tellOtherTabs("signed-out");
     });
     // a first-time visitor to the website has no session to ask about, so nothing is asked
     const nobodyHere = (demoOnly && !isDemo) || (window.location.pathname === "/" && !looksSignedIn());
     if (nobodyHere) setChecking(false);
     else void refresh();
-  }, [refresh]);
+  }, [refresh, endHere]);
 
   const value = useMemo(
     () => ({ me, checking, unreachable, refresh, signOut }),

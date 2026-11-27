@@ -50,7 +50,7 @@ export function circleState(c: CircleSummaryDto, t: ReturnType<typeof useLang>["
   if (c.status === "finished") return { label: t("Finished"), tone: "none" as const };
   if (c.iPaid) return { label: t("You paid"), tone: "good" as const };
   if (c.cycle && daysUntil(c.cycle.dueOn) < 0) return { label: t("Late"), tone: "danger" as const };
-  return { label: t("You owe"), tone: "hot" as const };
+  return { label: t("You owe"), tone: "warn" as const };
 }
 
 export function circleMeter(c: CircleSummaryDto, t: ReturnType<typeof useLang>["t"]) {
@@ -142,7 +142,6 @@ export function Home() {
   const me = useMe();
   const masked = useAmountsHidden();
   const home = useQuery<HomeDto>("/me/home");
-  const activity = useQuery<ActivityDto>("/me/activity");
   const shownNaira = (minor: number) => (masked ? "₦ ••••••" : naira(minor));
   return (
     <Loaded query={home} whole>
@@ -204,99 +203,91 @@ export function Home() {
           ["/circles/new", t("New circle"), "plus"],
           ["/calendar", t("Coming up"), "calendar"],
           ["/payments", t("Payments"), "card"],
-          ["/activity", t("Activity"), "bell"],
+          ["/goals", t("Goals"), "target"],
         ] as const;
+        const nextLine = owed
+          ? `${owed.circle} · ${shownNaira(owed.amountMinor)} · ${dayLong(owed.dueOn)}`
+          : h.nextPot
+            ? `${h.nextPot.circle} · ${shownNaira(h.nextPot.amountMinor)} · ${dayLong(h.nextPot.date)}`
+            : t("{name}, you're *all paid up.*", { name: firstName(me.name) }).replace(/\*/g, "");
 
         return (
           <div className="rise desk">
-            {/* MOBILE (< 768px): Compact Solid Obsidian-Slate Balance Card + Monochrome Action Grid */}
-            <div className="md:hidden">
-              <section className="vault-card p-4">
-                <Art name="money-bag" size={68} className="pointer-events-none absolute top-11 right-3 opacity-95" />
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-white/70">
-                    <span>{t("Saved this year")}</span>
-                    <MaskToggle onVault />
-                  </span>
-                  <span className="text-[12px] text-white/65">
-                    {h.savedCircles === 1 ? t("Across 1 circle") : t("Across {n} circles", { n: h.savedCircles })}
-                  </span>
-                </div>
-                <h1 className="display mt-1.5 text-[26px] text-white tabular-nums leading-none">
-                  {shownNaira(h.savedThisYearMinor)}
+            <div className="mx-auto max-w-[1240px] md:pt-6">
+              <h1 className="sr-only md:hidden">
+                <Headline owed={owed} first={firstName(me.name)} />
+              </h1>
+              <div className="mb-5 hidden md:block">
+                <h1 className="display max-w-[34ch] text-[25px] leading-[1.2]">
+                  <Headline owed={owed} first={firstName(me.name)} />
                 </h1>
-                <p className="mt-2 truncate text-[12.5px] text-white/75">
-                  {owed
-                    ? `${owed.circle} · ${shownNaira(owed.amountMinor)} · ${dayLong(owed.dueOn)}`
-                    : h.nextPot
-                      ? `${h.nextPot.circle} · ${shownNaira(h.nextPot.amountMinor)} · ${dayLong(h.nextPot.date)}`
-                      : t("{name}, you're *all paid up.*", { name: firstName(me.name) }).replace(/\*/g, "")}
-                </p>
-                <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                  {owed ? (
-                    <>
-                      <Link
-                        to={`/circles/${owed.circleId}`}
-                        className="vault-cta min-h-[34px] px-3.5 font-semibold text-[12.5px]"
-                      >
-                        {t("Pay {name}", { name: owed.circle })} <Icon name="arrow" size={14} />
-                      </Link>
-                      <ReadAloud text={ownedSentence(owed, t)} onVault />
-                    </>
-                  ) : (
-                    <>
-                      <Link to="/circles/new" className="vault-cta min-h-[34px] px-3.5 font-semibold text-[12.5px]">
-                        <Icon name="plus" size={14} /> {t("New circle")}
-                      </Link>
-                      <Link to="/circles" className="vault-pill min-h-[34px] px-3 font-medium text-[12.5px]">
-                        {t("Circles")}
-                      </Link>
-                    </>
-                  )}
-                </div>
-              </section>
+              </div>
 
-              <nav aria-label={t("Your circles")} className="mt-2.5 grid grid-cols-4 gap-2">
-                {quickActions.map(([to, label, icon]) => (
-                  <Link key={to} to={to} className="quick-tile">
-                    <Art name={ICON_ART[icon] ?? "plus"} size={34} />
-                    <span className="max-w-full truncate font-medium text-[11.5px]">{label}</span>
-                  </Link>
-                ))}
-              </nav>
-            </div>
-
-            {/* DESKTOP (>= 768px): Calm Institutional <Cover> Stage + Signature Ring Payout Pod */}
-            <Cover top className="hidden md:block">
-              <div className="relative grid items-center gap-6 py-7 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,400px)] lg:gap-10">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="tiny-caps inline-flex items-center gap-1.5 rounded-[5px] border border-line bg-sunk px-2.5 py-1 text-ink-2">
-                      <span aria-hidden className={`size-1.5 rounded-full ${owed ? "bg-hot" : "bg-good"}`} />
-                      {owed ? owed.circle : t("Your circles")}
-                    </span>
-                    <MaskToggle />
+              <div className="grid items-stretch gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+                <section className="vault-card relative overflow-hidden p-4 md:p-6">
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 200 200"
+                    className="pointer-events-none absolute -top-14 -right-12 size-[190px] opacity-[0.09] md:size-[260px]"
+                  >
+                    <circle
+                      cx="100"
+                      cy="100"
+                      r="66"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="30"
+                      strokeDasharray="350 65"
+                      transform="rotate(-38 100 100)"
+                    />
+                  </svg>
+                  <div className="relative">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[12.5px] text-white/75 md:text-[13.5px]">
+                        <span>{t("Saved this year")}</span>
+                        <MaskToggle onVault />
+                      </span>
+                      <span className="text-[12px] text-white/65 md:text-[13px]">
+                        {h.savedCircles === 1 ? t("Across 1 circle") : t("Across {n} circles", { n: h.savedCircles })}
+                      </span>
+                    </div>
+                    <p className="display mt-2 text-[30px] text-white tabular-nums leading-none md:text-[40px]">
+                      {shownNaira(h.savedThisYearMinor)}
+                    </p>
+                    <p className="mt-2.5 truncate text-[13px] text-white/75 md:text-[14px]">{nextLine}</p>
+                    <div className="mt-4 flex flex-wrap items-center gap-2 md:mt-5">
+                      {owed ? (
+                        <>
+                          <Link
+                            to={`/circles/${owed.circleId}`}
+                            className="vault-cta min-h-[38px] px-4 font-semibold text-[13px] md:min-h-[42px] md:px-5 md:text-[14px]"
+                          >
+                            {t("Pay {name}", { name: owed.circle })} <Icon name="arrow" size={14} />
+                          </Link>
+                          <ReadAloud text={ownedSentence(owed, t)} onVault />
+                        </>
+                      ) : (
+                        <>
+                          <Link
+                            to="/circles/new"
+                            className="vault-cta min-h-[38px] px-4 font-semibold text-[13px] md:min-h-[42px] md:px-5 md:text-[14px]"
+                          >
+                            <Icon name="plus" size={14} /> {t("New circle")}
+                          </Link>
+                          <Link
+                            to="/circles"
+                            className="vault-pill min-h-[38px] px-3.5 font-medium text-[13px] md:min-h-[42px] md:text-[14px]"
+                          >
+                            {t("Circles")}
+                          </Link>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <h1 className="display mt-2.5 max-w-[22ch] text-[26px] leading-[1.18]">
-                    <Headline owed={owed} first={firstName(me.name)} />
-                  </h1>
-                  {owed && (
-                    <>
-                      <p className="mt-2 max-w-[50ch] text-[14.5px] text-ink-2 leading-relaxed">
-                        {ownedSentence(owed, t)}
-                      </p>
-                      <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                        <LinkButton to={`/circles/${owed.circleId}`} kind="ink" size="l" className="px-6">
-                          {t("Pay {name}", { name: owed.circle })} <Icon name="arrow" size={15} />
-                        </LinkButton>
-                        <ReadAloud text={ownedSentence(owed, t)} />
-                      </div>
-                    </>
-                  )}
-                </div>
+                </section>
 
-                <div className="cover-pod overflow-hidden">
-                  <div className="flex items-center gap-4 px-5 py-4">
+                <div className="paper hidden overflow-hidden lg:flex lg:flex-col">
+                  <div className="flex flex-1 items-center gap-4 px-5 py-5">
                     <SealMeter
                       seed={seal}
                       total={heroMeter.total}
@@ -304,7 +295,7 @@ export function Home() {
                       hot={heroMeter.hot}
                       hero
                       label={heroMeter.word || t("Your circles")}
-                      className="size-[72px]"
+                      className="size-[76px]"
                     />
                     <div className="min-w-0 flex-1">
                       {owed ? (
@@ -314,166 +305,166 @@ export function Home() {
                               ? t("You receive")
                               : t("{name} receives", { name: firstName(owed.recipientName) })}
                           </p>
-                          <p className="display mt-1 text-[24px] tabular-nums">{shownNaira(owed.potMinor)}</p>
-                          <p className="type mt-0.5 truncate text-[12px] text-muted">{dayLong(owed.dueOn)}</p>
+                          <p className="display mt-1 text-[26px] tabular-nums">{shownNaira(owed.potMinor)}</p>
+                          <p className="type mt-0.5 truncate text-[12.5px] text-muted">{dayLong(owed.dueOn)}</p>
                         </>
                       ) : (
                         <>
                           <p className="tiny-caps text-muted">{t("Your next pot")}</p>
-                          <p className="display mt-1 text-[24px] tabular-nums">
+                          <p className="display mt-1 text-[26px] tabular-nums">
                             {h.nextPot ? shownNaira(h.nextPot.amountMinor) : shownNaira(0)}
                           </p>
                           {h.nextPot && (
-                            <p className="type mt-0.5 truncate text-[12px] text-muted">{dayLong(h.nextPot.date)}</p>
+                            <p className="type mt-0.5 truncate text-[12.5px] text-muted">{dayLong(h.nextPot.date)}</p>
                           )}
                         </>
                       )}
                     </div>
-                    <Art name="money-bag" size={84} className="-my-3 hidden lg:block" />
                   </div>
                   {activeCircle && (
-                    <div className="flex items-center justify-between gap-3 border-line border-t bg-sunk/60 px-5 py-2 text-[12px]">
+                    <div className="flex items-center justify-between gap-3 border-line border-t bg-head px-5 py-2.5 text-[12.5px]">
                       <span className="truncate font-medium text-ink-2">
                         {activeCircle.name}
                         {activeCircle.cycle
                           ? ` · ${t("Cycle {a} of {b}", { a: activeCircle.cycle.number, b: activeCircle.members })}`
                           : ""}
                       </span>
-                      {heroMeter.word && (
-                        <span className="type inline-flex shrink-0 items-center gap-1.5 text-muted">
-                          <span aria-hidden className={`size-1.5 rounded-full ${owed ? "bg-hot" : "bg-good"}`} />
-                          {heroMeter.word}
-                        </span>
-                      )}
+                      {heroMeter.word && <span className="type shrink-0 text-muted">{heroMeter.word}</span>}
                     </div>
                   )}
                 </div>
               </div>
-            </Cover>
 
-            <div className="mx-auto mt-2.5 max-w-[1240px] md:mt-6">
-              {/* Mobile: Compact 2-Column Side-by-Side Pots */}
-              <div className="mb-2.5 grid grid-cols-2 gap-2 sm:hidden">
+              <nav aria-label={t("Your circles")} className="mt-3.5 grid grid-cols-4 gap-2 md:mt-4 md:gap-3">
+                {quickActions.map(([to, label, icon]) => (
+                  <Link key={to} to={to} className="action-tile">
+                    <span aria-hidden className="action-icon">
+                      <Icon name={icon} size={20} />
+                    </span>
+                    <span className="max-w-full truncate font-medium text-[12px] md:text-[14px]">{label}</span>
+                  </Link>
+                ))}
+              </nav>
+
+              <div className="mt-3 md:mt-4">
+                <InstallBand />
+                {h.nextPot && (
+                  <PotBand
+                    circle={h.nextPot.circle}
+                    date={h.nextPot.date}
+                    potMinor={h.nextPot.amountMinor}
+                    moneyMode={h.nextPot.moneyMode}
+                  />
+                )}
+                <DebtsBand debts={h.debts} />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 md:gap-4">
                 {kpis.slice(1).map(([label, value, note, icon]) => (
-                  <div key={label} className="paper px-3.5 py-2.5">
+                  <div key={label} className="paper px-3.5 py-3 md:px-5 md:py-4">
                     <Stat label={label} value={value} note={note} icon={icon} />
                   </div>
                 ))}
               </div>
 
-              <InstallBand />
-              {h.nextPot && (
-                <PotBand
-                  circle={h.nextPot.circle}
-                  date={h.nextPot.date}
-                  potMinor={h.nextPot.amountMinor}
-                  moneyMode={h.nextPot.moneyMode}
-                />
-              )}
-              <DebtsBand debts={h.debts} />
-
-              {/* Tablet & Desktop: Calm Monochrome 3-Column KPI Strip */}
-              <Paper className="mb-4 hidden sm:block md:mb-5">
-                <div className="grid grid-cols-3 divide-x divide-line">
-                  {kpis.map(([label, value, note, icon]) => (
-                    <div key={label} className="px-4 py-4 md:px-5">
-                      <Stat label={label} value={value} note={note} icon={icon} />
-                    </div>
-                  ))}
-                </div>
-              </Paper>
-
-              <div className="grid items-start gap-4 lg:grid-cols-[1.65fr_1fr] lg:gap-5">
-                <Paper
-                  title={t("Your circles")}
-                  right={
-                    <span className="flex flex-wrap gap-3.5">
-                      <TextLink to="/goals">{t("What are you saving for?")}</TextLink>
-                      <TextLink to="/circles/new">{t("Start a new one")}</TextLink>
-                    </span>
-                  }
-                >
-                  <ul>
-                    {h.circles.slice(0, 4).map((c) => {
-                      const state = circleState(c, t);
-                      const meter = circleMeter(c, t);
-                      const places = c.maxMembers - c.members;
-                      return (
-                        <li key={c.id} className="border-line border-b last:border-b-0">
-                          <Link
-                            to={`/circles/${c.id}`}
-                            className="group grid grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-sunk md:grid-cols-[40px_minmax(0,1fr)_auto] md:gap-x-3.5 md:px-5"
-                          >
-                            <SealMeter
-                              seed={c.id}
-                              total={meter.total}
-                              done={meter.done}
-                              hot={meter.hot}
-                              label={meter.word}
-                              className="size-9 md:size-10"
-                            />
-                            <span className="min-w-0">
-                              <span className="block truncate font-semibold text-[14.5px] tracking-[-0.01em] group-hover:text-hot">
-                                {c.name}
-                              </span>
-                              <span className="block line-clamp-2 text-[12.5px] text-muted md:text-[13px]">
-                                {c.cycle
-                                  ? t("{name} receives this cycle", { name: c.cycle.recipientName })
-                                  : c.status === "forming"
-                                    ? places
-                                      ? t("{n} places left", { n: places })
-                                      : t("The circle is full")
-                                    : t("Every member has received")}
-                                {" · "}
-                                {meter.word}
-                              </span>
-                            </span>
-                            <span className="text-right">
-                              <span className="num block font-semibold text-[14px] md:text-[14.5px]">
-                                {naira(c.contributionMinor)}
-                                <span className="font-normal text-[12px] text-muted">
-                                  {" / "}
-                                  {c.frequency === "weekly" ? t("wk") : t("mo")}
+              <div className="mt-5 grid items-start gap-4 md:mt-6 lg:grid-cols-[1.65fr_1fr] lg:gap-5">
+                <section aria-labelledby="home-circles">
+                  <div className="mb-2 flex items-center justify-between gap-3 px-1">
+                    <h2 id="home-circles" className="font-semibold text-[15px] text-ink md:text-[16px]">
+                      {t("Your circles")}
+                    </h2>
+                    <TextLink to="/circles">{t("Everything")}</TextLink>
+                  </div>
+                  <div className="paper overflow-hidden">
+                    <ul>
+                      {h.circles.slice(0, 4).map((c) => {
+                        const state = circleState(c, t);
+                        const meter = circleMeter(c, t);
+                        const places = c.maxMembers - c.members;
+                        return (
+                          <li key={c.id} className="border-line border-b last:border-b-0">
+                            <Link
+                              to={`/circles/${c.id}`}
+                              className="group grid grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 transition-colors hover:bg-head md:grid-cols-[40px_minmax(0,1fr)_auto] md:gap-x-3.5 md:px-5"
+                            >
+                              <SealMeter
+                                seed={c.id}
+                                total={meter.total}
+                                done={meter.done}
+                                hot={meter.hot}
+                                label={meter.word}
+                                className="size-9 md:size-10"
+                              />
+                              <span className="min-w-0">
+                                <span className="block truncate font-semibold text-[14.5px] tracking-[-0.01em] group-hover:text-hot">
+                                  {c.name}
+                                </span>
+                                <span className="block line-clamp-2 text-[12.5px] text-muted md:text-[13px]">
+                                  {c.cycle
+                                    ? t("{name} receives this cycle", { name: c.cycle.recipientName })
+                                    : c.status === "forming"
+                                      ? places
+                                        ? t("{n} places left", { n: places })
+                                        : t("The circle is full")
+                                      : t("Every member has received")}
+                                  {" · "}
+                                  {meter.word}
                                 </span>
                               </span>
-                              <span className="mt-1 block">
-                                <Badge tone={state.tone}>{state.label}</Badge>
+                              <span className="text-right">
+                                <span className="num block font-semibold text-[14px] md:text-[14.5px]">
+                                  {naira(c.contributionMinor)}
+                                  <span className="font-normal text-[12px] text-muted">
+                                    {" / "}
+                                    {c.frequency === "weekly" ? t("wk") : t("mo")}
+                                  </span>
+                                </span>
+                                <span className="mt-1 block">
+                                  <Badge tone={state.tone}>{state.label}</Badge>
+                                </span>
                               </span>
-                            </span>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </Paper>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </section>
 
-                <Paper title={t("Lately")} right={<TextLink to="/activity">{t("Everything")}</TextLink>}>
-                  <ul className="divide-y divide-line">
-                    {(activity.data?.rows ?? []).slice(0, 5).map((a) => (
-                      <li key={a.at + a.title}>
-                        <Link
-                          to={activityLink(a)}
-                          className="group flex items-start gap-3 px-4 py-2.5 transition-colors hover:bg-sunk md:px-5"
-                        >
-                          <span aria-hidden className="mt-0.5 shrink-0 text-muted">
-                            <Icon name={activityIcon(a.kind)} size={16} />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block font-medium text-[13.5px] leading-snug group-hover:text-hot">
-                              {activityTitle(a, t)}
-                            </span>
-                            <span className="type mt-0.5 block text-[11.5px] text-muted">
-                              {a.circle} · {moment(a.at)}
-                            </span>
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                    {activity.data && !activity.data.rows.length && (
-                      <li className="px-4 py-4 text-[13.5px] text-muted md:px-5">{t("Nothing yet.")}</li>
-                    )}
-                  </ul>
-                </Paper>
+                <div className="grid gap-3 lg:mt-[34px]">
+                  <Link
+                    to="/goals"
+                    className="paper group flex items-center gap-4 p-4 transition-shadow hover:shadow-md"
+                  >
+                    <span className="grid size-14 shrink-0 place-items-center rounded-[14px] bg-brand-tint">
+                      <Art name="target" size={42} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-[14.5px] group-hover:text-hot">
+                        {t("What are you saving for?")}
+                      </span>
+                      <span className="mt-0.5 block text-[13px] text-muted leading-snug">
+                        {t("Rent, school fees, a shop. Name it, and see which pots get you there in time.")}
+                      </span>
+                    </span>
+                  </Link>
+                  <Link
+                    to="/circles/new"
+                    className="paper group flex items-center gap-4 p-4 transition-shadow hover:shadow-md"
+                  >
+                    <span className="grid size-14 shrink-0 place-items-center rounded-[14px] bg-brand-tint">
+                      <Art name="rocket" size={42} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-[14.5px] group-hover:text-hot">
+                        {t("Start a new one")}
+                      </span>
+                      <span className="mt-0.5 block text-[13px] text-muted leading-snug">
+                        {t("Create one and invite your people, or open an invite link someone sent you.")}
+                      </span>
+                    </span>
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

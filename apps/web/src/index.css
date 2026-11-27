@@ -15,15 +15,16 @@
   --color-ink: #0f172a;
   --color-ink-2: #334155;
   --color-muted: #5f6b7a;
-  --color-hot: #cf4510;
-  --color-hot-2: #b43b0c;
-  --color-hot-tint: #fff1ea;
+  --color-hot: #1f4fd8;
+  --color-hot-2: #1a40b0;
+  --color-hot-tint: #eef3fe;
+  --color-navy: #0b2257;
   --color-danger: #d92d20;
   --color-danger-tint: #fef3f2;
-  --color-brand-tint: #fff6f1;
-  --color-brand-line: #ffdccb;
-  --color-good: #067647;
-  --color-good-tint: #ecfdf3;
+  --color-brand-tint: #f3f6fe;
+  --color-brand-line: #dbe4fb;
+  --color-good: #1a46c4;
+  --color-good-tint: #eef3fe;
   --color-warn: #93370d;
   --color-warn-tint: #fffaeb;
   --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -192,7 +193,7 @@ svg:has(> g.turning) {
 
 /* Sticky navigation chrome — calm frosted milky porcelain in Light, soft graphite in Dark */
 .shell-bar {
-  background: rgb(251 250 246 / 0.94);
+  background: rgb(255 255 255 / 0.94);
   -webkit-backdrop-filter: saturate(150%) blur(12px);
   backdrop-filter: saturate(150%) blur(12px);
   border-bottom: 1px solid var(--color-line);
@@ -286,12 +287,12 @@ svg:has(> g.turning) {
 
 /* Solid Crisp Enterprise Buttons (zero fading linear-gradients) */
 .btn-hot {
-  background-color: #c22e0c;
-  border: 1px solid #b02809;
+  background-color: #1f4fd8;
+  border: 1px solid #1a40b0;
   color: #ffffff;
 }
 .btn-hot:hover {
-  background-color: #a32508;
+  background-color: #1a40b0;
 }
 .btn-ink {
   background-color: #0f172a;
@@ -337,11 +338,13 @@ svg:has(> g.turning) {
   --color-ink: #edf1f7;
   --color-ink-2: #c6d0de;
   --color-muted: #93a1b5;
-  --color-hot: #ff7a52;
-  --color-hot-2: #e04f26;
-  --color-hot-tint: rgb(255 122 82 / 0.13);
-  --color-good: #6ee7b7;
-  --color-good-tint: rgb(110 231 183 / 0.12);
+  --color-hot: #84a6ff;
+  --color-hot-2: #5f88f5;
+  --color-hot-tint: rgb(132 166 255 / 0.14);
+  --color-brand-tint: rgb(132 166 255 / 0.1);
+  --color-brand-line: rgb(132 166 255 / 0.22);
+  --color-good: #84a6ff;
+  --color-good-tint: rgb(132 166 255 / 0.12);
   --color-warn: #fbbf24;
   --color-warn-tint: rgb(251 191 36 / 0.12);
   --chop-0: #edf1f7;
@@ -384,10 +387,10 @@ svg:has(> g.turning) {
   background-color: var(--color-card);
 }
 :root[data-theme="dark"] .bg-hot:not(.landing *) {
-  background-color: #c22e0c;
+  background-color: #2f5fe6;
 }
 :root[data-theme="dark"] .bg-hot:hover:not(.landing *) {
-  background-color: #a32508;
+  background-color: #2552d0;
 }
 :root[data-theme="dark"] .seg-on:not(.landing *) {
   background-color: #262b36;
@@ -505,10 +508,10 @@ svg:has(> g.turning) {
   --color-ink: #0f172a;
   --color-ink-2: #334155;
   --color-muted: #526075;
-  --color-hot: #c22e0c;
-  --color-hot-tint: #fcefec;
-  --color-good: #0d6b4b;
-  --color-good-tint: #eafaf3;
+  --color-hot: #1f4fd8;
+  --color-hot-tint: #eef3fe;
+  --color-good: #1a46c4;
+  --color-good-tint: #eef3fe;
   --color-warn: #854d0e;
   --color-warn-tint: #fcf8e3;
   background: #fff;
@@ -532,8 +535,12 @@ svg:has(> g.turning) {
     background-position: -200% 0;
   }
 }
+@layer components {
+  .skel {
+    border-radius: 6px;
+  }
+}
 .skel {
-  border-radius: 6px;
   background: linear-gradient(
     90deg,
     var(--color-line) 25%,
@@ -603,7 +610,7 @@ input[type="checkbox"]:checked::after {
 
 /* Mobile bottom navigation bar */
 .tabbar {
-  background: rgb(251 250 246 / 0.96);
+  background: rgb(255 255 255 / 0.97);
   -webkit-backdrop-filter: saturate(160%) blur(16px);
   backdrop-filter: saturate(160%) blur(16px);
 }
@@ -883,20 +890,21 @@ details > summary.cursor-pointer:not([class*="min-h"]) {
   border-color: var(--color-hot-2);
 }
 .vault-card {
-  background: linear-gradient(135deg, #ee6a2a 0%, #d24c14 55%, #b43b0c 100%);
+  background: radial-gradient(120% 140% at 100% 0%, #1d3f99 0%, transparent 55%),
+    linear-gradient(160deg, #0f2a6b 0%, #0b2257 55%, #081a45 100%);
   border: 0;
   border-radius: 16px;
   color: #ffffff;
-  box-shadow: 0 10px 24px -12px rgb(180 59 12 / 0.55);
+  box-shadow: 0 12px 28px -14px rgb(8 26 69 / 0.55);
 }
 .vault-cta {
   background-color: #ffffff;
   border-color: #ffffff;
-  color: #b43b0c;
+  color: #0b2257;
 }
 .vault-cta:hover {
-  background-color: #fff1ea;
-  border-color: #fff1ea;
+  background-color: #eef3fe;
+  border-color: #eef3fe;
 }
 .vault-pill {
   background-color: rgb(255 255 255 / 0.16);
@@ -916,8 +924,8 @@ details > summary.cursor-pointer:not([class*="min-h"]) {
   border: 1px solid var(--color-brand-line);
 }
 :root[data-theme="dark"] .brand-banner {
-  background: rgb(255 122 82 / 0.08);
-  border-color: rgb(255 122 82 / 0.22);
+  background: rgb(132 166 255 / 0.08);
+  border-color: rgb(132 166 255 / 0.22);
 }
 .art {
   display: block;
@@ -928,4 +936,68 @@ details > summary.cursor-pointer:not([class*="min-h"]) {
 :root:not([data-theme="dark"]) .cover-pod {
   background: var(--color-brand-tint);
   border-color: var(--color-brand-line);
+}
+
+/* ===== Ajo navy: action tiles, brand links ===================================================================== */
+.action-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 6px;
+  border-radius: 14px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+  transition: border-color 140ms, box-shadow 140ms;
+}
+.action-tile:hover {
+  border-color: var(--color-brand-line);
+  box-shadow: 0 6px 18px -10px rgb(11 34 87 / 0.28);
+}
+.action-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--color-brand-tint);
+  color: var(--color-hot);
+}
+@media (min-width: 768px) {
+  .action-tile {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+}
+:root[data-theme="dark"] .action-tile {
+  border-color: rgb(255 255 255 / 0.05);
+}
+:root[data-theme="dark"] .action-icon {
+  background: rgb(132 166 255 / 0.12);
+}
+:root[data-theme="dark"] .vault-card {
+  background: linear-gradient(160deg, #15306f 0%, #0e2254 60%, #0a1a40 100%);
+}
+.hero-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: 0 14px 34px -14px rgb(11 34 87 / 0.45), 0 0 0 1px rgb(15 23 42 / 0.05);
+  backdrop-filter: blur(8px);
+}
+/* placeholders wait a moment before showing, so a quick answer never flashes them */
+@keyframes skel-wait {
+  from {
+    opacity: 0;
+  }
+}
+.skel-wait {
+  animation: skel-wait 200ms ease 140ms both;
 }

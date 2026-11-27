@@ -404,6 +404,7 @@ export const HAUSA: Record<string, string> = {
   "Payment reminders": "Tunatarwar biya",
   "Payment under way": "Biya yana gudana",
   Payments: "Biyan kuɗi",
+  Goals: "Manufofi",
   "Payout account": "Asusun karɓa",
   "Payout order": "Tsarin karɓa",
   Payouts: "Kuɗin da suka fita",

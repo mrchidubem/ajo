@@ -403,6 +403,7 @@ export const YORUBA: Record<string, string> = {
   "Payment reminders": "Ìránnilétí ìsanwó",
   "Payment under way": "Ìsanwó ń lọ lọ́wọ́",
   Payments: "Àwọn ìsanwó",
+  Goals: "Àfojúsùn",
   "Payout account": "Àkáǹtì ìgbowó",
   "Payout order": "Ìtẹ̀léra ìgbowó",
   Payouts: "Àwọn owó tó jáde",
