@@ -45,11 +45,11 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   const nav = [
-    { to: "/", label: t("Home") },
-    { to: "/circles", label: t("Circles") },
-    { to: "/calendar", label: t("Coming up") },
-    { to: "/payments", label: t("Payments") },
-    { to: "/activity", label: t("Activity") },
+    { to: "/", label: t("Home"), icon: "home" },
+    { to: "/circles", label: t("Circles"), icon: "ring" },
+    { to: "/calendar", label: t("Coming up"), icon: "calendar" },
+    { to: "/payments", label: t("Payments"), icon: "card" },
+    { to: "/activity", label: t("Activity"), icon: "bell" },
   ];
   const isRootTab =
     pathname === "/" ||
@@ -66,8 +66,70 @@ export function Shell({ children }: { children: ReactNode }) {
       isActive ? "border-ink font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
     }`;
 
+  const side = ({ isActive }: { isActive: boolean }) =>
+    `flex h-10 items-center gap-3 rounded-[10px] px-3 text-[14px] transition-colors ${
+      isActive ? "bg-brand-tint font-semibold text-hot" : "font-medium text-ink-2 hover:bg-sunk hover:text-ink"
+    }`;
+
   return (
-    <div className="app min-h-svh bg-white pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="app min-h-svh bg-white pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0 lg:pl-[252px]">
+      <aside
+        aria-label="Main"
+        className="app-side no-print fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col border-line border-r bg-card lg:flex"
+      >
+        <Link to="/" aria-label="Ajo home" className="flex h-[68px] items-center px-6">
+          <Brand size={30} />
+        </Link>
+        <nav className="grid gap-1 px-3 pt-2">
+          {nav.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.to === "/"} className={side}>
+              <Icon name={n.icon} size={19} />
+              {n.label}
+              {n.to === "/activity" && owed > 0 && (
+                <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-hot px-1.5 font-semibold text-[11px] text-white">
+                  {owed}
+                </span>
+              )}
+            </NavLink>
+          ))}
+          <NavLink to="/goals" className={side}>
+            <Icon name="target" size={19} />
+            {t("Goals")}
+          </NavLink>
+        </nav>
+        <div className="mx-6 my-4 border-line border-t" />
+        <nav className="grid gap-1 px-3">
+          <NavLink to="/help" className={side}>
+            <Icon name="alert" size={19} />
+            {t("Help")}
+          </NavLink>
+          {me.isAdmin && (
+            <NavLink to="/admin" className={side}>
+              <Icon name="shield" size={19} />
+              {t("Admin")}
+            </NavLink>
+          )}
+          <NavLink to="/settings" className={side}>
+            <Icon name="sliders" size={19} />
+            {t("Settings")}
+          </NavLink>
+        </nav>
+        <div className="mt-auto p-3">
+          <NavLink
+            to="/settings"
+            className="flex items-center gap-3 rounded-[14px] border border-line bg-head p-3 transition-colors hover:bg-sunk"
+          >
+            <Avatar name={me.name} size={36} photoOf={me.hasPhoto ? me.id : null} />
+            <span className="min-w-0">
+              <span className="block truncate font-semibold text-[13.5px] text-ink">{me.name}</span>
+              <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted">
+                <span aria-hidden className="size-1.5 rounded-full bg-warn" />
+                {t("Test mode")}
+              </span>
+            </span>
+          </NavLink>
+        </div>
+      </aside>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">
         {t("Skip to the page")}
       </a>
@@ -85,7 +147,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </p>
       )}
       <header className="shell-bar sticky top-0 z-30">
-        <div className="mx-auto flex h-[54px] max-w-[1240px] items-center gap-3 px-4 md:gap-4 md:px-6 lg:gap-5 xl:gap-6 xl:px-10">
+        <div className="mx-auto flex h-[54px] max-w-[1240px] items-center gap-3 px-4 md:gap-4 md:px-6 lg:h-[68px] lg:max-w-none lg:gap-5 lg:px-10">
           {/* Mobile: Context-Aware App Bar (Identity on Root Tabs, Back Button on Sub-Routes) */}
           {isRootTab ? (
             <Link to="/settings" className="flex min-w-0 items-center gap-2.5 md:hidden">
@@ -103,10 +165,10 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
 
           {/* Desktop: Institutional Brand + Workspace Navigation */}
-          <Link to="/" aria-label="Ajo home" className="hidden md:inline-flex">
+          <Link to="/" aria-label="Ajo home" className="hidden md:inline-flex lg:hidden">
             <Brand />
           </Link>
-          <nav aria-label="Main" className="hidden items-center gap-3 md:flex lg:gap-4 xl:gap-5">
+          <nav aria-label="Main" className="hidden items-center gap-3 md:flex lg:hidden">
             {nav.map((n) => (
               <NavLink
                 key={n.to}
@@ -120,10 +182,6 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1 text-[13px] md:gap-1.5 lg:gap-2.5">
-            <span className="hidden items-center gap-1.5 text-[12px] text-muted xl:inline-flex">
-              <span aria-hidden className="size-1.5 rounded-full bg-warn" />
-              {t("Test mode")}
-            </span>
             {owed > 0 && (
               <Link
                 to="/activity"
@@ -136,17 +194,9 @@ export function Shell({ children }: { children: ReactNode }) {
             <Search />
             <Bell />
             <ThemeToggle />
-            <NavLink to="/help" className="tap hidden font-medium text-ink-2 hover:text-ink lg:inline">
-              {t("Help")}
-            </NavLink>
-            {me.isAdmin && (
-              <NavLink to="/admin" className="tap hidden font-medium text-ink-2 hover:text-ink lg:inline">
-                {t("Admin")}
-              </NavLink>
-            )}
             <NavLink
               to="/settings"
-              className="hidden items-center gap-2 rounded-[6px] border border-line bg-card py-1 pr-2.5 pl-1.5 font-medium text-[12.5px] text-ink transition-colors hover:border-ink/25 hover:bg-sunk md:inline-flex"
+              className="hidden items-center gap-2 rounded-[6px] border border-line bg-card py-1 pr-2.5 pl-1.5 font-medium text-[12.5px] text-ink transition-colors hover:border-ink/25 hover:bg-sunk md:inline-flex lg:hidden"
             >
               <Avatar name={me.name} size={20} photoOf={me.hasPhoto ? me.id : null} />
               <span className="max-w-[80px] truncate lg:max-w-[105px] xl:max-w-[145px]">{me.name}</span>

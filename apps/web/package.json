@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@ajo/shared": "*",
-    "@fontsource-variable/archivo": "^5",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "@fontsource/courier-prime": "^5",
     "@fontsource/reenie-beanie": "^5",
     "qrcode": "^1",

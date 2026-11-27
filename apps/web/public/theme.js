@@ -61,7 +61,7 @@
     } else picture.href = img.getAttribute("src");
     document.head.appendChild(picture);
     // drawn in the wrong font, the headline wraps differently and pushes the page about when the right one arrives
-    const font = document.fonts?.load('680 48px "Archivo Variable"', "Ajo") ?? Promise.resolve();
+    const font = document.fonts?.load('760 48px "Plus Jakarta Sans Variable"', "Ajo") ?? Promise.resolve();
     Promise.race([font, new Promise((done) => setTimeout(done, 1000))]).then(paint, paint);
   }
 })();

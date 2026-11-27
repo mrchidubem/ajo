@@ -441,7 +441,7 @@ export type ArtName = (typeof ART)[number];
 export const Art = ({ name, size = 64, className = "" }: { name: ArtName; size?: number; className?: string }) => (
   <img
     src={`/img/3d/${name}-240.webp`}
-    srcSet={`/img/3d/${name}-96.webp 96w, /img/3d/${name}-240.webp 240w`}
+    srcSet={`/img/3d/${name}-96.webp 96w, /img/3d/${name}-240.webp 240w, /img/3d/${name}-400.webp 400w`}
     sizes={`${size}px`}
     width={size}
     height={size}

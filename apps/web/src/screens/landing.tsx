@@ -1,19 +1,11 @@
-import {
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { paymentFeeMinor } from "@ajo/shared/rules";
 import { Link } from "react-router-dom";
 import { faqs } from "../lib/faqs";
 import { naira } from "../lib/format";
 import { demoOnly } from "../lib/api";
 import { LangToggle, useLang } from "../lib/lang";
-import { Badge, Icon, NameRingClassic, Stamp, ThemeToggle } from "../ui";
+import { Art, type ArtName, Badge, Icon, NameRingClassic, Stamp, ThemeToggle } from "../ui";
 import { useInstallAction } from "../ui/phone";
 import { LangSelect } from "../ui/pickers";
 import { SealedRingClassic } from "../ui/seal";
@@ -106,7 +98,7 @@ function TopBar({ shown }: { shown: boolean }) {
         shown ? "visible translate-y-0" : "invisible -translate-y-full"
       }`}
     >
-      <div className="mx-auto flex h-[56px] max-w-[1240px] items-center justify-between gap-4 px-4 md:px-10">
+      <div className="mx-auto flex h-[56px] max-w-[1280px] items-center justify-between gap-4 px-4 md:px-10">
         <Brand />
         <nav aria-label="Site" className="hidden items-center gap-6 font-medium text-[13.5px] text-ink-2 lg:flex">
           <a href="#how" className="transition-colors hover:text-ink">
@@ -138,122 +130,28 @@ function TopBar({ shown }: { shown: boolean }) {
   );
 }
 
-function LiveScreen({
-  src,
-  w,
-  h,
-  title,
-  poster,
-  priority = false,
-}: { src: string; w: number; h: number; title: string; poster: string; priority?: boolean }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0);
-  const [ready, setReady] = useState(false);
-  const [near, setNear] = useState(true);
-
-  useEffect(() => {
-    const el = box.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setReady(true);
-      return;
-    }
-    let lastScroll = 0;
-    let timer = 0;
-    const onScroll = () => {
-      lastScroll = performance.now();
-    };
-    const whenIdle = (fn: () => void) =>
-      typeof window.requestIdleCallback === "function"
-        ? window.requestIdleCallback(fn, { timeout: 3000 })
-        : window.setTimeout(fn, 800);
-    const tryBoot = () => {
-      if (performance.now() - lastScroll < 500) {
-        timer = window.setTimeout(() => whenIdle(tryBoot), 500);
-        return;
-      }
-      setReady(true);
-    };
-    const io = new IntersectionObserver(
-      ([e]) => {
-        const inView = !!e?.isIntersecting;
-        setNear(inView);
-        if (inView) whenIdle(tryBoot);
-      },
-      { rootMargin: "0px" },
-    );
-    window.addEventListener("scroll", onScroll, { passive: true });
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      window.removeEventListener("scroll", onScroll);
-      window.clearTimeout(timer);
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const fit = () => setScale(el.clientWidth / w);
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [w]);
-
-  return (
-    <div
-      ref={box}
-      aria-hidden
-      className="relative w-full overflow-hidden bg-white"
-      style={{ aspectRatio: `${w} / ${h}` }}
-    >
-      <img
-        data-heavy
-        src={poster}
-        alt=""
-        width={w}
-        height={h}
-        loading={priority ? undefined : "lazy"}
-        fetchPriority={priority ? "high" : undefined}
-        className="absolute inset-0 size-full"
-      />
-      {scale > 0 && ready && (
-        <iframe
-          title={title}
-          src={src}
-          width={w}
-          height={h}
-          loading="lazy"
-          tabIndex={-1}
-          scrolling="no"
-          onLoad={(e) => e.currentTarget.contentDocument?.documentElement.classList.add("framed")}
-          style={{
-            position: "relative",
-            border: 0,
-            transform: `scale(${scale})`,
-            transformOrigin: "0 0",
-            pointerEvents: "none",
-            visibility: near ? "visible" : "hidden",
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-const Phone = ({ src, priority = false }: { src: string; priority?: boolean }) => (
-  <div className="rounded-[34px] border border-ink/15 bg-[#0f172a] p-[7px] shadow-[0_20px_44px_-22px_rgb(15_23_42/0.35)]">
-    <div className="overflow-hidden rounded-[27px] bg-white">
-      <LiveScreen
-        src={src}
-        w={390}
-        h={844}
-        title="Ajo on a phone"
-        poster="/img/device-phone.webp"
-        priority={priority}
-      />
-    </div>
-  </div>
+/** Big, soft 3D pictures for the website's cards, matched to what each card is about. */
+const LANDING_ART: Record<string, ArtName> = {
+  card: "card",
+  bell: "notify-heart",
+  user: "boy",
+  check: "tick",
+  bank: "money-bag",
+  mail: "chat",
+  shield: "shield",
+  search: "mobile",
+  sliders: "calendar",
+  home: "wallet",
+  ring: "medal",
+  calendar: "chat-bubble",
+  lock: "lock",
+  alert: "megaphone",
+  up: "rocket",
+};
+const FeatureArt = ({ icon }: { icon: string }) => (
+  <span aria-hidden className="grid size-16 place-items-center rounded-[18px] bg-brand-tint">
+    <Art name={LANDING_ART[icon] ?? "star"} size={50} />
+  </span>
 );
 
 function Story() {
@@ -302,7 +200,7 @@ function Story() {
       aria-label={t("One cycle, start to finish")}
       className="border-line border-b bg-sunk"
     >
-      <div className="mx-auto max-w-[1240px] px-4 py-12 md:px-10 md:py-20">
+      <div className="mx-auto max-w-[1280px] px-4 py-16 md:px-10 md:py-28">
         <div className="paper grid items-center gap-8 p-5 md:grid-cols-[1.15fr_0.85fr] md:gap-12 md:p-8">
           <div className="order-2 md:order-1">
             <span className="pill-badge text-ink-2">{t("One cycle, start to finish")}</span>
@@ -413,9 +311,9 @@ function Comparison() {
 
   return (
     <section id="notebook" className="border-line border-b bg-white">
-      <div className="mx-auto max-w-[1240px] px-4 py-12 md:px-10 md:py-20">
+      <div className="mx-auto max-w-[1280px] px-4 py-16 md:px-10 md:py-28">
         <Reveal className="max-w-[60ch]">
-          <h2 className="display text-[26px] md:text-[36px]">
+          <h2 className="display text-[30px] md:text-[46px] lg:text-[52px]">
             {t("Ajo always ran on trust. Now the trust has a receipt.")}
           </h2>
           <p className="mt-3 text-[15.5px] text-ink-2 leading-relaxed">
@@ -494,9 +392,11 @@ function Why() {
 
   return (
     <section id="why" className="border-line border-b bg-sunk">
-      <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 py-12 md:grid-cols-[1fr_1fr] md:gap-14 md:px-10 md:py-20">
+      <div className="mx-auto grid max-w-[1280px] items-center gap-8 px-4 py-12 md:grid-cols-[1fr_1fr] md:gap-14 md:px-10 md:py-20">
         <Reveal>
-          <h2 className="display max-w-[16ch] text-[26px] md:text-[36px]">{t("So what do you actually get?")}</h2>
+          <h2 className="display max-w-[16ch] text-[30px] md:text-[46px] lg:text-[52px]">
+            {t("So what do you actually get?")}
+          </h2>
           <p className="mt-3.5 max-w-[46ch] text-[16px] text-ink-2 leading-relaxed">
             {t("The whole pot at once, sooner than you could save it alone. No loan, no interest to pay back.")}
           </p>
@@ -580,10 +480,10 @@ function Cost() {
   ];
   return (
     <section id="cost" className="border-line border-b bg-white">
-      <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 py-12 md:grid-cols-[1.15fr_0.85fr] md:gap-14 md:px-10 md:py-20">
+      <div className="mx-auto grid max-w-[1280px] items-center gap-8 px-4 py-12 md:grid-cols-[1.15fr_0.85fr] md:gap-14 md:px-10 md:py-20">
         <div>
           <Reveal>
-            <h2 className="display text-[26px] md:text-[36px]">{t("What it costs.")}</h2>
+            <h2 className="display text-[30px] md:text-[46px] lg:text-[52px]">{t("What it costs.")}</h2>
             <p className="mt-3 max-w-[46ch] text-[15.5px] text-ink-2 leading-relaxed">
               {t("You only pay a small fee when you pay in, and you see it before you do. Nothing is added later.")}
             </p>
@@ -636,9 +536,9 @@ function Questions() {
   const { t } = useLang();
   return (
     <section id="questions" className="border-line border-b bg-sunk">
-      <div className="mx-auto grid max-w-[1240px] items-start gap-8 px-4 py-12 md:grid-cols-[0.8fr_1.2fr] md:gap-14 md:px-10 md:py-20">
+      <div className="mx-auto grid max-w-[1280px] items-start gap-8 px-4 py-12 md:grid-cols-[0.8fr_1.2fr] md:gap-14 md:px-10 md:py-20">
         <Reveal>
-          <h2 className="display text-[26px] md:text-[36px]">{t("Questions people ask.")}</h2>
+          <h2 className="display text-[30px] md:text-[46px] lg:text-[52px]">{t("Questions people ask.")}</h2>
         </Reveal>
         <Reveal wait={100} className="paper px-5 md:px-6 [&>details:last-child]:border-b-0">
           {faqs(t)
@@ -785,7 +685,7 @@ export function Landing() {
       {/* HERO SECTION: index.html's <template id="first-hero"> is a copy of this, made from the built page */}
       <section className="relative border-line border-b bg-white">
         <header className="relative z-20 border-line border-b bg-white">
-          <div className="mx-auto flex h-[58px] max-w-[1240px] items-center justify-between gap-3 px-4 md:px-10">
+          <div className="mx-auto flex h-[58px] max-w-[1280px] items-center justify-between gap-3 px-4 md:px-10">
             <Brand />
             <nav aria-label="Site" className="hidden items-center gap-6 font-medium text-[13.5px] text-ink-2 lg:flex">
               <a href="#how" className="transition-colors hover:text-ink">
@@ -824,7 +724,7 @@ export function Landing() {
           </div>
         </header>
 
-        <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 pt-8 pb-12 md:px-10 md:pt-12 md:pb-18 lg:grid-cols-[1fr_1.08fr] lg:gap-12">
+        <div className="mx-auto grid max-w-[1280px] items-center gap-8 px-4 pt-8 pb-12 md:px-10 md:pt-12 md:pb-18 lg:grid-cols-[1fr_1.12fr] lg:gap-14">
           <div ref={heroText}>
             <div className="line-up mb-4">
               <span className="inline-flex items-center gap-2 rounded-[5px] border border-line bg-sunk px-2.5 py-1 font-medium text-[11.5px] text-ink-2">
@@ -832,11 +732,11 @@ export function Landing() {
                 {t("No one can edit the book.")}
               </span>
             </div>
-            <h1 className="display line-up text-[34px] md:text-[clamp(38px,3.7vw,50px)]">
+            <h1 className="display line-up text-[40px] leading-[1.04] md:text-[clamp(48px,5vw,72px)]">
               {t("Ajo, without the ").trim()} <span className="text-hot">wahala.</span>
             </h1>
             <p
-              className="line-up mt-4 max-w-[44ch] text-[15.5px] text-ink-2 leading-relaxed md:text-[16.5px]"
+              className="line-up mt-5 max-w-[44ch] text-[16.5px] text-ink-2 leading-relaxed md:text-[18.5px]"
               style={delay(120)}
             >
               {t(
@@ -846,14 +746,14 @@ export function Landing() {
             <div className="line-up mt-6 flex flex-wrap gap-2.5" style={delay(220)}>
               <Door
                 to="/start"
-                className="btn-ink inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[6px] px-5 font-semibold text-[14px] sm:w-auto"
+                className="btn-ink inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[12px] px-7 font-semibold text-[15.5px] sm:w-auto"
               >
                 {t("Start a circle")}
                 <Icon name="arrow" size={15} />
               </Door>
               <a
                 href="/demo"
-                className="btn-line inline-flex min-h-[42px] w-full items-center justify-center rounded-[6px] border border-line bg-white px-5 font-semibold text-[14px] text-ink transition-colors hover:border-ink/30 hover:bg-sunk sm:w-auto"
+                className="btn-line inline-flex min-h-[50px] w-full items-center justify-center rounded-[12px] border border-line bg-white px-7 font-semibold text-[15.5px] text-ink transition-colors hover:border-ink/30 hover:bg-sunk sm:w-auto"
               >
                 {t("Try the live demo")}
               </a>
@@ -881,7 +781,7 @@ export function Landing() {
           </div>
 
           <div className="line-up relative pb-6 md:pb-0" style={delay(400)}>
-            <div className="overflow-hidden rounded-[20px] bg-sunk shadow-[0_28px_60px_-30px_rgb(11_34_87/0.5)]">
+            <div className="overflow-hidden rounded-[28px] bg-sunk shadow-[0_34px_70px_-32px_rgb(11_34_87/0.55)]">
               <img
                 src="/img/hero/circle-960.webp"
                 srcSet="/img/hero/circle-640.webp 640w, /img/hero/circle-960.webp 960w, /img/hero/circle-1400.webp 1400w"
@@ -936,27 +836,22 @@ export function Landing() {
 
           {/* Default & Missed-Payment Safeguards — 4-Column Enterprise Card Grid */}
           <section className="border-line border-b bg-white">
-            <div className="mx-auto max-w-[1240px] px-4 py-12 md:px-10 md:py-20">
+            <div className="mx-auto max-w-[1280px] px-4 py-16 md:px-10 md:py-28">
               <Reveal>
-                <h2 className="display max-w-[18ch] text-[26px] md:text-[36px]">
+                <h2 className="display max-w-[18ch] text-[30px] md:text-[46px] lg:text-[52px]">
                   {t("What happens if someone stops paying?")}
                 </h2>
               </Reveal>
               <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {stops.map(([icon, h, d], i) => (
-                  <li key={h} className="paper flex flex-col p-5">
+                  <li key={h} className="paper flex flex-col p-6 md:p-7">
                     <Reveal wait={i * 80}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono font-semibold text-[12px] text-hot">0{i + 1}</span>
-                        <span
-                          aria-hidden
-                          className="grid size-7 place-items-center rounded-[5px] border border-line bg-sunk text-ink-2"
-                        >
-                          <Icon name={icon} size={14} />
-                        </span>
+                        <FeatureArt icon={icon} />
                       </div>
-                      <h3 className="mt-3.5 font-semibold text-[16px] tracking-[-0.015em]">{h}</h3>
-                      <p className="mt-1.5 text-[13.5px] text-ink-2 leading-relaxed">{d}</p>
+                      <h3 className="mt-5 font-bold text-[18px] tracking-[-0.02em]">{h}</h3>
+                      <p className="mt-2 text-[15px] text-ink-2 leading-relaxed">{d}</p>
                     </Reveal>
                   </li>
                 ))}
@@ -966,30 +861,44 @@ export function Landing() {
 
           {/* Platform Capabilities Bento + Mobile Ring Showcase */}
           <section className="border-line border-b bg-sunk">
-            <div className="mx-auto max-w-[1240px] px-4 py-12 md:px-10 md:py-20">
+            <div className="mx-auto max-w-[1280px] px-4 py-16 md:px-10 md:py-28">
               <Reveal>
-                <h2 className="display max-w-[18ch] text-[26px] md:text-[36px]">
+                <h2 className="display max-w-[18ch] text-[30px] md:text-[46px] lg:text-[52px]">
                   {t("A real product. Not a spreadsheet with a logo.")}
                 </h2>
               </Reveal>
-              <div className="mt-8 grid items-start gap-6 lg:mt-10 lg:grid-cols-[310px_minmax(0,1fr)] lg:gap-8">
-                <Reveal wait={80} className="paper bg-white p-5">
-                  <div className="mx-auto max-w-[260px]">
-                    <Phone src="/demo/circles/office" />
-                  </div>
+              <div className="mt-10 grid items-start gap-6 lg:mt-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-10">
+                <Reveal wait={80} className="lg:sticky lg:top-24">
+                  <a
+                    href="/demo"
+                    className="group relative block overflow-hidden rounded-[28px] bg-[#d9dadc] shadow-[0_30px_70px_-34px_rgb(11_34_87/0.55)]"
+                  >
+                    <img
+                      src="/img/hero/held-800.webp"
+                      srcSet="/img/hero/held-520.webp 520w, /img/hero/held-800.webp 800w, /img/hero/held-1000.webp 1000w"
+                      sizes="(min-width: 1024px) 520px, 100vw"
+                      width="1000"
+                      height="1250"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="block aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                    />
+                    <span className="hero-chip absolute right-4 bottom-4 left-4 justify-between md:right-6 md:bottom-6 md:left-6">
+                      <span className="font-semibold text-[14px] text-ink">{t("Try the live demo")}</span>
+                      <span className="grid size-9 place-items-center rounded-full bg-hot text-white">
+                        <Icon name="arrow" size={16} />
+                      </span>
+                    </span>
+                  </a>
                 </Reveal>
-                <ul className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                <ul className="grid gap-4 sm:grid-cols-2">
                   {features.map(([h, d], i) => (
-                    <li key={h} className="paper p-4">
+                    <li key={h} className="paper p-6">
                       <Reveal wait={(i % 3) * 60}>
-                        <span
-                          aria-hidden
-                          className="grid size-7 place-items-center rounded-[5px] border border-line bg-sunk text-ink-2"
-                        >
-                          <Icon name={featureIcons[i % featureIcons.length]!} size={14} />
-                        </span>
-                        <h3 className="mt-2.5 font-semibold text-[15px] tracking-[-0.01em]">{h}</h3>
-                        <p className="mt-1 text-[13.5px] text-ink-2 leading-relaxed">{d}</p>
+                        <FeatureArt icon={featureIcons[i % featureIcons.length]!} />
+                        <h3 className="mt-4 font-bold text-[17px] tracking-[-0.02em] md:text-[18px]">{h}</h3>
+                        <p className="mt-1.5 text-[14.5px] text-ink-2 leading-relaxed md:text-[15px]">{d}</p>
                       </Reveal>
                     </li>
                   ))}
@@ -1000,10 +909,12 @@ export function Landing() {
 
           {/* Cryptographic & Ledger Trust Architecture */}
           <section id="trust" className="border-line border-b bg-white">
-            <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 py-12 md:grid-cols-[1.1fr_0.9fr] md:gap-14 md:px-10 md:py-20">
+            <div className="mx-auto grid max-w-[1280px] items-center gap-8 px-4 py-12 md:grid-cols-[1.1fr_0.9fr] md:gap-14 md:px-10 md:py-20">
               <div>
                 <Reveal>
-                  <h2 className="display text-[26px] md:text-[36px]">{t("Why anybody should trust it.")}</h2>
+                  <h2 className="display text-[30px] md:text-[46px] lg:text-[52px]">
+                    {t("Why anybody should trust it.")}
+                  </h2>
                 </Reveal>
                 <ul className="mt-6 divide-y divide-line border-line border-t">
                   {trust.map(([icon, h, d], i) => (
@@ -1063,7 +974,7 @@ export function Landing() {
 
           {/* Executive Call-to-Action Banner */}
           <section className="bg-white">
-            <div className="mx-auto max-w-[1240px] px-4 py-12 md:px-10 md:py-16">
+            <div className="mx-auto max-w-[1280px] px-4 py-12 md:px-10 md:py-16">
               <div className="paper flex flex-wrap items-center justify-between gap-6 bg-sunk/60 px-6 py-8 md:px-10 md:py-10">
                 <Reveal className="max-w-[52ch]">
                   <h2 className="display text-[24px] md:text-[32px]">
@@ -1088,8 +999,8 @@ export function Landing() {
             </div>
           </section>
 
-          <footer className="bg-[#0b0f17] text-white">
-            <div className="mx-auto grid max-w-[1240px] gap-8 px-4 pt-12 pb-8 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-10 md:pt-14">
+          <footer className="bg-[linear-gradient(180deg,#0b2257_0%,#071739_100%)] text-white">
+            <div className="mx-auto grid max-w-[1280px] gap-8 px-4 pt-12 pb-8 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-10 md:pt-14">
               <div>
                 <Brand light />
                 <p className="mt-3 max-w-[34ch] text-[13.5px] text-white/70 leading-relaxed">
@@ -1147,7 +1058,7 @@ export function Landing() {
                 </nav>
               ))}
             </div>
-            <div className="mx-auto grid max-w-[1240px] gap-2 border-white/10 border-t px-4 py-5 text-[12px] text-white/55 md:px-10">
+            <div className="mx-auto grid max-w-[1280px] gap-2 border-white/10 border-t px-4 py-5 text-[12px] text-white/55 md:px-10">
               <span>
                 {t(
                   "Ajo runs in Paystack test mode and never holds real money. A live launch would need a licensed payments partner.",

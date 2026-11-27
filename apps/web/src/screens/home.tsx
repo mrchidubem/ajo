@@ -17,6 +17,7 @@ import { inked, useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
 import { Seal, SealMeter } from "../ui/seal";
+import { Brand } from "../ui/brand";
 import { InstallBand } from "../ui/phone";
 import { DebtsBand, PotBand, ReadAloud } from "./bits";
 
@@ -224,7 +225,7 @@ export function Home() {
               </div>
 
               <div className="grid items-stretch gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-                <section className="vault-card relative overflow-hidden p-4 md:p-6">
+                <section className="vault-card relative overflow-hidden p-5 md:p-7">
                   <svg
                     aria-hidden
                     viewBox="0 0 200 200"
@@ -251,7 +252,7 @@ export function Home() {
                         {h.savedCircles === 1 ? t("Across 1 circle") : t("Across {n} circles", { n: h.savedCircles })}
                       </span>
                     </div>
-                    <p className="display mt-2 text-[30px] text-white tabular-nums leading-none md:text-[40px]">
+                    <p className="display mt-2.5 text-[34px] text-white tabular-nums leading-none md:text-[46px]">
                       {shownNaira(h.savedThisYearMinor)}
                     </p>
                     <p className="mt-2.5 truncate text-[13px] text-white/75 md:text-[14px]">{nextLine}</p>
@@ -335,7 +336,7 @@ export function Home() {
                 </div>
               </div>
 
-              <nav aria-label={t("Your circles")} className="mt-3.5 grid grid-cols-4 gap-2 md:mt-4 md:gap-3">
+              <nav aria-label={t("Your circles")} className="mt-4 grid grid-cols-4 gap-2.5 md:gap-3">
                 {quickActions.map(([to, label, icon]) => (
                   <Link key={to} to={to} className="action-tile">
                     <span aria-hidden className="action-icon">
@@ -674,9 +675,7 @@ function Receipt({ row, onClose }: { row: PaymentRowDto; onClose: () => void }) 
     >
       <div className="paper sheet p-5 shadow-xl">
         <div className="flex items-center justify-between border-line border-b pb-3.5">
-          <span className="display text-[20px]">
-            ajo<span className="text-hot">.</span>
-          </span>
+          <Brand size={26} />
           <span className="font-mono text-[11.5px] text-muted">
             #{shortRef(row.reference).replace(/^ajo_/, "").slice(0, 8).toUpperCase()}
           </span>

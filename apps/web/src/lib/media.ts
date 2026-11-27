@@ -133,7 +133,7 @@ export async function ringCard(c: CardInput) {
     const span = ((Math.PI * 2) / n) * 0.86;
     const start = (i / n) * Math.PI * 2 - Math.PI / 2 + ((Math.PI * 2) / n - span) / 2;
     const fontSize = Math.min(58, Math.floor((span * radius) / (text.length * 0.72)));
-    x.font = `800 ${fontSize}px "Archivo Variable", Arial, sans-serif`;
+    x.font = `800 ${fontSize}px "Plus Jakarta Sans Variable", Arial, sans-serif`;
     x.textBaseline = "middle";
     x.textAlign = "center";
     const letters = [...text];
@@ -165,15 +165,15 @@ export async function ringCard(c: CardInput) {
   x.font = '400 30px "Courier Prime", Consolas, monospace';
   x.fillText(c.headline, mid, mid - 100, 560);
   x.fillStyle = "#0d0d0d";
-  x.font = '800 110px "Archivo Variable", Arial, sans-serif';
+  x.font = '800 110px "Plus Jakarta Sans Variable", Arial, sans-serif';
   x.fillText(c.amount, mid, mid, 600);
-  x.font = '700 40px "Archivo Variable", Arial, sans-serif';
+  x.font = '700 40px "Plus Jakarta Sans Variable", Arial, sans-serif';
   x.fillText(c.circle, mid, mid + 90, 560);
   x.fillStyle = "#5f5f64";
   x.font = '400 26px "Courier Prime", Consolas, monospace';
   x.fillText(c.footer, mid, mid + 150, 560);
   x.fillStyle = "#0d0d0d";
-  x.font = '800 44px "Archivo Variable", Arial, sans-serif';
+  x.font = '800 44px "Plus Jakarta Sans Variable", Arial, sans-serif';
   x.textAlign = "left";
   x.fillText("ajo", 44, size - 54);
   x.fillStyle = "#1f4fd8";

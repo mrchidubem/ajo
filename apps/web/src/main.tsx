@@ -6,6 +6,7 @@ import { languageReady } from "./lib/lang";
 import "./lib/install";
 import { applyLowData } from "./lib/low-data";
 import { InkFilter, PageLoading } from "./ui";
+import { Brand } from "./ui/brand";
 import { looksSignedIn, RequireSession, SessionProvider, useSession } from "./lib/session";
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })));
@@ -97,8 +98,8 @@ function NotOpenYet() {
   return (
     <main className="grid min-h-svh place-items-center bg-sunk p-6 text-ink">
       <div className="paper max-w-[540px] p-7 sm:p-9">
-        <a href="/" className="display text-[21px] tracking-[-0.045em]">
-          ajo<span className="text-hot">.</span>
+        <a href="/" aria-label="Ajo">
+          <Brand />
         </a>
         <h1 className="display mt-5 text-[28px] md:text-[36px]">Real accounts aren't open yet.</h1>
         <p className="mt-2.5 max-w-[46ch] text-[14.5px] text-ink-2 leading-relaxed">
