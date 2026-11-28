@@ -131,8 +131,8 @@ export function Circles() {
           const count = (f: CircleFilter) => (f === "all" ? list.length : list.filter((c) => c.status === f).length);
           const tabs: [CircleFilter, string][] = [
             ["all", t("All")],
-            ["running", t("Running")],
-            ["forming", t("Forming")],
+            ["running", t("Active")],
+            ["forming", t("Filling up")],
             ["finished", t("Finished")],
           ];
           const shown = show === "all" ? list : list.filter((c) => c.status === show);
@@ -247,7 +247,7 @@ function RingPreview({ draft }: { draft: Draft }) {
   const count = Math.min(Math.max(draft.size || 2, 2), 50);
   const pot = kobo * count;
   const seats = Array.from({ length: count }, (_, i) =>
-    i === 0 ? t("Your seat") : count > 8 ? String(i + 1) : t("Seat {n}", { n: i + 1 }),
+    i === 0 ? t("Your turn") : count > 8 ? String(i + 1) : t("Turn {n}", { n: i + 1 }),
   );
   const rounds = draft.frequency === "weekly" ? t("{n} weeks", { n: count }) : t("{n} months", { n: count });
   return (
@@ -287,9 +287,10 @@ function RingPreview({ draft }: { draft: Draft }) {
             ...(draft.moneyMode === "online" && draft.holdbackPct > 0
               ? [
                   [
-                    t("The first person gets"),
-                    t("{amount} now, the rest as they finish paying", {
-                      amount: naira(pot - holdbackMinor(pot, draft.holdbackPct, kobo * (count - 1))),
+                    t("Turn {n}", { n: 1 }),
+                    t("Turn 1 gets {now} on their turn, and {rest} more once they've paid every time.", {
+                      now: naira(pot - holdbackMinor(pot, draft.holdbackPct, kobo * (count - 1))),
+                      rest: naira(holdbackMinor(pot, draft.holdbackPct, kobo * (count - 1))),
                     }),
                   ],
                 ]
@@ -322,7 +323,8 @@ function CircleBuilder({
   cancel?: ReactNode;
 }) {
   const { t } = useLang();
-  const [more, setMore] = useState(false);
+  // the protection settings (grace days, holdback) are why people trust a circle: open from the start
+  const [more, setMore] = useState(true);
   const moreHasError = !!(f.fields.startsOn || f.fields.graceDays || f.fields.holdbackPct);
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
@@ -581,18 +583,24 @@ export function CircleDetail() {
           t("{n} members", { n: d.members.length }),
           t("Started {date}", { date: dayShort(c.startsOn) }),
         ].join(" · ");
-        const tabs = [
-          ["", t("Overview")],
-          ["members", t("Members")],
-          ["schedule", t("Schedule")],
-          ["statement", t("Statement")],
-          ["book", t("Sealed book")],
-          ["turns", t("Turns")],
-          ...(c.moneyMode === "cash" ? ([["cash", t("Cash")]] as const) : []),
-          ["messages", t("Wall")],
-          ["disputes", t("Problems")],
-          ["settings", t("Settings")],
-        ] as const;
+        // six tabs; the pages that belong together sit under one, with a small switch between them
+        const groups: [string, string[]][] = [
+          [t("Overview"), [""]],
+          [t("Members"), ["members"]],
+          [t("Money"), ["statement", "book", ...(c.moneyMode === "cash" ? ["cash"] : [])]],
+          [t("Turns"), ["schedule", "turns"]],
+          [t("Chat"), ["messages"]],
+          [t("Settings"), ["settings", "disputes"]],
+        ];
+        const pageName: Record<string, string> = {
+          statement: t("Statement"),
+          book: t("Proof"),
+          cash: t("Cash"),
+          schedule: t("Who receives when"),
+          turns: t("Swaps and votes"),
+          settings: t("Settings"),
+          disputes: t("Payment help"),
+        };
         const off = (path: string) => {
           const name = { turns: "swaps", messages: "messages", disputes: "disputes", cash: "cash" }[path];
           return !!name && me.featuresOff.includes(name);
@@ -613,13 +621,43 @@ export function CircleDetail() {
                   </div>
                   <ShareRing d={d} />
                 </div>
-                <CircleTabs label={c.name} tabs={tabs.filter(([path]) => !off(path))} id={id} />
+                <CircleTabs
+                  label={c.name}
+                  groups={groups
+                    .map(([name, pages]) => [name, pages.filter((p) => !off(p))] as [string, string[]])
+                    .filter(([, pages]) => pages.length > 0)}
+                  current={tab ?? ""}
+                  id={id}
+                />
               </div>
             </Cover>
             <PotDay d={d} />
             {!tab && <Overview d={d} id={id} reload={detail.reload} />}
             {tab && (
               <div className="mx-auto mt-3.5 max-w-[1240px] md:mt-6">
+                {(() => {
+                  const pages = (groups.find(([, p]) => p.includes(tab))?.[1] ?? []).filter((p) => !off(p));
+                  return pages.length > 1 ? (
+                    <div
+                      role="tablist"
+                      aria-label={c.name}
+                      className="segmented mb-4 md:mb-5"
+                      style={{ gridTemplateColumns: `repeat(${pages.length}, minmax(0, 1fr))` }}
+                    >
+                      {pages.map((p) => (
+                        <Link
+                          key={p}
+                          role="tab"
+                          aria-selected={tab === p}
+                          to={`/circles/${id}/${p}`}
+                          className={`segmented-item ${tab === p ? "on" : ""}`}
+                        >
+                          <span className="truncate">{pageName[p]}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null;
+                })()}
                 {tab === "members" && <MembersTab d={d} id={id} />}
                 {tab === "schedule" && <ScheduleTab d={d} />}
                 {tab === "statement" && <StatementTab id={id} />}
@@ -638,7 +676,12 @@ export function CircleDetail() {
   );
 }
 
-function CircleTabs({ label, tabs, id }: { label: string; tabs: readonly (readonly [string, string])[]; id: string }) {
+function CircleTabs({
+  label,
+  groups,
+  current,
+  id,
+}: { label: string; groups: [string, string[]][]; current: string; id: string }) {
   const nav = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   // biome-ignore lint/correctness/useExhaustiveDependencies: run when the open tab changes
@@ -665,20 +708,22 @@ function CircleTabs({ label, tabs, id }: { label: string; tabs: readonly (readon
       aria-label={label}
       className="no-bar -mx-4 flex overflow-x-auto border-line border-t px-4 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-56px),transparent)] md:mx-0 md:px-0 md:[mask-image:none]"
     >
-      {tabs.map(([path, name]) => (
-        <NavLink
-          key={path}
-          to={`/circles/${id}${path ? `/${path}` : ""}`}
-          end
-          className={({ isActive }) =>
-            `flex min-h-10 items-center whitespace-nowrap border-b-2 px-3 font-medium text-[13.5px] transition-colors first:pl-0 md:px-3.5 md:first:pl-0 ${
-              isActive ? "border-hot font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
-            }`
-          }
-        >
-          {name}
-        </NavLink>
-      ))}
+      {groups.map(([name, pages]) => {
+        const open = pages.includes(current);
+        const first = pages[0] ?? "";
+        return (
+          <Link
+            key={name}
+            to={`/circles/${id}${first ? `/${first}` : ""}`}
+            aria-current={open ? "page" : undefined}
+            className={`flex min-h-11 items-center whitespace-nowrap border-b-2 px-3.5 font-medium text-[14px] transition-colors first:pl-0 md:px-4 md:first:pl-0 ${
+              open ? "border-hot font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
+            }`}
+          >
+            {name}
+          </Link>
+        );
+      })}
       <span aria-hidden data-tail className="shrink-0" />
     </nav>
   );
@@ -805,11 +850,9 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
         <Cover>
           <div className="grid items-center gap-6 border-line border-t py-6 md:py-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-12">
             <div>
-              <p className="display text-[21px] md:text-[25px]">
-                {t("Every member has received. The ring is closed.")}
-              </p>
+              <p className="display text-[21px] md:text-[25px]">{t("Everyone has received their pot.")}</p>
               <p className="mt-4 text-[14px]">
-                {t("In the pool")}: <b className="num font-bold">{naira(d.circle.poolBalanceMinor)}</b>
+                {t("Collected so far")}: <b className="num font-bold">{naira(d.circle.poolBalanceMinor)}</b>
               </p>
               <Link
                 to={`/circles/${id}/statement`}
@@ -904,7 +947,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
               <p className={`text-[13px] ${days < 0 ? "font-bold text-hot" : "text-muted"}`}>
                 {days < 0
                   ? t("{n} days late. {name} is waiting.", { n: -days, name: firstName(cur.recipientName) })
-                  : t("Due {date}", { date: dayFull(cur.dueOn) })}
+                  : t("Due {date}", { date: dayLong(cur.dueOn) })}
               </p>
               {d.circle.moneyMode === "online" && (
                 <Link
@@ -1005,7 +1048,9 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
                 ) : (
                   <span className="flex flex-wrap items-center justify-end gap-2">
                     {canRemind(m) && <RemindButton m={m} circleId={id} reload={reload} />}
-                    <Badge tone={m.overdue ? "danger" : "hot"}>{m.overdue ? t("Late") : t("Due")}</Badge>
+                    <Badge tone={m.overdue ? "danger" : m.isMe ? "warn" : "none"}>
+                      {m.overdue ? t("Late") : m.isMe ? t("You owe") : t("Not yet")}
+                    </Badge>
                   </span>
                 )}
               </li>
@@ -1026,7 +1071,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
           >
             <div className="flex items-center justify-between gap-3 border-line border-b px-4 py-3.5 md:px-5">
               <div>
-                <p className="tiny-caps text-muted">{t("In the pool")}</p>
+                <p className="tiny-caps text-muted">{t("Collected so far")}</p>
                 <p className="display mt-1 text-[22px] text-ink tracking-[-0.03em]">
                   {naira(d.circle.poolBalanceMinor)}
                 </p>
@@ -1045,7 +1090,10 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
                   `${naira(d.circle.contributionMinor)} / ${d.circle.frequency === "weekly" ? t("wk") : t("mo")}`,
                 ],
                 [t("Days of grace"), String(d.circle.graceDays)],
-                [t("Held back from early pots"), d.circle.holdbackPct ? `${d.circle.holdbackPct}%` : t("Nothing")],
+                [
+                  t("Held back from early pots"),
+                  d.circle.holdbackPct ? t("Up to {pct}%", { pct: d.circle.holdbackPct }) : t("Nothing"),
+                ],
                 [t("Owner"), d.circle.ownerName],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 py-2.5">
@@ -1347,7 +1395,7 @@ function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
               <th className={th}>{t("Turn")}</th>
               <th className={th}>{t("This cycle")}</th>
               <th className={th}>{t("Received")}</th>
-              <th className={th}>{t("On time")}</th>
+              <th className={th}>{t("Paid on time")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -1369,13 +1417,15 @@ function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
                   {m.status === "paid" ? (
                     <Badge tone="good">{t("Paid")}</Badge>
                   ) : (
-                    <Badge tone={m.overdue ? "danger" : "hot"}>{m.overdue ? t("Late") : t("Due")}</Badge>
+                    <Badge tone={m.overdue ? "danger" : m.isMe ? "warn" : "none"}>
+                      {m.overdue ? t("Late") : m.isMe ? t("You owe") : t("Not yet")}
+                    </Badge>
                   )}
                 </td>
                 <td className={`${td} text-ink-2`} data-c="sub" data-label={t("Received")}>
                   {m.receivedAt ? moment(m.receivedAt) : t("Not yet")}
                 </td>
-                <td className={`${td} num text-ink-2`} data-c="sub" data-label={t("On time")}>
+                <td className={`${td} num text-ink-2`} data-c="sub" data-label={t("Paid on time")}>
                   {t("{a} of {b}", { a: m.paidOnTime, b: m.paidTotal })}
                 </td>
               </tr>
@@ -1415,7 +1465,7 @@ function ScheduleTab({ d }: { d: CircleDetailDto }) {
                     ? t("Received on {date}", { date: moment(y.paidOutAt) })
                     : now
                       ? t("Receives when the cycle closes")
-                      : t("Due {date}", { date: dayShort(y.dueOn) })}
+                      : t("Receives {date}", { date: dayShort(y.dueOn) })}
                 </span>
               </span>
               <span className="num text-right font-medium text-[15px]">
@@ -1448,7 +1498,7 @@ function StatementTab({ id }: { id: string }) {
         <div className="grid gap-4">
           <section className="paper grid grid-cols-2 divide-y divide-line md:grid-cols-4 md:divide-x md:divide-y-0">
             <div className="p-4 md:px-5">
-              <Stat label={t("In the pool")} value={naira(s.balanceMinor)} icon="bank" />
+              <Stat label={t("Collected so far")} value={naira(s.balanceMinor)} icon="bank" />
             </div>
             <div className="border-line border-l p-4 md:px-5">
               <Stat label={t("Paid in, all time")} value={naira(s.paidInMinor)} icon="up" />
@@ -1562,7 +1612,7 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
             [t("Owner"), c.ownerName],
             [t("Reminders"), t("3 days and 1 day before")],
             [t("Days of grace"), String(c.graceDays)],
-            [t("Held back from early pots"), c.holdbackPct ? `${c.holdbackPct}%` : t("Nothing")],
+            [t("Held back from early pots"), c.holdbackPct ? t("Up to {pct}%", { pct: c.holdbackPct }) : t("Nothing")],
             [t("How the money moves"), c.moneyMode === "cash" ? t("Cash, with a collector") : t("Through Ajo")],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 py-3 text-[14px]">
@@ -2160,6 +2210,14 @@ export function Invite() {
                 <p className="mt-1.5 text-[14.5px] text-ink-2">
                   {t("This is what happens, so nobody else loses money.")}
                 </p>
+                <a
+                  href="/protection"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 font-semibold text-[14px] text-hot hover:underline"
+                >
+                  {t("Read how Ajo protects your money")} <Icon name="arrow" size={14} />
+                </a>
                 <ol className="mt-5 grid gap-3">
                   {[
                     i.graceDays
@@ -2167,10 +2225,13 @@ export function Invite() {
                       : t("There are no days of grace: a payment is late the day after it's due."),
                     ...(i.holdbackPct
                       ? [
-                          t("{pct}% of an early pot ({amount}) is held back until you've paid everything.", {
-                            pct: i.holdbackPct,
-                            amount: naira(Math.round((pot * i.holdbackPct) / 100)),
-                          }),
+                          t(
+                            "Up to {pct}% of your pot ({amount}) waits until you've finished paying, never more than you still owe. The last person has none held back.",
+                            {
+                              pct: i.holdbackPct,
+                              amount: naira(Math.round((pot * i.holdbackPct) / 100)),
+                            },
+                          ),
                         ]
                       : []),
                     t("What you owe is taken from your own pot first."),
@@ -2351,7 +2412,7 @@ function InviteBody({ i }: { i: InviteDto }) {
         {[
           [t("First payment"), dayLong(i.startsOn)],
           [t("Days of grace"), String(i.graceDays)],
-          [t("Held back from early pots"), i.holdbackPct ? `${i.holdbackPct}%` : t("Nothing")],
+          [t("Held back from early pots"), i.holdbackPct ? t("Up to {pct}%", { pct: i.holdbackPct }) : t("Nothing")],
           [t("How the money moves"), i.moneyMode === "cash" ? t("Cash, with a collector") : t("Through Ajo")],
           [t("Your turn"), i.turnMode === "choose" ? t("You pick it") : t("The owner sets it")],
         ].map(([k, v]) => (

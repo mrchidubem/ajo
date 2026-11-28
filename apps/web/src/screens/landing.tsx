@@ -166,7 +166,7 @@ function Story() {
     t("Bola pays. Nobody had to call."),
     t("Blessing pays too, like everybody else."),
     t("Dayo pays from the bus."),
-    t("Efe pays last. That closes the ring."),
+    t("Efe pays last. Everyone has paid."),
     t("₦50,000 goes to Blessing. Once."),
   ];
   const last = beats.length - 1;
@@ -278,7 +278,7 @@ function Story() {
           <div className="cover-pod order-1 p-5 md:order-2 md:p-6">
             <SealedRingClassic seed="office" forceLightTheme>
               <NameRingClassic names={MEMBERS} unpaid={unpaid} label={beats[last]!}>
-                <p className="tiny-caps text-muted">{step >= last ? t("Sent to Blessing") : t("In the pot")}</p>
+                <p className="tiny-caps text-muted">{step >= last ? t("Sent to Blessing") : t("Collected so far")}</p>
                 <p className="display my-1.5 text-[length:min(10cqi,46px)] tabular-nums">
                   <CountTo value={paid * 1_000_000} />
                 </p>
@@ -357,7 +357,7 @@ function Comparison() {
             <div className="paper-head flex items-center justify-between gap-3 px-5 py-3">
               <div className="flex items-center gap-2.5">
                 <Brand />
-                <span className="text-[14.5px] text-muted">· {t("With Ajo.")}</span>
+                <span className="text-[14.5px] text-muted">{t("With Ajo.")}</span>
               </div>
               <Badge tone="good">{t("Cycle {a} of {b}", { a: 2, b: 5 })}</Badge>
             </div>
@@ -510,8 +510,9 @@ function Cost() {
         <Reveal wait={100}>
           <div className="paper mx-auto w-full max-w-[420px]">
             <div className="paper-head flex items-center justify-between gap-3 px-5 py-3">
-              <span className="font-semibold text-[15px]">{t("A {amount} payment", { amount: naira(amount) })}</span>
-              <Badge tone="none">Paystack</Badge>
+              <span className="font-semibold text-[15px]">
+                {t("Paying {amount} through Paystack", { amount: naira(amount) })}
+              </span>
             </div>
             <div className="p-5 md:p-6">
               <p className="display text-[30px] md:text-[34px]">{naira(amount + fee)}</p>
@@ -664,7 +665,7 @@ export function Landing() {
   const trust = [
     [
       "shield",
-      t("No one can edit the book."),
+      t("No one can change the record."),
       t(
         "Every kobo is written twice in a ledger that only ever grows. If the books don't balance, the database refuses the entry.",
       ),
@@ -727,7 +728,7 @@ export function Landing() {
             <div className="line-up mb-4">
               <span className="eyebrow">
                 <span aria-hidden className="size-1.5 rounded-full bg-hot" />
-                {t("No one can edit the book.")}
+                {t("No one can change the record.")}
               </span>
             </div>
             <h1 className="display line-up text-[40px] leading-[1.04] md:text-[clamp(48px,5vw,72px)]">
@@ -764,16 +765,16 @@ export function Landing() {
               style={delay(360)}
             >
               <div className="px-3.5 py-2.5">
-                <dt className="font-semibold text-[14.5px] text-ink">{t("Sealed book")}</dt>
-                <dd className="mt-0.5 num text-[14px] text-muted">SHA-256</dd>
+                <dt className="font-semibold text-[14.5px] text-ink">{t("Nobody can change the record")}</dt>
+                <dd className="mt-0.5 text-[13.5px] text-muted">{t("Checked on your own phone")}</dd>
               </div>
               <div className="px-3.5 py-2.5">
-                <dt className="font-semibold text-[14.5px] text-ink">{t("The statement")}</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-hot">{t("Balanced")}</dd>
+                <dt className="font-semibold text-[14.5px] text-ink">{t("Every naira adds up")}</dt>
+                <dd className="mt-0.5 text-[13.5px] text-muted">{t("The statement always balances")}</dd>
               </div>
               <div className="px-3.5 py-2.5">
-                <dt className="font-semibold text-[14.5px] text-ink">{t("Receipts anyone can scan")}</dt>
-                <dd className="mt-0.5 num text-[14px] text-muted">QR · Paystack</dd>
+                <dt className="font-semibold text-[14.5px] text-ink">{t("Receipts anyone can check")}</dt>
+                <dd className="mt-0.5 text-[13.5px] text-muted">{t("Scan the QR code")}</dd>
               </div>
             </dl>
           </div>
@@ -840,6 +841,13 @@ export function Landing() {
                 <h2 className="display max-w-[18ch] text-[30px] md:text-[46px] lg:text-[52px]">
                   {t("What happens if someone stops paying?")}
                 </h2>
+                <Link
+                  to="/protection"
+                  viewTransition
+                  className="mt-4 inline-flex items-center gap-1.5 font-semibold text-[15.5px] text-hot hover:underline"
+                >
+                  {t("Read how Ajo protects your money")} <Icon name="arrow" size={15} />
+                </Link>
               </Reveal>
               <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {stops.map(([icon, h, d], i) => (
@@ -935,7 +943,7 @@ export function Landing() {
                 <div className="paper mx-auto w-full max-w-[420px]">
                   <div className="paper-head flex items-center justify-between gap-3 px-5 py-3">
                     <Brand />
-                    <span className="num text-[14px] text-muted">#8F2C41 · SHA-256</span>
+                    <span className="num text-[14px] text-muted">#8F2C41</span>
                   </div>
                   <div className="p-5 md:p-6">
                     <div className="flex items-start justify-between gap-3 border-line border-b pb-4">
@@ -1011,6 +1019,7 @@ export function Landing() {
                     [
                       [t("How it works"), "#how"],
                       [t("Why trust it"), "#trust"],
+                      [t("How Ajo protects your money"), "/protection"],
                       [t("What it costs"), "#cost"],
                       [t("Questions"), "#questions"],
                       [t("Live demo"), "/demo"],
@@ -1066,6 +1075,123 @@ export function Landing() {
   );
 }
 
+/** How Ajo protects your money: the one place that says it all, in the website's own words. */
+export function Protection() {
+  const { t } = useLang();
+  const stops = [
+    [
+      t("They get a few days of grace."),
+      t("Life happens. The number of days is fixed before the circle starts, so nobody has to beg."),
+    ],
+    [
+      t("Part of their pot was held back."),
+      t("Whoever collects early leaves some behind until they finish paying. That money covers them first."),
+    ],
+    [t("The pot still goes out."), t("With what is really there. One person can't freeze everybody else's money.")],
+    [
+      t("The debt follows them."),
+      t("It comes out of their own pot, and they can't join another circle until it's paid."),
+    ],
+  ] as const;
+  const trust = [
+    [
+      t("No one can change the record."),
+      t(
+        "Every kobo is written twice in a ledger that only ever grows. If the books don't balance, the database refuses the entry.",
+      ),
+    ],
+    [t("The browser doesn't decide the amount."), t("The circle does. Nobody pays ₦1 and gets marked as paid.")],
+    [
+      t("A retry can't pay twice."),
+      t("One claim, one reference. Run the payout a hundred times and it still pays once."),
+    ],
+    [
+      t("Paystack's word gets checked."),
+      t("Every confirmation is signature-checked, then verified again before it counts."),
+    ],
+  ] as const;
+  const before = [
+    t("Only join with money you can spare every time."),
+    t("Know the people, and above all the owner."),
+    t("An early turn means the circle is trusting you. If you're new, a later turn is the safer start."),
+  ];
+  const block = (title: string, items: readonly (readonly [string, string])[]) => (
+    <section className="mt-10">
+      <h2 className="display text-[22px] md:text-[26px]">{title}</h2>
+      <ol className="mt-4 grid gap-3 md:grid-cols-2">
+        {items.map(([h, d], n) => (
+          <li key={h} className="paper flex gap-3.5 p-5">
+            <span className="num grid size-8 shrink-0 place-items-center rounded-full bg-[#334155] font-semibold text-[13px] text-white">
+              {n + 1}
+            </span>
+            <span>
+              <span className="block font-bold text-[16px] tracking-[-0.015em]">{h}</span>
+              <span className="mt-1 block text-[14.5px] text-ink-2 leading-relaxed">{d}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+  return (
+    <div className="landing min-h-svh bg-sunk text-ink">
+      <header className="shell-bar">
+        <div className="mx-auto flex h-[64px] max-w-[1080px] items-center justify-between gap-4 px-4 md:px-8">
+          <Link to="/" aria-label="Ajo home" viewTransition>
+            <Brand size={30} />
+          </Link>
+          <LangSelect />
+        </div>
+      </header>
+      <main className="mx-auto max-w-[1080px] px-4 py-10 md:px-8 md:py-16">
+        <span className="eyebrow">
+          <span aria-hidden />
+          {t("No one can change the record.")}
+        </span>
+        <h1 className="display mt-4 text-[34px] leading-[1.08] md:text-[52px]">{t("How Ajo protects your money")}</h1>
+        <p className="mt-4 max-w-[62ch] text-[16.5px] text-ink-2 leading-relaxed md:text-[18px]">
+          {t(
+            "Ajo can't make people honest. It makes sure one person's choices don't cost everyone else, and that nobody can change the record.",
+          )}
+        </p>
+        {block(t("What happens if someone stops paying?"), stops)}
+        {block(t("Why you can trust the record"), trust)}
+        <section className="mt-10">
+          <h2 className="display text-[22px] md:text-[26px]">{t("Before you join any circle")}</h2>
+          <ul className="mt-4 grid gap-3">
+            {before.map((line) => (
+              <li key={line} className="paper flex items-start gap-3 p-5 text-[15.5px] leading-relaxed">
+                <span
+                  aria-hidden
+                  className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-brand-tint text-hot"
+                >
+                  <Icon name="check" size={14} />
+                </span>
+                {line}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <div className="mt-12 flex flex-wrap gap-2.5">
+          <Door
+            to="/start"
+            className="btn-ink inline-flex min-h-[52px] items-center gap-2 rounded-full px-7 font-semibold text-[15.5px]"
+          >
+            {t("Start a circle")}
+            <Icon name="arrow" size={15} />
+          </Door>
+          <a
+            href="/demo"
+            className="btn-line inline-flex min-h-[52px] items-center rounded-full border border-line bg-white px-7 font-semibold text-[15.5px] text-ink"
+          >
+            {t("Try the live demo")}
+          </a>
+        </div>
+      </main>
+    </div>
+  );
+}
+
 export function NotFound() {
   const { t } = useLang();
   return (
@@ -1080,7 +1206,7 @@ export function NotFound() {
       </header>
       <main className="grid flex-1 place-items-center p-6">
         <div className="paper max-w-[520px] p-7 text-center sm:p-9">
-          <h1 className="display text-[26px] md:text-[32px]">{t("This page isn't in the book.")}</h1>
+          <h1 className="display text-[26px] md:text-[32px]">{t("This page doesn't exist.")}</h1>
           <Link
             to="/"
             className="mt-6 inline-flex min-h-[40px] items-center rounded-[6px] bg-hot px-5 font-semibold text-[15.5px] text-white transition-colors hover:bg-hot-2"

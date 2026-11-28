@@ -187,7 +187,13 @@ export function Settings() {
                       <Icon name={icon} size={16} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-[14px]">{t(name)}</span>
+                      <span className="block font-semibold text-[14px]">
+                        {name === "Preferences"
+                          ? t("Language and display")
+                          : name === "Your data"
+                            ? t("Download or delete your data")
+                            : t(name)}
+                      </span>
                       {summaries[name] && (
                         <span className="block truncate text-[12.5px] text-muted lg:hidden">{summaries[name]}</span>
                       )}

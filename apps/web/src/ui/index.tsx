@@ -770,7 +770,7 @@ export function Loading({ rows = 3 }: { rows?: number }) {
   const { t } = useLang();
   return (
     <div role="status" className="skel-wait mx-auto max-w-[1240px]">
-      <span className="sr-only">{t("Opening the book")}</span>
+      <span className="sr-only">{t("Loading")}</span>
       <ul className="paper overflow-hidden">
         {Array.from({ length: rows }, (_, i) => (
           <SkelRow key={i} i={i} />
@@ -783,7 +783,7 @@ export function PageLoading() {
   const { t } = useLang();
   return (
     <div role="status" className="skel-wait desk">
-      <span className="sr-only">{t("Opening the book")}</span>
+      <span className="sr-only">{t("Loading")}</span>
       <div className="mx-auto max-w-[1240px] md:pt-7">
         <div className="skel mb-4 hidden h-7 w-[46%] max-w-[420px] md:block" />
         <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">

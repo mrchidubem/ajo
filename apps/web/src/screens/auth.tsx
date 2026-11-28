@@ -72,7 +72,7 @@ function AuthFrame({
   const pillars = [
     [
       "shield",
-      t("No one can edit the book."),
+      t("No one can change the record."),
       t(
         "Every kobo is written twice in a ledger that only ever grows. If the books don't balance, the database refuses the entry.",
       ),

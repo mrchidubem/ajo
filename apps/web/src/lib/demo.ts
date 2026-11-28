@@ -425,7 +425,9 @@ function owed(): OwedDto[] {
 const home = (): HomeDto => ({
   owed: owed(),
   debts: [],
-  savedThisYearMinor: 11_000_000 + (state.officePaid ? 1_000_000 : 0),
+  savedThisYearMinor: paymentRows()
+    .filter((r) => r.kind === "paid")
+    .reduce((a, r) => a + r.amountMinor, 0),
   savedCircles: 3,
   nextPot: {
     circleId: "family",

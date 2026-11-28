@@ -41,6 +41,7 @@ const Home = page(homeScreens, "Home");
 const Payments = page(homeScreens, "Payments");
 const Landing = page(landing, "Landing");
 const NotFound = page(landing, "NotFound");
+const Protection = page(landing, "Protection");
 const Goals = page(tools, "Goals");
 const ReceiptCheck = page(tools, "ReceiptCheck");
 const SharedRecord = page(tools, "SharedRecord");
@@ -178,6 +179,7 @@ void ready.finally(() => {
                 <Route path="/invites/:token" element={open(<Invite />)} />
                 <Route path="/r/:token" element={open(<ReceiptCheck />)} />
                 <Route path="/status" element={open(<Status />)} />
+                <Route path="/protection" element={<Protection />} />
                 <Route path="/record/:token" element={open(<SharedRecord />)} />
                 <Route path="/start" element={open(<StartCircle />)} />
                 <Route path="/welcome" element={<Navigate to="/" replace />} />

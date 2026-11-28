@@ -279,11 +279,40 @@ function MoneyFlow() {
   );
 }
 
+/** On your own turn you both pay and receive on one day: one line says both, instead of "You owe. <your name>
+ * receives." beside "Your turn". */
+type MergedRow = UpcomingRowDto & { alsoPay?: number };
+function ownTurnsMerged(rows: UpcomingRowDto[], myName: string): MergedRow[] {
+  const pots = new Set(rows.filter((r) => r.kind === "pot").map((r) => `${r.circleId}|${r.date}`));
+  const pay = new Map(
+    rows
+      .filter((r) => (r.kind === "pay" || r.kind === "autopay") && r.recipientName === myName)
+      .map((r) => [`${r.circleId}|${r.date}`, r.amountMinor]),
+  );
+  return rows
+    .filter(
+      (r) =>
+        !(
+          (r.kind === "pay" || r.kind === "autopay") &&
+          r.recipientName === myName &&
+          pots.has(`${r.circleId}|${r.date}`)
+        ),
+    )
+    .map((r) =>
+      r.kind === "pot" && pay.has(`${r.circleId}|${r.date}`)
+        ? { ...r, alsoPay: pay.get(`${r.circleId}|${r.date}`) }
+        : r,
+    );
+}
+
 /** Computers: the next few payments and pots, beside your circles. */
 function ComingUpPanel() {
   const { t } = useLang();
   const q = useQuery<{ rows: UpcomingRowDto[] }>("/me/upcoming");
-  const rows = (q.data?.rows ?? []).filter((r) => r.kind !== "paid").slice(0, 5);
+  const me = useMe();
+  const rows = ownTurnsMerged(q.data?.rows ?? [], me.name)
+    .filter((r) => r.kind !== "paid")
+    .slice(0, 5);
   return (
     <section aria-labelledby="home-coming">
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
@@ -329,13 +358,18 @@ function ComingUpPanel() {
                         {r.circle}
                       </span>
                       <span className="block truncate text-[13px] text-muted">
-                        {pot
-                          ? t("Your turn. The pot comes to you.")
-                          : r.kind === "autopay"
-                            ? t("Autopay")
-                            : r.recipientName
-                              ? t("You owe. {name} receives.", { name: r.recipientName })
-                              : t("You owe")}
+                        {pot && r.alsoPay
+                          ? t("Your turn: you pay {amount} and receive {pot}.", {
+                              amount: naira(r.alsoPay),
+                              pot: naira(r.amountMinor),
+                            })
+                          : pot
+                            ? t("Your turn. The pot comes to you.")
+                            : r.kind === "autopay"
+                              ? t("Autopay will pay")
+                              : r.recipientName
+                                ? t("You owe. {name} receives.", { name: r.recipientName })
+                                : t("You owe")}
                       </span>
                     </span>
                     <span className={`num shrink-0 font-semibold text-[14.5px] ${pot ? "text-hot" : "text-ink"}`}>
@@ -467,7 +501,7 @@ export function Home() {
                   <div className="relative">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-medium text-[12.5px] text-white/75 md:text-[13.5px]">
-                        <span>{t("Saved this year")}</span>
+                        <span>{t("Paid in this year")}</span>
                         <MaskToggle onVault />
                       </span>
                       <span className="text-[12px] text-white/65 md:text-[13px]">
@@ -572,10 +606,12 @@ export function Home() {
 export function Calendar() {
   const { t } = useLang();
   const rows = useQuery<{ rows: UpcomingRowDto[] }>("/me/upcoming");
+  const me = useMe();
   return (
     <Page title={t("What's coming")} sub={t("Every payment and every pot, in order.")}>
       <Loaded query={rows}>
-        {({ rows: all }) => {
+        {({ rows: raw }) => {
+          const all = ownTurnsMerged(raw, me.name);
           if (!all.length)
             return (
               <p className="paper p-4 text-[14px] text-muted md:p-5">
@@ -603,15 +639,17 @@ export function Calendar() {
   );
 }
 
-function CalendarRow({ r }: { r: UpcomingRowDto }) {
+function CalendarRow({ r }: { r: MergedRow }) {
   const { t } = useLang();
   const owes = r.kind === "pay";
   const pot = r.kind === "pot";
   const note = {
     paid: t("You paid"),
-    autopay: t("Autopay"),
+    autopay: t("Autopay will pay"),
     pay: r.recipientName ? t("You owe. {name} receives.", { name: r.recipientName }) : t("You owe"),
-    pot: t("Your turn. The pot comes to you."),
+    pot: r.alsoPay
+      ? t("Your turn: you pay {amount} and receive {pot}.", { amount: naira(r.alsoPay), pot: naira(r.amountMinor) })
+      : t("Your turn. The pot comes to you."),
   }[r.kind];
   return (
     <li className={`border-line border-b last:border-b-0 ${pot ? "bg-good-tint/50" : ""}`}>
@@ -631,7 +669,6 @@ function CalendarRow({ r }: { r: UpcomingRowDto }) {
             {pot ? "+" : ""}
             {naira(r.amountMinor)}
           </span>
-          {r.kind === "paid" && <Stamp r={-5}>PAID</Stamp>}
         </span>
       </Link>
     </li>

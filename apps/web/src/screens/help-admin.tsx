@@ -302,7 +302,7 @@ export function Admin() {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium text-[14px]">{c.name}</span>
                           <span className="block text-[13px] text-hot">
-                            Cycle {c.number} · {c.daysLate} days late
+                            Cycle {c.number} · {c.daysLate} {c.daysLate === 1 ? "day" : "days"} late
                           </span>
                         </span>
                         <span className="num text-[13px] text-muted">
@@ -393,7 +393,15 @@ const dayLabel = (iso: string) => {
   y.setDate(today.getDate() - 1);
   if (d.toDateString() === today.toDateString()) return "Today";
   if (d.toDateString() === y.toDateString()) return "Yesterday";
-  return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const sameYear = d.getFullYear() === today.getFullYear();
+  return d
+    .toLocaleDateString("en-GB", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      ...(sameYear ? {} : { year: "numeric" }),
+    })
+    .replace(",", "");
 };
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 

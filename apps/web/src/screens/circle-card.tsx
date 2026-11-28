@@ -5,7 +5,7 @@ import { useLang } from "../lib/lang";
 import { Avatar, Badge } from "../ui";
 
 export function circleState(c: CircleSummaryDto, t: ReturnType<typeof useLang>["t"]) {
-  if (c.status === "forming") return { label: t("Forming"), tone: "none" as const };
+  if (c.status === "forming") return { label: t("Filling up"), tone: "none" as const };
   if (c.status === "finished") return { label: t("Finished"), tone: "none" as const };
   if (c.iPaid) return { label: t("You paid"), tone: "good" as const };
   if (c.cycle && daysUntil(c.cycle.dueOn) < 0) return { label: t("Late"), tone: "danger" as const };

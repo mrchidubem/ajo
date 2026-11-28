@@ -312,9 +312,12 @@ export function BookTab({ id }: { id: string }) {
                 </div>
               </div>
               {b.tip && (
-                <p className="type mt-4 break-all text-[13px] text-muted">
-                  {t("Today's seal")}: {b.tip}
-                </p>
+                <details className="mt-4 text-[13px] text-muted">
+                  <summary className="cursor-pointer font-semibold text-ink-2">{t("Technical details")}</summary>
+                  <p className="type mt-2 break-all">
+                    {t("Today's seal")}: {b.tip}
+                  </p>
+                </details>
               )}
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <Button kind="line" size="s" onClick={tryTampering} disabled={!b.lines.length}>
@@ -588,7 +591,7 @@ export function TurnsTab({ d, id, reload }: { d: CircleDetailDto; id: string; re
             {d.circle.status === "running" && !iHaveCollected && !open && (
               <Card className="pb-2">
                 <CardHead
-                  title={t("Need your turn sooner?")}
+                  title={t("Need your pot sooner?")}
                   sub={t("Over half the circle must agree within 3 days.")}
                 />
                 <form
@@ -628,7 +631,7 @@ export function TurnsTab({ d, id, reload }: { d: CircleDetailDto; id: string; re
                           {x.kind === "emergency_turn" ? t("Emergency turn") : t("New owner")}: <b>{x.subjectName}</b>
                         </span>
                         <span className="type text-[13px] text-muted">
-                          {t(VOTE_WORD[x.status] ?? x.status)} · {x.yes}/{x.no}
+                          {t(VOTE_WORD[x.status] ?? x.status)} · {t("{a} for, {b} against", { a: x.yes, b: x.no })}
                         </span>
                       </li>
                     ))}
@@ -1380,7 +1383,7 @@ export function RecordFigures({ r }: { r: RecordDto }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-5 border-ink border-y-2 py-5 md:grid-cols-4">
-        <Stat label={t("On time")} value={String(r.onTime)} />
+        <Stat label={t("Paid on time")} value={String(r.onTime)} />
         <Stat label={t("Late")} value={String(r.late)} />
         <Stat label={t("Missed")} value={String(r.missed)} hot={r.missed > 0} />
         <Stat label={t("Circles finished")} value={String(r.circlesFinished)} />
@@ -1487,7 +1490,7 @@ export function Goals() {
               !list.length ? (
                 <p className="paper p-4 text-[14.5px] text-muted md:p-5">{t("Nothing yet. Add your first one.")}</p>
               ) : (
-                <Paper title={t("What are you saving for?")}>
+                <Paper title={t("Your goals")}>
                   <ul className="px-4 md:px-5">
                     {list.map((g) => {
                       const short2 = Math.max(0, g.targetMinor - g.expectedMinor);
@@ -1615,7 +1618,7 @@ export function ShareRing({ d }: { d: CircleDetailDto }) {
         b: total,
         name: firstName(cur.recipientName),
       })
-    : t("{circle}: every member has received. The ring is closed.", { circle: d.circle.name });
+    : t("{circle}: everyone has received their pot.", { circle: d.circle.name });
   const share = () => {
     setNote("");
     void ringCard({
@@ -1638,7 +1641,7 @@ export function ShareRing({ d }: { d: CircleDetailDto }) {
     <div className="flex flex-wrap items-center gap-2">
       <Button kind="line" size="s" onClick={share}>
         <Icon name="ring" size={14} />
-        {t("Share the ring")}
+        {t("Invite people")}
       </Button>
       <a
         href={whatsAppLink(line)}
@@ -1646,7 +1649,7 @@ export function ShareRing({ d }: { d: CircleDetailDto }) {
         rel="noreferrer"
         className="btn-line inline-flex min-h-8 items-center gap-1.5 rounded-[8px] border border-line bg-white px-3 font-semibold text-[12.5px] text-ink shadow-[0_1px_2px_rgb(15_23_42/0.04)] transition-colors hover:border-ink/25 hover:bg-sunk"
       >
-        {t("Send to WhatsApp")}
+        {t("Share on WhatsApp")}
         <Icon name="arrow" size={13} />
       </a>
       {note && (
