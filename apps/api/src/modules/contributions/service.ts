@@ -19,6 +19,17 @@ import type { ContributionRepository, ContributionRow } from "./repository.js";
 const newReference = () => `ajo_${randomUUID().replaceAll("-", "")}`;
 
 /** Which ways to pay Paystack's checkout offers. "any" leaves the choice to the member there. */
+/** Paystack's checkout page is checkout.paystack.com/<access code>; the pop-up opens the same checkout from that code. */
+export function accessCodeOf(url: string): string | null {
+  try {
+    const u = new URL(url);
+    const code = u.pathname.slice(1);
+    return u.hostname === "checkout.paystack.com" && /^[\w-]{4,64}$/.test(code) ? code : null;
+  } catch {
+    return null;
+  }
+}
+
 const CHANNELS: Record<string, string[]> = {
   any: [],
   card: ["card"],
@@ -99,7 +110,7 @@ export class ContributionService {
       });
       await this.repo.setAuthorizationUrl(this.db, row.id, authorizationUrl);
       await audit(this.db, "payment.started", reference, { cycleId, amountMinor: row.amount_minor }, u.id);
-      return { reference, authorizationUrl };
+      return { reference, authorizationUrl, accessCode: accessCodeOf(authorizationUrl) };
     } catch (e) {
       await this.repo.markFailed(this.db, row.id);
       if (e instanceof ProviderError) throw new AppError("PROVIDER_UNAVAILABLE");
@@ -110,7 +121,27 @@ export class ContributionService {
   private answerFor(row: ContributionRow): StartPaymentDto {
     if (row.status === "paid") throw new AppError("ALREADY_PAID");
     if (!row.authorization_url) throw new AppError("PAYMENT_IN_PROGRESS");
-    return { reference: row.reference, authorizationUrl: row.authorization_url };
+    return {
+      reference: row.reference,
+      authorizationUrl: row.authorization_url,
+      accessCode: accessCodeOf(row.authorization_url),
+    };
+  }
+
+  /**
+   * The member's checkout says it went through: ask Paystack now instead of waiting for its webhook.
+   * Only Paystack's own answer marks it paid (confirmCharge), and only the payer can ask.
+   */
+  async check(reference: string, userId: string): Promise<PaymentStatusDto> {
+    const now = await this.status(reference, userId);
+    if (now.status !== "pending") return now;
+    try {
+      await this.confirmCharge(reference);
+    } catch (e) {
+      // Paystack unreachable: the webhook and the sweep still confirm it later
+      this.log.warn({ reference, err: e }, "payment check could not reach Paystack");
+    }
+    return this.status(reference, userId);
   }
 
   async status(reference: string, userId: string): Promise<PaymentStatusDto> {

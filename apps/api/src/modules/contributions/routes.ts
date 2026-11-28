@@ -39,5 +39,16 @@ export function contributionRoutes(contributions: ContributionService, rate: Rat
       guard: "session",
       errors: ["NOT_FOUND"],
       handle: async (c) => c.json(await contributions.status(c.req.param("reference") ?? "", c.get("user").id)),
+    })
+    .add({
+      method: "post",
+      path: "/api/v1/payments/:reference/check",
+      summary: "The checkout says it went through: ask Paystack now. Only Paystack's answer marks it paid",
+      guard: "session",
+      errors: ["NOT_FOUND", "RATE_LIMITED"],
+      handle: async (c) => {
+        await rate.check(`paycheck:${c.get("user").id}`, 30, 600);
+        return c.json(await contributions.check(c.req.param("reference") ?? "", c.get("user").id));
+      },
     });
 }

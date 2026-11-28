@@ -70,6 +70,7 @@ export function DebtsBand({ debts }: { debts: DebtDto[] }) {
         <Suspense fallback={null}>
           <PayDebtSheet
             circleName={open.circle}
+            circleId={open.circleId}
             cycleId={open.cycleId}
             amountMinor={open.amountMinor}
             onClose={() => setOpen(null)}

@@ -136,6 +136,11 @@ async function demoBook(
   return { genesis, tip: out.at(-1)?.hash ?? null, lines: out } satisfies BookDto;
 }
 
+/** A payment made in the demo just now carries its own time in its reference (ajo_demo_<time in base 36>). */
+const madeNow = (reference: string) => {
+  const t = reference.startsWith("ajo_demo_") ? Number.parseInt(reference.slice(9), 36) : Number.NaN;
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+};
 const receiptFor = (reference: string): ReceiptDto => ({
   kind: "paid",
   amountMinor: 1_000_000,
@@ -144,8 +149,8 @@ const receiptFor = (reference: string): ReceiptDto => ({
   deductedMinor: 0,
   circle: "Office circle",
   circleId: "office",
-  number: 2,
-  at: when(-28),
+  number: madeNow(reference) ? 3 : 2,
+  at: madeNow(reference) ?? when(-28),
   reference,
   name: "Efe Okon",
   onTime: true,

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { accessCodeOf } from "../../src/modules/contributions/service.js";
 import { AGREED, PASSWORD, type World, daysFromNow, makeWorld } from "../harness/world.js";
 
 let w: World;
@@ -245,6 +246,53 @@ describe("a circle from start to finish", () => {
       amountMinor: 1_000_000,
       number: 1,
     });
+  });
+});
+
+describe("the pop-up checkout", () => {
+  it("the checkout's 'done' asks Paystack at once, and only Paystack's answer marks it paid", async () => {
+    const { owner, cycleId } = await w.runningCircle(2);
+    const reference = await w.startPayment(owner, cycleId);
+    // the pop-up says done, but Paystack hasn't taken the money: still pending, nothing marked
+    expect((await owner.req("POST", `/api/v1/payments/${reference}/check`, {})).json.status).toBe("pending");
+    w.paystack.charges.get(reference)!.status = "success";
+    expect((await owner.req("POST", `/api/v1/payments/${reference}/check`, {})).json).toMatchObject({
+      status: "paid",
+      amountMinor: 1_000_000,
+      number: 1,
+    });
+    // asking again changes nothing, and the money is in the ledger once
+    expect((await owner.req("POST", `/api/v1/payments/${reference}/check`, {})).json.status).toBe("paid");
+    expect(
+      await w.count(`select count(*) as n from contributions where reference='${reference}' and status='paid'`),
+    ).toBe(1);
+  });
+
+  it("only the person who paid can ask", async () => {
+    const { owner, members, cycleId } = await w.runningCircle(2);
+    const reference = await w.startPayment(owner, cycleId);
+    w.paystack.charges.get(reference)!.status = "success";
+    const other = await members[1]!.req("POST", `/api/v1/payments/${reference}/check`, {});
+    expect(other.status).toBe(404);
+    expect((await owner.req("GET", `/api/v1/payments/${reference}`)).json.status).toBe("pending");
+    expect((await owner.req("POST", "/api/v1/payments/ajo_nope/check", {})).status).toBe(404);
+  });
+
+  it("Paystack being down leaves it pending, for the webhook to finish", async () => {
+    const { owner, cycleId } = await w.runningCircle(2);
+    const reference = await w.startPayment(owner, cycleId);
+    w.paystack.verifyDown = true;
+    const r = await owner.req("POST", `/api/v1/payments/${reference}/check`, {});
+    expect(r.status).toBe(200);
+    expect(r.json.status).toBe("pending");
+  });
+
+  it("the pop-up code is read only from Paystack's own checkout address", () => {
+    expect(accessCodeOf("https://checkout.paystack.com/0peioxfhpn")).toBe("0peioxfhpn");
+    expect(accessCodeOf("https://checkout.paystack.com.evil.test/0peioxfhpn")).toBeNull();
+    expect(accessCodeOf("https://checkout.test/ajo_123")).toBeNull();
+    expect(accessCodeOf("https://checkout.paystack.com/a/b")).toBeNull();
+    expect(accessCodeOf("not a url")).toBeNull();
   });
 });
 

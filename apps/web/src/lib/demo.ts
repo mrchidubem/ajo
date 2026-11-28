@@ -836,8 +836,9 @@ function answer(method: string, path: string, body: Record<string, any>): unknow
     const reference = `ajo_demo_${Date.now().toString(36)}`;
     state.references.set(reference, { circleId: "office", startedAt: Date.now() });
     savePayments();
-    return { reference, authorizationUrl: `/demo/circles/office/paid?reference=${reference}` };
+    return { reference, authorizationUrl: `/demo/circles/office/paid?reference=${reference}`, accessCode: null };
   }
+  if (part[0] === "payments" && part[2] === "check") return paymentStatus(part[1]!);
   if (path === "/users/me/photo" && method === "PUT") {
     demoPhoto = String(body.base64);
     me.hasPhoto = true;

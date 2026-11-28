@@ -10,6 +10,7 @@ import {
   FileDispute,
   type GoalDto,
   type MessageDto,
+  type PaymentStatusDto,
   type PublicReceiptDto,
   type ReceiptDto,
   type RecordDto,
@@ -23,8 +24,8 @@ import {
 } from "@ajo/shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useParams } from "react-router-dom";
-import { api, ApiError } from "../lib/api";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { api, ApiError, isDemo } from "../lib/api";
 import { dayFull, dayLong, firstName, koboFromText, moment, monthYear, naira, todayInLagos } from "../lib/format";
 import { inked, useLang } from "../lib/lang";
 import {
@@ -37,6 +38,7 @@ import {
   stampSound,
   whatsAppLink,
 } from "../lib/media";
+import { loadPaystack, openCheckout } from "../lib/paystack";
 import { useMe } from "../lib/session";
 import { useQuery } from "../lib/use-query";
 import {
@@ -76,32 +78,171 @@ export { DebtsBand, PotBand, ReadAloud } from "./bits";
 // ---------- How a member chooses to pay, and what it costs ----------
 
 const METHODS = [
-  ["bank_transfer", "Bank transfer"],
-  ["ussd", "USSD"],
-  ["card", "Card"],
+  ["bank_transfer", "Bank transfer", "bank", "Send it from any bank app. Paystack shows you the account to pay into."],
+  ["card", "Card", "card", "Visa, Mastercard or Verve."],
+  ["ussd", "USSD", "phone", "Dial a code on any phone. No data or app needed."],
 ] as const;
 export type PayMethod = (typeof METHODS)[number][0];
 
-export function PayMethodPicker({ value, onChange }: { value: PayMethod; onChange: (m: PayMethod) => void }) {
+/** Three clear ways to pay, each saying what it means. Locked once a checkout is open, so there is only ever one. */
+export function PayMethodCards({
+  value,
+  onChange,
+  locked = false,
+}: { value: PayMethod; onChange: (m: PayMethod) => void; locked?: boolean }) {
   const { t } = useLang();
   return (
-    <fieldset>
-      <legend className="font-medium text-[12.5px] text-ink-2">{t("How you'll pay")}</legend>
-      <div className="mt-1 grid grid-cols-3 gap-0.5 rounded-[6px] border border-line bg-sunk p-0.5">
-        {METHODS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={value === id}
-            onClick={() => onChange(id)}
-            className={`min-h-9 px-1 text-[13px] transition-colors ${value === id ? "seg-on font-semibold" : "text-ink-2 hover:text-ink"}`}
-          >
-            {t(label)}
-          </button>
+    <fieldset disabled={locked}>
+      <legend className="font-semibold text-[13.5px] text-ink">{t("How you'll pay")}</legend>
+      <div className="mt-2 grid gap-2">
+        {METHODS.map(([id, label, icon, line]) => (
+          <label key={id} className={`pay-method ${value === id ? "on" : ""}`}>
+            <input
+              type="radio"
+              name="pay-method"
+              value={id}
+              checked={value === id}
+              onChange={() => onChange(id)}
+              className="sr-only"
+            />
+            <span aria-hidden className="pay-method-icon">
+              <Icon name={icon} size={18} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-[14.5px] text-ink">{t(label)}</span>
+              <span className="mt-0.5 block text-[13px] text-ink-2 leading-snug">{t(line)}</span>
+            </span>
+            <span aria-hidden className="pay-method-dot" />
+          </label>
         ))}
       </div>
+      {locked && (
+        <p className="mt-2 text-[12.5px] text-muted">
+          {t("To keep it to one payment, Paystack reopens the checkout you started.")}
+        </p>
+      )}
     </fieldset>
   );
+}
+
+/** Card only: saving it is a choice, said plainly. Off means the card is used for this payment only. */
+export function AutopayChoice({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useLang();
+  return (
+    <label className="pay-auto mt-3">
+      <input
+        type="checkbox"
+        role="switch"
+        aria-checked={on}
+        checked={on}
+        onChange={(e) => onChange(e.target.checked)}
+        className="pay-switch"
+      />
+      <span className="min-w-0">
+        <span className="block font-semibold text-[14px] text-ink">{t("Pay automatically each time")}</span>
+        <span className="mt-0.5 block text-[13px] text-ink-2 leading-snug">
+          {on
+            ? t("Paystack keeps your card for this. Ajo never sees the number. Turn it off in Settings at any time.")
+            : t("Your card is used for this payment only. You'll pay yourself each time.")}
+        </span>
+      </span>
+    </label>
+  );
+}
+
+/** What happens after pressing Pay, before it happens. */
+export function PaySteps({ method }: { method: PayMethod }) {
+  const { t } = useLang();
+  const how: Record<PayMethod, string> = {
+    bank_transfer: t("Pay into the account it shows you, from your bank app."),
+    card: t("Enter your card, then the code your bank sends you."),
+    ussd: t("Dial the code it shows you, then approve it."),
+  };
+  const steps = [
+    t("Paystack opens right here, over Ajo."),
+    how[method],
+    t("Ajo checks with Paystack, then gives you a receipt."),
+  ];
+  return (
+    <div className="mt-5">
+      <p className="tiny-caps text-muted">{t("What happens next")}</p>
+      <ol className="pay-steps mt-2.5">
+        {steps.map((step, i) => (
+          <li key={step}>
+            <span aria-hidden className="num">
+              {i + 1}
+            </span>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** The one button: the exact amount, and what keeps it safe. */
+export function PayButton({
+  busy,
+  amountMinor,
+  again = false,
+  onClick,
+}: { busy: boolean; amountMinor: number; again?: boolean; onClick: () => void }) {
+  const { t } = useLang();
+  return (
+    <>
+      <Button kind="hot" size="l" className="w-full" disabled={busy} onClick={onClick}>
+        {busy ? (
+          <>
+            <Spinner />
+            {t("Opening Paystack")}
+          </>
+        ) : (
+          <>
+            <Icon name="lock" size={16} />
+            {again ? t("Open Paystack again") : t("Pay {amount}", { amount: naira(amountMinor) })}
+          </>
+        )}
+      </Button>
+      <p className="mt-2 text-center text-[12px] text-muted leading-snug">
+        {t("Secured by Paystack. The amount is set by the circle, and pressing twice can't charge you twice.")}
+      </p>
+    </>
+  );
+}
+
+/**
+ * Starting a payment, end to end: the server sets the amount, Paystack's pop-up opens over Ajo,
+ * and whatever the pop-up says, the server asks Paystack before the receipt screen shows "paid".
+ */
+export function usePayCheckout(cycleId: string, circleId?: string) {
+  const nav = useNavigate();
+  const key = useRef(crypto.randomUUID());
+  const f = useSubmit();
+  const [closed, setClosed] = useState(false);
+  // warm the pop-up while the member reads the sheet
+  useEffect(() => {
+    if (!isDemo) void loadPaystack().catch(() => {});
+  }, []);
+  const go = (body: object) => {
+    setClosed(false);
+    void f.run(async () => {
+      const r = await api.post<StartPaymentDto>(`/cycles/${cycleId}/contributions`, body, {
+        "idempotency-key": key.current,
+      });
+      // the demo's checkout is one of Ajo's own pages: move there without reloading
+      if (isDemo && r.authorizationUrl.startsWith("/demo/")) return nav(r.authorizationUrl.slice("/demo".length));
+      const how = await openCheckout(r);
+      const s = await api
+        .post<PaymentStatusDto>(`/payments/${encodeURIComponent(r.reference)}/check`, {})
+        .catch(() => null);
+      const circle = s?.circleId ?? circleId;
+      if ((how === "done" || s?.status === "paid") && circle)
+        nav(`/circles/${circle}/paid?reference=${encodeURIComponent(r.reference)}`);
+      else if (how === "done") nav("/payments");
+      else setClosed(true);
+    });
+  };
+  return { go, busy: f.busy, error: f.error, closed };
 }
 
 /** Every kobo of the fee, before anyone pays. Nothing is added later. */
@@ -1185,32 +1326,23 @@ export function DisputesTab({ d, id }: { d: CircleDetailDto; id: string }) {
 
 export function PayDebtSheet({
   circleName,
+  circleId,
   cycleId,
   amountMinor,
   onClose,
-}: { circleName: string; cycleId: string; amountMinor: number; onClose: () => void }) {
+}: { circleName: string; circleId?: string; cycleId: string; amountMinor: number; onClose: () => void }) {
   const { t } = useLang();
-  const key = useRef(crypto.randomUUID());
   const [method, setMethod] = useState<PayMethod>("bank_transfer");
-  const f = useSubmit();
-  const go = () =>
-    void f.run(async () => {
-      const r = await api.post<StartPaymentDto>(
-        `/cycles/${cycleId}/contributions`,
-        { method },
-        { "idempotency-key": key.current },
-      );
-      window.location.assign(r.authorizationUrl);
-      await new Promise(() => {});
-    });
+  const pay = usePayCheckout(cycleId, circleId);
+  const total = amountMinor + paymentFeeMinor(amountMinor);
   return createPortal(
     <Dialog
       label={t("Pay what you owe")}
       onClose={onClose}
       className="flex items-end justify-end bg-ink/60 md:items-stretch"
-      panelClass="paper sheet flex max-h-[92svh] w-full flex-col overflow-y-auto md:max-h-none md:w-[420px] md:rounded-none md:border-y-0 md:border-r-0"
+      panelClass="paper sheet flex max-h-[92svh] w-full flex-col overflow-y-auto md:max-h-none md:w-[440px] md:rounded-none md:border-y-0 md:border-r-0"
     >
-      <div className="paper-head relative shrink-0 px-5 pt-4 pb-4 md:px-6 md:pt-5">
+      <div className="paper-head relative shrink-0 px-5 pt-4 pb-5 md:px-6 md:pt-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold text-[15px]">{t("Pay what you owe")}</h2>
           <button
@@ -1222,18 +1354,33 @@ export function PayDebtSheet({
             <Icon name="x" size={16} />
           </button>
         </div>
-        <p className="tiny-caps mt-3.5 text-muted">{circleName}</p>
-        <p className="display mt-1 text-[26px] md:text-[30px]">{naira(amountMinor + paymentFeeMinor(amountMinor))}</p>
+        <p className="tiny-caps mt-4 text-muted">{circleName}</p>
+        <p className="display mt-1 text-[30px] md:text-[34px]">{naira(total)}</p>
+        <p className="mt-1.5 text-[13.5px] text-ink-2">{t("Paying this clears what you owe in this circle.")}</p>
       </div>
-      <div className="grid flex-1 gap-4 px-5 pb-5 md:px-7">
+      <div className="flex-1 px-5 pb-5 md:px-6">
+        <div className="mt-5">
+          <PayMethodCards value={method} onChange={setMethod} locked={pay.closed} />
+        </div>
         <FeeLines amountMinor={amountMinor} />
-        <PayMethodPicker value={method} onChange={setMethod} />
-        {f.error && <Notice tone="hot">{f.error}</Notice>}
+        <PaySteps method={method} />
+        {pay.closed && (
+          <div className="mt-4">
+            <Notice>
+              {t(
+                "You closed Paystack before it finished. If you sent money, it will show here once Paystack confirms it.",
+              )}
+            </Notice>
+          </div>
+        )}
+        {pay.error && (
+          <div className="mt-4">
+            <Notice tone="hot">{pay.error}</Notice>
+          </div>
+        )}
       </div>
-      <div className="border-line border-t p-5">
-        <Button kind="hot" size="l" className="w-full" disabled={f.busy} onClick={go}>
-          {f.busy ? <Spinner /> : t("Continue to Paystack")}
-        </Button>
+      <div className="sticky bottom-0 border-line border-t bg-white p-4 md:px-6">
+        <PayButton busy={pay.busy} amountMinor={total} again={pay.closed} onClick={() => pay.go({ method })} />
       </div>
     </Dialog>,
     document.body,
@@ -1294,7 +1441,7 @@ export function ReceiptProof({ reference }: { reference: string }) {
           {t("Anyone can scan this to check it's genuine. They see the amount and your first name only.")}
           {r.seal && (
             <span className="type mt-1 block text-[12px] text-muted">
-              {t("Sealed in the book, line {n}", { n: r.seal.seq })}
+              {t("Sealed in the record, line {n}", { n: r.seal.seq })}
             </span>
           )}
         </p>

@@ -13,7 +13,7 @@ import {
   type MemberRecordDto,
   paymentFeeMinor,
   type PaymentStatusDto,
-  type StartPaymentDto,
+  type ReceiptDto,
   type StatementDto,
 } from "@ajo/shared";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -21,12 +21,14 @@ import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import {
+  clock,
   dayFull,
   dayLong,
   dayShort,
   daysUntil,
   firstName,
   koboFromText,
+  lagosDay,
   moment,
   monthYear,
   naira,
@@ -80,14 +82,19 @@ import {
   FeeLines,
   MessagesTab,
   PayDebtSheet,
+  AutopayChoice,
+  PayButton,
   type PayMethod,
-  PayMethodPicker,
+  PayMethodCards,
+  PaySteps,
   PotDay,
   PotBand,
   ProtectionPanel,
   ReadAloud,
+  ReceiptProof,
   ShareRing,
   TurnsTab,
+  usePayCheckout,
 } from "./tools";
 
 type T = ReturnType<typeof useLang>["t"];
@@ -838,6 +845,7 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
   const debtSheet = debt && (
     <PayDebtSheet
       circleName={d.circle.name}
+      circleId={d.circle.id}
       cycleId={debt.cycleId}
       amountMinor={debt.amount}
       onClose={() => setDebt(null)}
@@ -1164,104 +1172,75 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
   const { t } = useLang();
   const me = useMe();
   const cur = d.current!;
-  // one key for this sheet: pressing twice sends the same request, and the server answers the same
-  const key = useRef(crypto.randomUUID());
   const [autopay, setAutopay] = useState(d.circle.myAutopay);
   const [method, setMethod] = useState<PayMethod>("bank_transfer");
-  const f = useSubmit();
-  const go = () =>
-    void f.run(async () => {
-      const r = await api.post<StartPaymentDto>(
-        `/cycles/${cur.id}/contributions`,
-        { autopay: method === "card" && autopay, method },
-        { "idempotency-key": key.current },
-      );
-      window.location.assign(r.authorizationUrl);
-      // stay "busy" while the browser leaves for the checkout
-      await new Promise(() => {});
-    });
+  const pay = usePayCheckout(cur.id, d.circle.id);
   const iReceive = cur.recipientId === me.id;
+  const total = d.circle.contributionMinor + paymentFeeMinor(d.circle.contributionMinor);
+  const title = t("Pay {circle}", { circle: d.circle.name });
   return createPortal(
     <Dialog
-      label={t("Confirm your payment")}
+      label={title}
       onClose={onClose}
       className="flex items-end justify-end bg-ink/60 md:items-stretch"
-      panelClass="paper sheet flex max-h-[92svh] w-full flex-col overflow-y-auto md:max-h-none md:w-[420px] md:rounded-none md:border-y-0 md:border-r-0"
+      panelClass="paper sheet flex max-h-[92svh] w-full flex-col overflow-y-auto md:max-h-none md:w-[440px] md:rounded-none md:border-y-0 md:border-r-0"
     >
-      <div className="paper-head relative shrink-0 px-5 pt-4 pb-4 md:px-6 md:pt-5">
+      <div className="paper-head relative shrink-0 px-5 pt-4 pb-5 md:px-6 md:pt-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold text-[15px]">{t("Confirm your payment")}</h2>
+          <h2 className="truncate font-semibold text-[15px]">{title}</h2>
           <button
             type="button"
             aria-label={t("Close")}
             onClick={onClose}
-            className="-mr-2 grid size-9 place-items-center rounded-[5px] text-muted hover:bg-sunk hover:text-ink"
+            className="-mr-2 grid size-9 shrink-0 place-items-center rounded-[5px] text-muted hover:bg-sunk hover:text-ink"
           >
             <Icon name="x" size={16} />
           </button>
         </div>
-        <p className="tiny-caps mt-3.5 text-muted">{t("You pay")}</p>
-        <p className="display mt-1 text-[26px] md:text-[30px]">
-          {naira(d.circle.contributionMinor + paymentFeeMinor(d.circle.contributionMinor))}
+        <p className="tiny-caps mt-4 text-muted">{t("You pay")}</p>
+        <p className="display mt-1 text-[30px] md:text-[34px]">{naira(total)}</p>
+        <p className="mt-1.5 text-[13.5px] text-ink-2">
+          {t("Cycle {a} of {b}", { a: cur.number, b: d.cycles.length })} ·{" "}
+          {t("Due {date}", { date: dayLong(cur.dueOn) })}
         </p>
       </div>
-      <div className="flex-1 px-5 pb-4 md:px-6">
-        <FeeLines amountMinor={d.circle.contributionMinor} />
-        <dl className="mt-4 divide-y divide-line border-line border-y text-[13.5px]">
-          {[
-            [t("Circle"), d.circle.name],
-            [t("Cycle"), t("{a} of {b}", { a: cur.number, b: d.cycles.length })],
-            [
-              t("Goes to"),
-              iReceive
-                ? t("You, once the cycle closes")
-                : t("{name}, once the cycle closes", { name: cur.recipientName }),
-            ],
-            [t("Due"), dayFull(cur.dueOn)],
-          ].map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-4 py-2.5">
-              <dt className="text-muted">{k}</dt>
-              <dd className="text-right font-medium">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-4">
-          <PayMethodPicker value={method} onChange={setMethod} />
-        </div>
-        {method === "card" && (
-          <label className="mt-3.5 flex min-h-10 items-center gap-2.5 border-line border-b pb-3 text-[13.5px]">
-            <input
-              type="checkbox"
-              checked={autopay}
-              onChange={(e) => setAutopay(e.target.checked)}
-              className="size-[18px] accent-[#213f91]"
-            />
-            {t("Pay automatically from next cycle")}
-          </label>
-        )}
-        <p className="mt-3.5 flex gap-2 text-[12.5px] text-ink-2 leading-relaxed">
-          <Icon name="lock" size={15} className="mt-0.5" />
-          {t(
-            "You'll finish on Paystack's secure page. The amount is set by the circle and can't be changed, and pressing twice can't charge you twice.",
-          )}
+      <div className="flex-1 px-5 pb-5 md:px-6">
+        <p className="pay-goes mt-4">
+          <span aria-hidden className="pay-goes-icon">
+            <Icon name="arrow" size={15} />
+          </span>
+          {iReceive
+            ? t("This pot comes to you when the cycle closes.")
+            : t("Goes to {name} when the cycle closes.", { name: firstName(cur.recipientName) })}
         </p>
-        {f.error && (
-          <div className="mt-3">
-            <Notice tone="hot">{f.error}</Notice>
+        <div className="mt-5">
+          <PayMethodCards value={method} onChange={setMethod} locked={pay.closed} />
+        </div>
+        {method === "card" && !pay.closed && <AutopayChoice on={autopay} onChange={setAutopay} />}
+        <FeeLines amountMinor={d.circle.contributionMinor} />
+        <PaySteps method={method} />
+        {pay.closed && (
+          <div className="mt-4">
+            <Notice>
+              {t(
+                "You closed Paystack before it finished. If you sent money, it will show here once Paystack confirms it.",
+              )}
+            </Notice>
+          </div>
+        )}
+        {pay.error && (
+          <div className="mt-4">
+            <Notice tone="hot">{pay.error}</Notice>
           </div>
         )}
       </div>
       <div className="sticky bottom-0 border-line border-t bg-white p-4 md:px-6">
-        <Button kind="hot" size="l" className="w-full" disabled={f.busy} onClick={go}>
-          {f.busy ? (
-            <>
-              <Spinner />
-              {t("Opening Paystack")}
-            </>
-          ) : (
-            t("Continue to Paystack")
-          )}
-        </Button>
+        <PayButton
+          busy={pay.busy}
+          amountMinor={total}
+          again={pay.closed}
+          onClick={() => pay.go({ autopay: method === "card" && autopay, method })}
+        />
       </div>
     </Dialog>,
     document.body,
@@ -1270,8 +1249,10 @@ function PaySheet({ d, onClose }: { d: CircleDetailDto; onClose: () => void }) {
 
 const POLL_MS = 2000;
 const POLL_LIMIT_MS = 30_000;
+/** Polls that also ask Paystack directly (at about 0, 6 and 16 seconds); the rest only read what Ajo knows. */
+const ASK_PAYSTACK_ON = new Set([0, 3, 8]);
 
-/** Back from Paystack. The redirect proves nothing: this only shows what the server has confirmed. */
+/** Back from paying. The pop-up or the redirect proves nothing: this shows only what the server has confirmed. */
 export function PaymentReturn() {
   const { t } = useLang();
   const { id = "" } = useParams();
@@ -1280,27 +1261,31 @@ export function PaymentReturn() {
   const [state, setState] = useState<PaymentStatusDto | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const [error, setError] = useState(false);
-  const detail = useQuery<CircleDetailDto>(state?.status === "paid" ? `/circles/${id}` : null);
 
-  const poll = useCallback(async () => {
-    try {
-      const s = await api.get<PaymentStatusDto>(`/payments/${encodeURIComponent(reference)}`);
-      setState(s);
-      setError(false);
-      return s.status !== "pending";
-    } catch {
-      setError(true);
-      return false;
-    }
-  }, [reference]);
+  const poll = useCallback(
+    async (ask: boolean) => {
+      try {
+        const path = `/payments/${encodeURIComponent(reference)}`;
+        const s = ask ? await api.post<PaymentStatusDto>(`${path}/check`, {}) : await api.get<PaymentStatusDto>(path);
+        setState(s);
+        setError(false);
+        return s.status !== "pending";
+      } catch {
+        setError(true);
+        return false;
+      }
+    },
+    [reference],
+  );
 
   useEffect(() => {
     if (!reference) return;
     const started = Date.now();
     let stop = false;
+    let n = 0;
     const tick = async () => {
       if (stop) return;
-      if (await poll()) return;
+      if (await poll(ASK_PAYSTACK_ON.has(n++))) return;
       if (Date.now() - started > POLL_LIMIT_MS) return setTimedOut(true);
       setTimeout(() => void tick(), POLL_MS);
     };
@@ -1310,41 +1295,7 @@ export function PaymentReturn() {
     };
   }, [reference, poll]);
 
-  if (state?.status === "paid") {
-    const d = detail.data;
-    return (
-      <div className="rise desk">
-        <Cover top>
-          <div className="grid items-center gap-8 py-8 md:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16">
-            <div>
-              <p role="status" className="display text-[32px] md:text-[40px]">
-                {t("Payment confirmed.")}
-              </p>
-              <p className="mt-4 text-[16px] text-ink-2 md:text-[18px]">{t("Your receipt is on its way by email.")}</p>
-              <LinkButton to={`/circles/${id}`} kind="ink" size="l" className="mt-6 w-full sm:w-auto sm:px-9">
-                {t("Back to the circle")}
-              </LinkButton>
-            </div>
-            {d && (
-              <div className="cover-pod px-4 py-4 md:px-5 md:py-5">
-                <SealedRing seed={d.circle.id}>
-                  <NameRing
-                    names={ringNames(d.members.map((m) => m.name))}
-                    unpaid={d.members.flatMap((m, i) => (m.status === "paid" ? [] : [i]))}
-                    label={t("Your name is solid now. Your payment is confirmed.")}
-                  >
-                    <p className="tiny-caps text-muted">{t("Cycle {n}", { n: state.number })}</p>
-                    <p className="display my-2 text-[length:min(10.5cqi,56px)]">{naira(state.amountMinor)}</p>
-                    <Stamp size="m">PAID</Stamp>
-                  </NameRing>
-                </SealedRing>
-              </div>
-            )}
-          </div>
-        </Cover>
-      </div>
-    );
-  }
+  if (state?.status === "paid") return <PaidReceipt id={id} state={state} />;
   if (state?.status === "failed") {
     return (
       <div role="alert" className="rise desk paper mx-auto max-w-[640px] p-6 md:p-8">
@@ -1379,6 +1330,172 @@ export function PaymentReturn() {
         </LinkButton>
       )}
     </div>
+  );
+}
+
+/** The receipt, straight after paying: what was paid, the proof anyone can check, and where the pot goes next. */
+function PaidReceipt({ id, state }: { id: string; state: PaymentStatusDto }) {
+  const { t } = useLang();
+  const detail = useQuery<CircleDetailDto>(`/circles/${id}`);
+  const receipt = useQuery<ReceiptDto>(`/payments/${encodeURIComponent(state.reference)}/receipt`);
+  const [copied, setCopied] = useState(false);
+  const d = detail.data;
+  const r = receipt.data;
+  const cycle = d?.cycles.find((c) => c.number === state.number) ?? null;
+  const copy = () => void navigator.clipboard?.writeText(state.reference).then(() => setCopied(true));
+  const rows: [string, ReactNode][] = [
+    [t("Circle"), d?.circle.name ?? r?.circle ?? "…"],
+    [t("Cycle"), d ? t("{a} of {b}", { a: state.number, b: d.cycles.length }) : String(state.number)],
+    [t("Paid on"), r ? `${dayLong(lagosDay(r.at))}, ${clock(r.at)}` : "…"],
+    [
+      t("Reference"),
+      <span key="ref" className="inline-flex items-center gap-1.5">
+        <span className="num break-all">{state.reference}</span>
+        <button
+          type="button"
+          onClick={copy}
+          aria-label={t("Copy reference")}
+          className="grid size-8 shrink-0 place-items-center rounded-[8px] text-muted hover:bg-sunk hover:text-ink"
+        >
+          <Icon name={copied ? "check" : "copy"} size={14} />
+        </button>
+      </span>,
+    ],
+  ];
+  return (
+    <div className="rise desk">
+      <div className="mx-auto grid max-w-[1080px] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-6">
+        <section className="paper overflow-hidden">
+          <div className="receipt-top px-5 pt-6 pb-6 md:px-8 md:pt-8">
+            <span aria-hidden className="receipt-check">
+              <Icon name="check" size={20} />
+            </span>
+            <h1 role="status" className="display mt-4 text-[28px] md:text-[34px]">
+              {t("Payment confirmed.")}
+            </h1>
+            <p className="mt-2 text-[15px] text-ink-2 leading-relaxed">
+              {t("Paystack confirmed it, and it's written in the circle's record.")}
+            </p>
+            <p className="display mt-5 text-[38px] tracking-[-0.03em] md:text-[44px]">{naira(state.amountMinor)}</p>
+          </div>
+          <dl className="divide-y divide-line border-line border-t px-5 text-[14px] md:px-8">
+            {rows.map(([k, v]) => (
+              <div key={k} className="flex min-h-12 items-center justify-between gap-4 py-2">
+                <dt className="shrink-0 text-muted">{k}</dt>
+                <dd className="min-w-0 text-right font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="px-5 pb-2 md:px-8">
+            <ReceiptProof reference={state.reference} />
+          </div>
+          <div className="flex flex-wrap gap-2.5 px-5 pt-3 pb-6 md:px-8 md:pb-8">
+            <LinkButton to={`/circles/${id}`} kind="ink" size="l" className="flex-1 sm:flex-none sm:px-8">
+              {t("Back to the circle")}
+            </LinkButton>
+            <LinkButton to="/payments" kind="line" size="l" className="flex-1 sm:flex-none sm:px-8">
+              {t("All your payments")}
+            </LinkButton>
+          </div>
+        </section>
+        <aside className="grid content-start gap-4 lg:gap-6">
+          <Paper title={t("What happens next")}>
+            {d && cycle ? (
+              <PotTracker d={d} cycle={cycle} amountMinor={state.amountMinor} paidAt={r?.at ?? null} />
+            ) : (
+              <div className="p-4 md:p-5">
+                <Loading rows={3} />
+              </div>
+            )}
+          </Paper>
+          {d && (
+            <div className="cover-pod hidden px-4 py-4 md:px-5 md:py-5 lg:block">
+              <SealedRing seed={d.circle.id}>
+                <NameRing
+                  names={ringNames(d.members.map((m) => m.name))}
+                  unpaid={d.members.flatMap((m, i) => (m.status === "paid" ? [] : [i]))}
+                  label={t("Your name is solid now. Your payment is confirmed.")}
+                >
+                  <p className="tiny-caps text-muted">{t("Cycle {n}", { n: state.number })}</p>
+                  <p className="display my-2 text-[length:min(10.5cqi,56px)]">{naira(state.amountMinor)}</p>
+                  <Stamp size="m">PAID</Stamp>
+                </NameRing>
+              </SealedRing>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+type Step = { state: "done" | "now" | "next"; title: string; sub: string };
+
+/** Where this cycle's money goes after you pay: you, everyone else, then the pot to whoever's turn it is. */
+function PotTracker({
+  d,
+  cycle,
+  amountMinor,
+  paidAt,
+}: { d: CircleDetailDto; cycle: CircleDetailDto["cycles"][number]; amountMinor: number; paidAt: string | null }) {
+  const { t } = useLang();
+  const me = useMe();
+  const live = d.current?.number === cycle.number ? d.current : null;
+  const members = live?.memberCount ?? d.members.length;
+  // a cycle that has moved on had everyone in, or was closed by the circle's rules
+  const paid = live ? live.paidCount : members;
+  const pot = naira(live?.potMinor ?? d.circle.contributionMinor * members);
+  const mine = cycle.recipientId === me.id;
+  const name = firstName(cycle.recipientName);
+  const steps: Step[] = [
+    {
+      state: "done",
+      title: t("You paid {amount}", { amount: naira(amountMinor) }),
+      sub: paidAt ? `${dayLong(lagosDay(paidAt))}, ${clock(paidAt)}` : t("Confirmed by Paystack."),
+    },
+    paid >= members
+      ? { state: "done", title: t("Everyone has paid"), sub: t("{a} of {b} members", { a: members, b: members }) }
+      : {
+          state: "now",
+          title: t("{a} of {b} have paid", { a: paid, b: members }),
+          sub: t("The rest are due {date}.", { date: dayLong(cycle.dueOn) }),
+        },
+    cycle.status === "paid_out"
+      ? {
+          state: "done",
+          title: mine ? t("You received {pot}", { pot }) : t("{name} received {pot}", { name, pot }),
+          sub: cycle.paidOutAt ? dayLong(lagosDay(cycle.paidOutAt)) : "",
+        }
+      : cycle.status === "paying"
+        ? {
+            state: "now",
+            title: mine ? t("{pot} is on its way to you", { pot }) : t("{pot} is on its way to {name}", { name, pot }),
+            sub: mine ? t("Ajo is sending it to your bank account.") : t("Ajo is sending it to their bank account."),
+          }
+        : {
+            state: "next",
+            title: mine ? t("You receive {pot}", { pot }) : t("{name} receives {pot}", { name, pot }),
+            sub: t("Once the cycle closes."),
+          },
+  ];
+  const said = { done: t("Done"), now: t("In progress"), next: t("Next") };
+  return (
+    <ol className="tracker px-4 py-4 md:px-5 md:py-5">
+      {steps.map((s) => (
+        <li key={s.title} className={`tracker-step ${s.state}`}>
+          <span aria-hidden className="tracker-dot">
+            {s.state === "done" && <Icon name="check" size={13} />}
+          </span>
+          <div className="min-w-0 pb-5">
+            <p className="font-semibold text-[14.5px] text-ink">
+              {s.title}
+              <span className="sr-only"> ({said[s.state]})</span>
+            </p>
+            {s.sub && <p className="mt-0.5 text-[13px] text-ink-2">{s.sub}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 

@@ -353,6 +353,8 @@ export interface ProblemDto {
 export interface StartPaymentDto {
   reference: string;
   authorizationUrl: string;
+  /** Opens Paystack's checkout as a pop-up over Ajo. Null when the checkout can only be reached by its page. */
+  accessCode: string | null;
 }
 /** What the "we're checking" screen polls. Only the webhook or a provider check ever marks a payment paid. */
 export interface PaymentStatusDto {

@@ -1588,3 +1588,210 @@ a.standing:hover {
     color: color-mix(in srgb, var(--color-card) 70%, transparent);
   }
 }
+
+/* ===== Paying: method cards, the card switch, what happens next, the receipt and the pot tracker ================= */
+.pay-method {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-card);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pay-method:hover {
+  border-color: color-mix(in srgb, var(--color-hot) 40%, var(--color-line));
+}
+.pay-method.on {
+  border-color: var(--color-hot);
+  background: var(--color-brand-tint);
+  box-shadow: inset 0 0 0 1px var(--color-hot);
+}
+.pay-method:has(input:focus-visible) {
+  outline: 2px solid var(--color-hot);
+  outline-offset: 2px;
+}
+fieldset:disabled .pay-method {
+  cursor: default;
+}
+fieldset:disabled .pay-method:not(.on) {
+  opacity: 0.5;
+}
+.pay-method-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--color-sunk);
+  color: var(--color-ink-2);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.pay-method.on .pay-method-icon {
+  background: var(--color-hot);
+  color: var(--color-card);
+}
+.pay-method-dot {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--color-muted) 55%, transparent);
+  transition: border 0.15s ease;
+}
+.pay-method.on .pay-method-dot {
+  border: 6px solid var(--color-hot);
+}
+.pay-goes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--color-ink-2);
+}
+.pay-goes-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--color-brand-tint);
+  color: var(--color-hot);
+}
+.pay-auto {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+input.pay-switch[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 24px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-muted) 38%, transparent);
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+input.pay-switch[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.25);
+  transform: none;
+  transition: transform 0.18s ease;
+}
+input.pay-switch[type="checkbox"]:checked {
+  background: var(--color-hot);
+}
+input.pay-switch[type="checkbox"]:checked::after {
+  transform: translateX(16px);
+}
+input.pay-switch[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--color-hot);
+  outline-offset: 2px;
+}
+.pay-steps {
+  display: grid;
+  gap: 10px;
+}
+.pay-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-ink-2);
+}
+.pay-steps .num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--color-sunk);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.receipt-top {
+  background: linear-gradient(180deg, var(--color-brand-tint), transparent);
+}
+.receipt-check {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--color-hot);
+  color: var(--color-card);
+}
+.tracker-step {
+  position: relative;
+  display: flex;
+  gap: 12px;
+}
+.tracker-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  bottom: 2px;
+  left: 11px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-line);
+}
+.tracker-step.done:not(:last-child)::before {
+  background: var(--color-hot);
+}
+.tracker-step:last-child > div {
+  padding-bottom: 0;
+}
+.tracker-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 2px solid var(--color-line);
+  background: var(--color-card);
+  color: var(--color-card);
+}
+.tracker-step.done .tracker-dot {
+  border-color: var(--color-hot);
+  background: var(--color-hot);
+}
+.tracker-step.now .tracker-dot {
+  border-color: var(--color-hot);
+  box-shadow: inset 0 0 0 4px var(--color-card), inset 0 0 0 12px var(--color-hot);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pay-method,
+  .pay-method-icon,
+  .pay-method-dot,
+  input.pay-switch[type="checkbox"],
+  input.pay-switch[type="checkbox"]::after {
+    transition: none;
+  }
+}
