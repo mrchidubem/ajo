@@ -1,3 +1,4 @@
+import { COMMITMENT_VERSION } from "@ajo/shared";
 import { createHmac, randomUUID } from "node:crypto";
 import { createApp } from "../../src/app.js";
 import { loadConfig } from "../../src/config.js";
@@ -51,6 +52,9 @@ const hashOf = async (password: string) => {
 };
 
 /** A fresh, empty database and fresh fakes. Every test gets its own world. */
+/** What the app sends when someone joins: they agreed to the circle's terms, in this wording. */
+export const AGREED = { agreed: true, version: COMMITMENT_VERSION };
+
 export async function makeWorld(overrides: Record<string, string> = {}) {
   shared ??= pool();
   const db = shared;
@@ -199,7 +203,7 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
     const circleId = c.json.id as string;
     const invite = await owner.req("POST", `/api/v1/circles/${circleId}/invites`);
     for (const m of members.slice(1)) {
-      const a = await m.req("POST", `/api/v1/invites/${invite.json.token}/accept`);
+      const a = await m.req("POST", `/api/v1/invites/${invite.json.token}/accept`, AGREED);
       if (a.status !== 200) throw new Error(`accept failed ${JSON.stringify(a.json)}`);
     }
     const s = await owner.req("POST", `/api/v1/circles/${circleId}/start`);

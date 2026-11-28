@@ -51,6 +51,14 @@ export const SixDigits = z.object({
 });
 export const ConfirmPassword = z.object({ password: z.string().min(1, "Enter your password").max(256) });
 
+/** Joining a circle: the person has read what they're promising and what happens if they stop paying. The version
+ * names the wording they saw, so the record says exactly what they agreed to. */
+export const COMMITMENT_VERSION = "2026-11-28";
+export const AcceptInvite = z.object({
+  agreed: z.literal(true, { message: "Confirm that you understand what you're promising" }),
+  version: z.string().min(1).max(20),
+});
+
 /** Quick unlock: a 6-digit PIN for a device you trust. */
 const pin = z.string().regex(/^\d{6}$/, "Enter 6 digits");
 export const TrustDevice = z.object({ pin, password: z.string().min(1, "Enter your password").max(256) });

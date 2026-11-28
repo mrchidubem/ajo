@@ -661,6 +661,38 @@ export const YORUBA: Record<string, string> = {
   "Last 6 months": "Oṣù mẹ́fà tó kọjá",
   Total: "Àpapọ̀",
   "Turn {n}": "Ìgbà {n}",
+  "What you're promising": "Ohun tí o ń ṣèlérí",
+  "{amount} every {per}, for {plural}": "{amount} ní gbogbo {per}, fún {plural}",
+  "{amount} in all": "{amount} lápapọ̀",
+  "Last payment": "Ìsanwó ìkẹyìn",
+  "If your turn is early, you'll receive {pot} before you've paid most of it. The circle is trusting you to keep paying.":
+    "Bí ìgbà rẹ bá tètè dé, wàá gba {pot} kí o tó san èyí tó pọ̀ jù nínú rẹ̀. Àjọ náà gbẹ́kẹ̀lé ọ láti máa san.",
+  "If you stop paying": "Tí o bá dáwọ́ ìsanwó dúró",
+  "This is what happens, so nobody else loses money.": "Èyí ni ohun tí yóò ṣẹlẹ̀, kí ẹnikẹ́ni má baà pàdánù owó.",
+  "You have {n} days of grace after each due date.": "O ní ọjọ́ àánú {n} lẹ́yìn ọjọ́ ìsanwó kọ̀ọ̀kan.",
+  "There are no days of grace: a payment is late the day after it's due.":
+    "Kò sí ọjọ́ àánú: ìsanwó ti pẹ́ ní ọjọ́ kejì lẹ́yìn ọjọ́ rẹ̀.",
+  "{pct}% of an early pot ({amount}) is held back until you've paid everything.":
+    "{pct}% àpò owó àkọ́kọ́ ({amount}) ni a ó dá dúró títí o fi san gbogbo rẹ̀.",
+  "What you owe is taken from your own pot first.": "Ohun tí o jẹ ni a ó kọ́kọ́ yọ láti inú àpò owó tìrẹ.",
+  "You can't join or start another circle until it's paid.": "O kò lè darapọ̀ tàbí bẹ̀rẹ̀ àjọ mìíràn títí o fi san án.",
+  "Everyone in the circle can see it, and it stays on your payment record.":
+    "Gbogbo ènìyàn nínú àjọ ni yóò rí i, yóò sì wà lórí àkọsílẹ̀ ìsanwó rẹ.",
+  "Are you ready?": "Ṣé o ti ṣetán?",
+  "Can you pay {amount} every {per} until {date}?": "Ṣé o lè san {amount} ní gbogbo {per} títí di {date}?",
+  "Is this money you won't need for rent, food or school fees?":
+    "Ṣé owó yìí ni o kò ní nílò fún owó ilé, oúnjẹ tàbí owó ilé-ìwé?",
+  "Do you know and trust {name}, who runs this circle?": "Ṣé o mọ̀ ọ́, o sì gbẹ́kẹ̀lé {name} tó ń ṣe àjọ yìí?",
+  "Only join circles run by people you know. Ajo protects the money, but the people still matter.":
+    "Darapọ̀ mọ́ àwọn àjọ tí àwọn tí o mọ̀ ń ṣe nìkan. Ajo ń dáàbò bo owó, ṣùgbọ́n àwọn ènìyàn ṣì ṣe pàtàkì.",
+  "Then it's wiser to wait.": "Ó dára jù láti dúró nígbà náà.",
+  "Ajo works when every payment is money you can spare. Join when you're ready, or ask {name} about a smaller circle.":
+    "Ajo ń ṣiṣẹ́ nígbà tí gbogbo ìsanwó jẹ́ owó tí o lè dá sílẹ̀. Darapọ̀ nígbà tí o bá ṣetán, tàbí bi {name} nípa àjọ kékeré.",
+  "I understand what I'm promising, and what happens if I stop paying.":
+    "Mo lóye ohun tí mo ń ṣèlérí, àti ohun tí yóò ṣẹlẹ̀ tí mo bá dáwọ́ ìsanwó dúró.",
+  "I promise. Join the circle": "Mo ṣèlérí. Darapọ̀ mọ́ àjọ",
+  "Step {a} of {b}": "Ìgbésẹ̀ {a} nínú {b}",
+  Back: "Padà",
   "Welcome back": "Káàbọ̀ padà",
   "What are you saving for?": "Kí lo ń fowó pamọ́ fún?",
   "What does the fee pay for?": "Kí ni owó ìsanwó yìí wà fún?",

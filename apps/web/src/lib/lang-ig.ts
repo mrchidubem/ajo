@@ -665,6 +665,39 @@ export const IGBO: Record<string, string> = {
   "Last 6 months": "Ọnwa isii gara aga",
   Total: "Mkpokọta",
   "Turn {n}": "Oge {n}",
+  "What you're promising": "Ihe ị na-ekwe nkwa",
+  "{amount} every {per}, for {plural}": "{amount} kwa {per}, ruo {plural}",
+  "{amount} in all": "{amount} n'ozuzu",
+  "Last payment": "Ịkwụ ụgwọ ikpeazụ",
+  "If your turn is early, you'll receive {pot} before you've paid most of it. The circle is trusting you to keep paying.":
+    "Ọ bụrụ na oge gị bịara n'oge, ị ga-anata {pot} tupu ị kwụọ ọtụtụ n'ime ya. Otu ahụ na-atụkwasị gị obi ka ị gaa n'ihu ịkwụ.",
+  "If you stop paying": "Ọ bụrụ na ị kwụsị ịkwụ ụgwọ",
+  "This is what happens, so nobody else loses money.": "Nke a bụ ihe ga-eme, ka onye ọ bụla ghara itufu ego.",
+  "You have {n} days of grace after each due date.": "Ị nwere ụbọchị amara {n} mgbe ụbọchị ịkwụ ọ bụla gasịrị.",
+  "There are no days of grace: a payment is late the day after it's due.":
+    "Enweghị ụbọchị amara: ịkwụ ụgwọ egbuola n'echi ụbọchị ya.",
+  "{pct}% of an early pot ({amount}) is held back until you've paid everything.":
+    "A ga-ejide {pct}% nke ego mbụ ({amount}) ruo mgbe ị kwụchara ihe niile.",
+  "What you owe is taken from your own pot first.": "A ga-ebu ụzọ were ihe ị ji n'ime ego nke gị.",
+  "You can't join or start another circle until it's paid.":
+    "Ị gaghị esonye ma ọ bụ malite otu ọzọ ruo mgbe ị kwụrụ ya.",
+  "Everyone in the circle can see it, and it stays on your payment record.":
+    "Onye ọ bụla nọ n'otu ahụ ga-ahụ ya, ọ ga-anọkwa na ndekọ ịkwụ ụgwọ gị.",
+  "Are you ready?": "Ị dịla njikere?",
+  "Can you pay {amount} every {per} until {date}?": "Ị nwere ike ịkwụ {amount} kwa {per} ruo {date}?",
+  "Is this money you won't need for rent, food or school fees?":
+    "Ego a ọ bụ nke ị gaghị achọ maka ụlọ, nri ma ọ bụ ụgwọ akwụkwọ?",
+  "Do you know and trust {name}, who runs this circle?": "Ị maara ma tụkwasị {name} onye na-elekọta otu a obi?",
+  "Only join circles run by people you know. Ajo protects the money, but the people still matter.":
+    "Sonye naanị otu ndị ị maara na-elekọta. Ajo na-echekwa ego, mana ndị mmadụ ka dị mkpa.",
+  "Then it's wiser to wait.": "Mgbe ahụ, ọ ka mma ichere.",
+  "Ajo works when every payment is money you can spare. Join when you're ready, or ask {name} about a smaller circle.":
+    "Ajo na-arụ ọrụ mgbe ịkwụ ụgwọ ọ bụla bụ ego ị nwere ike ịhapụ. Sonye mgbe ị dị njikere, ma ọ bụ jụọ {name} maka otu dị nta.",
+  "I understand what I'm promising, and what happens if I stop paying.":
+    "Aghọtara m ihe m na-ekwe nkwa ya, na ihe ga-eme ma m kwụsị ịkwụ ụgwọ.",
+  "I promise. Join the circle": "Ekwere m nkwa. Sonye n'otu",
+  "Step {a} of {b}": "Nzọụkwụ {a} n'ime {b}",
+  Back: "Laghachi",
   "Welcome back": "Nnọọ ọzọ",
   "What are you saving for?": "Gịnị ka ị na-echekwa ego maka ya?",
   "What does the fee pay for?": "Gịnị ka ego ọrụ a na-akwụ?",

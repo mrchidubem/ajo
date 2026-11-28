@@ -425,7 +425,7 @@ export class CircleService {
   }
 
   /** The lock makes "is there a place left?" and taking it one step, so two people can't both get the last one. */
-  async acceptInvite(token: string, u: SessionUser) {
+  async acceptInvite(token: string, u: SessionUser, agreedVersion: string) {
     const circleId = this.circleIdFromInvite(token);
     if (await this.protection.hasOpenDebt(u.id)) throw new AppError("OPEN_DEBT");
     await tx(this.db, async (q) => {
@@ -435,8 +435,10 @@ export class CircleService {
       const members = await this.repo.memberIds(q, circleId);
       if (members.includes(u.id)) throw new AppError("ALREADY_MEMBER");
       if (members.length >= c.max_members) throw new AppError("CIRCLE_FULL");
-      await this.repo.addMember(q, circleId, u.id, await this.repo.firstFreeTurn(q, circleId));
-      await audit(q, "circle.joined", circleId, null, u.id);
+      const turn = await this.repo.firstFreeTurn(q, circleId);
+      await this.repo.addMember(q, circleId, u.id, turn);
+      // what they agreed to, in the book: the wording's version and the turn they were given
+      await audit(q, "circle.joined", circleId, { agreed: true, version: agreedVersion, turn }, u.id);
       const owner = await this.repo.ownerContact(q, circleId);
       const url = `${this.cfg.APP_URL}/circles/${circleId}`;
       // the time is in the key because someone can leave and come back, and that is news too

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { PASSWORD, type World, daysFromNow, makeWorld } from "../harness/world.js";
+import { AGREED, PASSWORD, type World, daysFromNow, makeWorld } from "../harness/world.js";
 
 let w: World;
 beforeEach(async () => {
@@ -99,10 +99,10 @@ describe("a circle from start to finish", () => {
       ownerName: "Owner",
       alreadyMember: false,
     });
-    expect((await a.req("POST", `/api/v1/invites/${token}/accept`)).json.circleId).toBe(id);
+    expect((await a.req("POST", `/api/v1/invites/${token}/accept`, AGREED)).json.circleId).toBe(id);
     expect((await a.req("GET", `/api/v1/invites/${token}`)).json.alreadyMember).toBe(true);
-    expect((await a.req("POST", `/api/v1/invites/${token}/accept`)).json.code).toBe("ALREADY_MEMBER");
-    await b.req("POST", `/api/v1/invites/${token}/accept`);
+    expect((await a.req("POST", `/api/v1/invites/${token}/accept`, AGREED)).json.code).toBe("ALREADY_MEMBER");
+    await b.req("POST", `/api/v1/invites/${token}/accept`, AGREED);
     await w.drain();
     expect(w.email.to(owner.email).some((m) => m.subject === "A joined Office")).toBe(true);
 
@@ -120,7 +120,7 @@ describe("a circle from start to finish", () => {
     expect((await owner.req("PUT", `/api/v1/circles/${id}/order`, { userIds: [owner.id, a.id, b.id] })).json.code).toBe(
       "ALREADY_STARTED",
     );
-    expect((await late.req("POST", `/api/v1/invites/${token}/accept`)).json.code).toBe("ALREADY_STARTED");
+    expect((await late.req("POST", `/api/v1/invites/${token}/accept`, AGREED)).json.code).toBe("ALREADY_STARTED");
 
     const d = (await owner.req("GET", `/api/v1/circles/${id}`)).json;
     expect(d.cycles.map((y: { recipientName: string }) => y.recipientName)).toEqual(["B", "Owner", "A"]);
@@ -143,8 +143,8 @@ describe("a circle from start to finish", () => {
     const id = c.json.id;
     expect((await owner.req("POST", `/api/v1/circles/${id}/start`)).json.code).toBe("TOO_FEW_MEMBERS");
     const { token } = (await owner.req("POST", `/api/v1/circles/${id}/invites`)).json;
-    await a.req("POST", `/api/v1/invites/${token}/accept`);
-    await b.req("POST", `/api/v1/invites/${token}/accept`);
+    await a.req("POST", `/api/v1/invites/${token}/accept`, AGREED);
+    await b.req("POST", `/api/v1/invites/${token}/accept`, AGREED);
     expect((await owner.req("POST", `/api/v1/circles/${id}/leave`)).json.code).toBe("OWNER_CANNOT_LEAVE");
     expect((await a.req("POST", `/api/v1/circles/${id}/leave`)).status).toBe(200);
     const members = (await owner.req("GET", `/api/v1/circles/${id}`)).json.members;
@@ -156,7 +156,7 @@ describe("a circle from start to finish", () => {
     expect(subjects(owner)).toContain("A joined C");
     expect(subjects(a)).toContain("You're in C");
     expect(subjects(owner)).toContain("A left C");
-    await a.req("POST", `/api/v1/invites/${token}/accept`);
+    await a.req("POST", `/api/v1/invites/${token}/accept`, AGREED);
     await w.drain();
     expect(subjects(owner).filter((s) => s === "A joined C")).toHaveLength(2);
     const feed = (await owner.req("GET", "/api/v1/me/activity")).json.rows as { kind: string; who: string }[];
@@ -544,5 +544,32 @@ describe("docs", () => {
     const page = await new w.Client().req("GET", "/docs");
     expect(page.status).toBe(200);
     expect(page.json).toContain("Ajo API");
+  });
+});
+
+describe("joining means agreeing", () => {
+  it("refuses a join without the agreement, and records the wording and turn when there is one", async () => {
+    const owner = await new w.Client().signUp("Ada");
+    const c = await owner.req("POST", "/api/v1/circles", {
+      name: "Office circle",
+      contributionMinor: 1_000_000,
+      frequency: "monthly",
+      maxMembers: 3,
+      startsOn: daysFromNow(7),
+    });
+    const inv = await owner.req("POST", `/api/v1/circles/${c.json.id}/invites`);
+    const bola = await new w.Client().signUp("Bola");
+    const none = await bola.req("POST", `/api/v1/invites/${inv.json.token}/accept`);
+    expect(none.status).toBe(422);
+    const half = await bola.req("POST", `/api/v1/invites/${inv.json.token}/accept`, { agreed: false, version: "x" });
+    expect(half.status).toBe(422);
+    expect(await w.count("select count(*) as n from memberships where user_id=$1", [bola.id])).toBe(0);
+    const yes = await bola.req("POST", `/api/v1/invites/${inv.json.token}/accept`, AGREED);
+    expect(yes.status).toBe(200);
+    const row = await w.one(
+      "select detail from audit_log where action='circle.joined' and actor_id=$1 order by id desc limit 1",
+      [bola.id],
+    );
+    expect(row.detail).toMatchObject({ agreed: true, version: AGREED.version, turn: 2 });
   });
 });

@@ -128,6 +128,39 @@ export const PIDGIN: Record<string, string> = {
   "Last 6 months": "Last 6 months",
   Total: "Total",
   "Turn {n}": "Turn {n}",
+  "What you're promising": "Wetin you dey promise",
+  "{amount} every {per}, for {plural}": "{amount} every {per}, for {plural}",
+  "{amount} in all": "{amount} for everything",
+  "Last payment": "Last payment",
+  "If your turn is early, you'll receive {pot} before you've paid most of it. The circle is trusting you to keep paying.":
+    "If your turn early, you go collect {pot} before you pay most of am. The circle dey trust you to keep paying.",
+  "If you stop paying": "If you stop to pay",
+  "This is what happens, so nobody else loses money.": "This na wetin go happen, so nobody go lose money.",
+  "You have {n} days of grace after each due date.": "You get {n} days of grace after each due date.",
+  "There are no days of grace: a payment is late the day after it's due.":
+    "No days of grace: payment don late the day after e due.",
+  "{pct}% of an early pot ({amount}) is held back until you've paid everything.":
+    "{pct}% of early pot ({amount}) go wait until you pay everything.",
+  "What you owe is taken from your own pot first.": "Wetin you owe go comot from your own pot first.",
+  "You can't join or start another circle until it's paid.":
+    "You no fit join or start another circle until you pay am.",
+  "Everyone in the circle can see it, and it stays on your payment record.":
+    "Everybody for the circle go see am, and e go stay for your payment record.",
+  "Are you ready?": "You ready?",
+  "Can you pay {amount} every {per} until {date}?": "You fit pay {amount} every {per} until {date}?",
+  "Is this money you won't need for rent, food or school fees?":
+    "This na money wey you no go need for rent, food or school fees?",
+  "Do you know and trust {name}, who runs this circle?": "You know and trust {name} wey dey run this circle?",
+  "Only join circles run by people you know. Ajo protects the money, but the people still matter.":
+    "Only join circles wey people you know dey run. Ajo dey protect the money, but the people still matter.",
+  "Then it's wiser to wait.": "Then e better make you wait.",
+  "Ajo works when every payment is money you can spare. Join when you're ready, or ask {name} about a smaller circle.":
+    "Ajo dey work when every payment na money wey you fit spare. Join when you ready, or ask {name} about smaller circle.",
+  "I understand what I'm promising, and what happens if I stop paying.":
+    "I understand wetin I dey promise, and wetin go happen if I stop to pay.",
+  "I promise. Join the circle": "I promise. Join the circle",
+  "Step {a} of {b}": "Step {a} of {b}",
+  Back: "Back",
   "Welcome back": "Welcome back",
   "Sign in to see your circles.": "Sign in make you see your ajo.",
   "New to Ajo?": "You new for Ajo?",

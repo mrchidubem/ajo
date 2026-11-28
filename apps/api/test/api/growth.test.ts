@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { isPushAddress } from "../../src/modules/notifications/service.js";
-import { daysFromNow, makeWorld, PASSWORD, type World } from "../harness/world.js";
+import { AGREED, daysFromNow, makeWorld, PASSWORD, type World } from "../harness/world.js";
 
 let w: World;
 beforeEach(async () => {
@@ -24,7 +24,7 @@ async function forming(owner: Client, over: object = {}) {
   const invite = await owner.req("POST", `/api/v1/circles/${c.json.id}/invites`);
   return { id: c.json.id as string, token: invite.json.token as string };
 }
-const join = (m: Client, token: string) => m.req("POST", `/api/v1/invites/${token}/accept`);
+const join = (m: Client, token: string) => m.req("POST", `/api/v1/invites/${token}/accept`, AGREED);
 
 async function codeFor(address: string, name?: string) {
   const s = await new w.Client().req("POST", "/api/v1/auth/code", { email: address, ...(name ? { name } : {}) });

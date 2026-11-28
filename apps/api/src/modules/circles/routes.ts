@@ -1,4 +1,4 @@
-import { CreateCircle, PayoutOrder, PickTurn, RunAgain, Toggle, TurnMode } from "@ajo/shared";
+import { AcceptInvite, CreateCircle, PayoutOrder, PickTurn, RunAgain, Toggle, TurnMode } from "@ajo/shared";
 import { getCookie } from "hono/cookie";
 import type { Config } from "../../config.js";
 import { RouteTable, uuidParam } from "../../kernel/http.js";
@@ -169,9 +169,11 @@ export function circleRoutes(circles: CircleService, auth: AuthService, rate: Ra
     .add({
       method: "post",
       path: "/api/v1/invites/:token/accept",
-      summary: "Join the circle",
+      summary: "Join the circle, having agreed to what you're promising",
       guard: "session",
-      errors: ["BAD_INVITE", "ALREADY_MEMBER", "CIRCLE_FULL", "ALREADY_STARTED", "OPEN_DEBT"],
-      handle: async (c) => c.json({ circleId: await circles.acceptInvite(c.req.param("token") ?? "", c.get("user")) }),
+      body: AcceptInvite,
+      errors: ["BAD_INVITE", "ALREADY_MEMBER", "CIRCLE_FULL", "ALREADY_STARTED", "OPEN_DEBT", "VALIDATION"],
+      handle: async (c, b) =>
+        c.json({ circleId: await circles.acceptInvite(c.req.param("token") ?? "", c.get("user"), b.version) }),
     });
 }

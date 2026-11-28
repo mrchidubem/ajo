@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../../src/config.js";
 import { sha256 } from "../../src/kernel/crypto.js";
 import { totpAt } from "../../src/kernel/crypto.js";
-import { APP_URL, PASSWORD, type World, makeWorld } from "../harness/world.js";
+import { AGREED, APP_URL, PASSWORD, type World, makeWorld } from "../harness/world.js";
 
 let w: World;
 beforeEach(async () => {
@@ -174,7 +174,7 @@ describe("who can see what", () => {
     });
     const id = c.json.id;
     const inv = await owner.req("POST", `/api/v1/circles/${id}/invites`);
-    await member.req("POST", `/api/v1/invites/${inv.json.token}/accept`);
+    await member.req("POST", `/api/v1/invites/${inv.json.token}/accept`, AGREED);
     expect((await member.req("POST", `/api/v1/circles/${id}/invites`)).json.code).toBe("NOT_OWNER");
     expect((await member.req("POST", `/api/v1/circles/${id}/start`)).json.code).toBe("NOT_OWNER");
     expect((await member.req("PUT", `/api/v1/circles/${id}/order`, { userIds: [member.id, owner.id] })).json.code).toBe(
@@ -212,7 +212,7 @@ describe("invites", () => {
       `00000000-0000-4000-8000-000000000000.${exp}.${sig}`,
     ];
     for (const t of tampered) {
-      const r = await joiner.req("POST", `/api/v1/invites/${t}/accept`);
+      const r = await joiner.req("POST", `/api/v1/invites/${t}/accept`, AGREED);
       expect(r.status).toBe(404);
       expect(r.json.code).toBe("BAD_INVITE");
     }
@@ -224,7 +224,7 @@ describe("invites", () => {
     const { hmacBase64 } = await import("../../src/kernel/crypto.js");
     const past = Math.floor(Date.now() / 1000) - 10;
     const token = `${id}.${past}.${hmacBase64("x".repeat(40), `invite:${id}:${past}`)}`;
-    expect((await joiner.req("POST", `/api/v1/invites/${token}/accept`)).json.code).toBe("BAD_INVITE");
+    expect((await joiner.req("POST", `/api/v1/invites/${token}/accept`, AGREED)).json.code).toBe("BAD_INVITE");
   });
 
   it("two people racing for the last place: exactly one gets it", async () => {
@@ -240,7 +240,9 @@ describe("invites", () => {
     const a = await new w.Client().signUp("A");
     const b = await new w.Client().signUp("B");
     await w.warmPool();
-    const [x, y] = await Promise.all([a, b].map((m) => m.req("POST", `/api/v1/invites/${inv.json.token}/accept`)));
+    const [x, y] = await Promise.all(
+      [a, b].map((m) => m.req("POST", `/api/v1/invites/${inv.json.token}/accept`, AGREED)),
+    );
     expect([x!.status, y!.status].sort()).toEqual([200, 422]);
     expect(await w.count("select count(*) as n from memberships where circle_id=$1", [c.json.id])).toBe(2);
   });

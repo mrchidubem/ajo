@@ -1,16 +1,17 @@
 import {
+  type CircleDetailDto,
+  type CircleSummaryDto,
+  COMMITMENT_VERSION,
+  CreateCircle,
+  type CreatedInviteDto,
   DEFAULT_GRACE_DAYS,
   DEFAULT_HOLDBACK_PCT,
   HOLDBACK_CHOICES,
   holdbackMinor,
-  type CircleDetailDto,
-  type CircleSummaryDto,
-  type CreatedInviteDto,
-  CreateCircle,
   type InviteDto,
   type MemberDto,
-  paymentFeeMinor,
   type MemberRecordDto,
+  paymentFeeMinor,
   type PaymentStatusDto,
   type StartPaymentDto,
   type StatementDto,
@@ -2009,6 +2010,14 @@ export function Person() {
 }
 
 // ---------- An invitation ----------
+/** The date of the last payment: the first one, then one period per member after it. */
+const lastPaymentDay = (first: string, periods: number, weekly: boolean) => {
+  const d = new Date(`${first}T12:00:00Z`);
+  if (weekly) d.setUTCDate(d.getUTCDate() + 7 * (periods - 1));
+  else d.setUTCMonth(d.getUTCMonth() + (periods - 1));
+  return d.toISOString().slice(0, 10);
+};
+
 export function Invite() {
   const { t } = useLang();
   const { token = "" } = useParams();
@@ -2018,27 +2027,54 @@ export function Invite() {
   const f = useSubmit();
   const [params] = useSearchParams();
   const here = safeNext(`/invites/${token}?join=1`);
-  const join = useCallback(
-    () =>
-      void f.run(async () => {
-        const r = await api.post<{ circleId: string }>(`/invites/${token}/accept`);
-        nav(`/circles/${r.circleId}`, { replace: true });
-      }),
-    [f.run, token, nav],
-  );
-  // they read this page and chose to join before signing up: back from that, there's nothing more to ask
-  const joining = useRef(false);
+  // back from signing up to join: straight to what they're promising, never a silent join
+  const [step, setStep] = useState(params.get("join") === "1" ? 1 : 0);
+  const [canPay, setCanPay] = useState<boolean | null>(null);
+  const [spare, setSpare] = useState<boolean | null>(null);
+  const [knows, setKnows] = useState<boolean | null>(null);
+  const [understood, setUnderstood] = useState(false);
+  const join = () =>
+    void f.run(async () => {
+      const r = await api.post<{ circleId: string }>(`/invites/${token}/accept`, {
+        agreed: true,
+        version: COMMITMENT_VERSION,
+      });
+      nav(`/circles/${r.circleId}`, { replace: true });
+    });
   const i = invite.data;
-  useEffect(() => {
-    if (joining.current || params.get("join") !== "1" || !me || !i) return;
-    if (i.alreadyMember || i.status !== "forming" || i.members >= i.maxMembers) return;
-    joining.current = true;
-    join();
-  }, [params, me, i, join]);
+  const open = i && !i.alreadyMember && i.status === "forming" && i.members < i.maxMembers;
+  const flow = !!(open && me && step > 0);
+  const weekly = i?.frequency === "weekly";
+  const per = weekly ? t("week") : t("month");
+  const plural = i ? (weekly ? t("{n} weeks", { n: i.maxMembers }) : t("{n} months", { n: i.maxMembers })) : "";
+  const pot = i ? i.contributionMinor * i.maxMembers : 0;
+  const last = i ? lastPaymentDay(i.startsOn, i.maxMembers, weekly) : "";
+  const notReady = canPay === false || spare === false;
+  const ready = canPay === true && spare === true && knows !== null && understood;
+  const yesNo = (value: boolean | null, set: (v: boolean) => void, label: string) => (
+    <div
+      role="group"
+      aria-label={label}
+      className="segmented mt-2.5 md:!grid"
+      style={{ gridTemplateColumns: "1fr 1fr" }}
+    >
+      {[true, false].map((v) => (
+        <button
+          key={String(v)}
+          type="button"
+          aria-pressed={value === v}
+          onClick={() => set(v)}
+          className={`segmented-item md:!min-h-[38px] md:!rounded-[11px] md:!border-0 ${value === v ? "on" : ""}`}
+        >
+          {v ? t("Yes") : t("No")}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <div className="flex min-h-svh flex-col bg-sunk text-ink">
       <header className="shell-bar shrink-0">
-        <div className="mx-auto flex h-[54px] max-w-[1160px] items-center justify-between gap-4 px-4 md:px-8">
+        <div className="mx-auto flex h-[60px] max-w-[1160px] items-center justify-between gap-4 px-4 md:px-8">
           <Link to="/" aria-label="Ajo home">
             <Brand />
           </Link>
@@ -2049,54 +2085,218 @@ export function Invite() {
         </div>
       </header>
       <main className="grid flex-1 place-items-center px-4 py-8">
-        <div className="rise w-full max-w-[460px]">
-          <div className="paper p-6 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.1)] md:p-7">
-            <div className="flex items-center justify-between border-line border-b pb-3.5">
-              <Brand />
-              <Badge tone="ink">{t("INVITATION")}</Badge>
-            </div>
-            {invite.loading && !invite.data && !invite.error && (
-              <div className="mt-6">
-                <Loading />
+        <div className="rise w-full max-w-[480px]">
+          <div className="paper p-6 md:p-8">
+            {invite.loading && !invite.data && !invite.error && <Loading />}
+            {invite.error &&
+              (invite.error.status === 404 ? (
+                <div role="alert">
+                  <span className="grid size-11 place-items-center rounded-full bg-sunk text-ink-2">
+                    <Icon name="lock" />
+                  </span>
+                  <h1 className="mt-4 text-[24px]">{t("This invite has expired")}</h1>
+                  <p className="mt-1 text-[15px] text-ink-2">{t("Ask the person who sent it for a new link.")}</p>
+                </div>
+              ) : (
+                <Failed error={invite.error} retry={() => void invite.reload()} />
+              ))}
+
+            {i && flow && (
+              <div className="mb-6">
+                <div className="flex items-center justify-between text-[12.5px] text-muted">
+                  <span className="font-semibold">{i.name}</span>
+                  <span>{t("Step {a} of {b}", { a: step, b: 3 })}</span>
+                </div>
+                <ProgressBar className="mt-2" total={3} done={step} label={t("Step {a} of {b}", { a: step, b: 3 })} />
               </div>
             )}
-            {invite.error && (
-              <div className="mt-6">
-                {invite.error.status === 404 ? (
-                  <div role="alert">
-                    <span className="grid size-10 place-items-center rounded-[10px] bg-sunk text-ink-2">
-                      <Icon name="lock" />
-                    </span>
-                    <h1 className="mt-3 text-[24px]">{t("This invite has expired")}</h1>
-                    <p className="mt-1 text-[15px] text-ink-2">{t("Ask the person who sent it for a new link.")}</p>
+
+            {i && !flow && <InviteBody i={i} />}
+
+            {i && flow && step === 1 && (
+              <section aria-labelledby="promise">
+                <h1 id="promise" className="display text-[24px] md:text-[28px]">
+                  {t("What you're promising")}
+                </h1>
+                <div className="mt-5 rounded-[16px] border border-line bg-head p-5">
+                  <p className="text-[13px] text-muted">
+                    {t("{amount} every {per}, for {plural}", { amount: naira(i.contributionMinor), per, plural })}
+                  </p>
+                  <p className="amount mt-1.5 text-[32px] text-ink">{t("{amount} in all", { amount: naira(pot) })}</p>
+                  <dl className="mt-4 grid grid-cols-2 gap-3 border-line border-t pt-4 text-[13.5px]">
+                    <div>
+                      <dt className="text-muted">{t("First payment")}</dt>
+                      <dd className="mt-0.5 font-semibold">{dayLong(i.startsOn)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted">{t("Last payment")}</dt>
+                      <dd className="mt-0.5 font-semibold">{dayLong(last)}</dd>
+                    </div>
+                  </dl>
+                </div>
+                <p className="mt-4 text-[14.5px] text-ink-2 leading-relaxed">
+                  {t(
+                    "By joining, you agree to pay {amount} every {per} for {plural}, if the circle fills. Your turn to receive is set when the circle starts.",
+                    { amount: naira(i.contributionMinor), per, plural },
+                  )}
+                </p>
+                <div className="mt-4 flex gap-3 rounded-[14px] bg-warn-tint p-4 text-[14px] text-warn leading-relaxed">
+                  <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
+                  <p>
+                    {t(
+                      "If your turn is early, you'll receive {pot} before you've paid most of it. The circle is trusting you to keep paying.",
+                      { pot: naira(pot) },
+                    )}
+                  </p>
+                </div>
+              </section>
+            )}
+
+            {i && flow && step === 2 && (
+              <section aria-labelledby="stop">
+                <h1 id="stop" className="display text-[24px] md:text-[28px]">
+                  {t("If you stop paying")}
+                </h1>
+                <p className="mt-1.5 text-[14.5px] text-ink-2">
+                  {t("This is what happens, so nobody else loses money.")}
+                </p>
+                <ol className="mt-5 grid gap-3">
+                  {[
+                    i.graceDays
+                      ? t("You have {n} days of grace after each due date.", { n: i.graceDays })
+                      : t("There are no days of grace: a payment is late the day after it's due."),
+                    ...(i.holdbackPct
+                      ? [
+                          t("{pct}% of an early pot ({amount}) is held back until you've paid everything.", {
+                            pct: i.holdbackPct,
+                            amount: naira(Math.round((pot * i.holdbackPct) / 100)),
+                          }),
+                        ]
+                      : []),
+                    t("What you owe is taken from your own pot first."),
+                    t("You can't join or start another circle until it's paid."),
+                    t("Everyone in the circle can see it, and it stays on your payment record."),
+                  ].map((line, n) => (
+                    <li key={line} className="flex gap-3.5 rounded-[14px] border border-line p-4">
+                      <span className="num grid size-7 shrink-0 place-items-center rounded-full bg-[#334155] font-semibold text-[12.5px] text-white">
+                        {n + 1}
+                      </span>
+                      <span className="pt-0.5 text-[14.5px] text-ink leading-relaxed">{line}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {i && flow && step === 3 && (
+              <section aria-labelledby="ready">
+                <h1 id="ready" className="display text-[24px] md:text-[28px]">
+                  {t("Are you ready?")}
+                </h1>
+                <div className="mt-5 grid gap-5">
+                  <div>
+                    <p className="font-semibold text-[15px] leading-snug">
+                      {t("Can you pay {amount} every {per} until {date}?", {
+                        amount: naira(i.contributionMinor),
+                        per,
+                        date: dayLong(last),
+                      })}
+                    </p>
+                    {yesNo(
+                      canPay,
+                      setCanPay,
+                      t("Can you pay {amount} every {per} until {date}?", {
+                        amount: naira(i.contributionMinor),
+                        per,
+                        date: dayLong(last),
+                      }),
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-semibold text-[15px] leading-snug">
+                      {t("Is this money you won't need for rent, food or school fees?")}
+                    </p>
+                    {yesNo(spare, setSpare, t("Is this money you won't need for rent, food or school fees?"))}
+                  </div>
+                  <div>
+                    <p className="font-semibold text-[15px] leading-snug">
+                      {t("Do you know and trust {name}, who runs this circle?", { name: i.ownerName })}
+                    </p>
+                    {yesNo(
+                      knows,
+                      setKnows,
+                      t("Do you know and trust {name}, who runs this circle?", { name: i.ownerName }),
+                    )}
+                    {knows === false && (
+                      <p className="mt-2.5 text-[13.5px] text-warn leading-relaxed">
+                        {t(
+                          "Only join circles run by people you know. Ajo protects the money, but the people still matter.",
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {notReady ? (
+                  <div role="status" className="mt-6 rounded-[16px] border border-line bg-head p-5">
+                    <p className="font-semibold text-[16px]">{t("Then it's wiser to wait.")}</p>
+                    <p className="mt-1.5 text-[14px] text-ink-2 leading-relaxed">
+                      {t(
+                        "Ajo works when every payment is money you can spare. Join when you're ready, or ask {name} about a smaller circle.",
+                        { name: i.ownerName },
+                      )}
+                    </p>
+                    <LinkButton to="/" kind="line" className="mt-4">
+                      {t("Not now")}
+                    </LinkButton>
                   </div>
                 ) : (
-                  <Failed error={invite.error} retry={() => void invite.reload()} />
+                  <label className="mt-6 flex cursor-pointer gap-3 rounded-[14px] border border-line p-4 text-[14px] leading-relaxed">
+                    <input
+                      type="checkbox"
+                      checked={understood}
+                      onChange={(e) => setUnderstood(e.target.checked)}
+                      className="mt-0.5 size-[18px] shrink-0 accent-[#213f91]"
+                    />
+                    {t("I understand what I'm promising, and what happens if I stop paying.")}
+                  </label>
                 )}
-              </div>
+              </section>
             )}
-            {invite.data && <InviteBody i={invite.data} />}
-            {invite.data && (
+
+            {i && (
               <>
                 {f.error && (
                   <div className="mt-4">
                     <Notice tone="hot">{f.error}</Notice>
                   </div>
                 )}
-                {invite.data.alreadyMember ? (
-                  <LinkButton to={`/circles/${invite.data.id}`} kind="ink" size="l" className="mt-5 w-full">
+                {i.alreadyMember ? (
+                  <LinkButton to={`/circles/${i.id}`} kind="ink" size="l" className="mt-6 w-full">
                     {t("You're already in. Open the circle")}
                   </LinkButton>
-                ) : invite.data.status !== "forming" ? (
-                  <p className="mt-5 text-[15px] text-hot">{t("This circle has already started.")}</p>
-                ) : invite.data.members >= invite.data.maxMembers ? (
-                  <p className="mt-5 text-[15px] text-hot">{t("This circle is full.")}</p>
+                ) : i.status !== "forming" ? (
+                  <p className="mt-6 text-[15px] text-hot">{t("This circle has already started.")}</p>
+                ) : i.members >= i.maxMembers ? (
+                  <p className="mt-6 text-[15px] text-hot">{t("This circle is full.")}</p>
                 ) : me ? (
-                  <Button kind="hot" size="l" className="mt-5 w-full" disabled={f.busy} onClick={join}>
-                    {t("Join this circle")}
-                  </Button>
+                  <div className="mt-6 flex gap-2.5">
+                    {step > 0 && (
+                      <Button kind="line" size="l" onClick={() => setStep(step - 1)}>
+                        {t("Back")}
+                      </Button>
+                    )}
+                    {step < 3 ? (
+                      <Button kind="hot" size="l" className="flex-1" onClick={() => setStep(step + 1)}>
+                        {step === 0 ? t("Join this circle") : t("Continue")}
+                      </Button>
+                    ) : (
+                      <Button kind="hot" size="l" className="flex-1" disabled={!ready || f.busy} onClick={join}>
+                        {t("I promise. Join the circle")}
+                      </Button>
+                    )}
+                  </div>
                 ) : !checking ? (
-                  <div className="mt-5 grid gap-2">
+                  <div className="mt-6 grid gap-2">
                     <LinkButton to={`/signup?next=${encodeURIComponent(here)}`} kind="hot" size="l" className="w-full">
                       {t("Create an account to join")}
                     </LinkButton>
@@ -2105,7 +2305,9 @@ export function Invite() {
                     </LinkButton>
                   </div>
                 ) : null}
-                <p className="type mt-3 text-center text-[13px] text-muted">{t("This invite expires in 7 days.")}</p>
+                {step === 0 && (
+                  <p className="mt-3 text-center text-[13px] text-muted">{t("This invite expires in 7 days.")}</p>
+                )}
               </>
             )}
           </div>
@@ -2119,46 +2321,59 @@ function InviteBody({ i }: { i: InviteDto }) {
   const { t } = useLang();
   const per = i.frequency === "weekly" ? t("week") : t("month");
   const plural = i.frequency === "weekly" ? t("{n} weeks", { n: i.maxMembers }) : t("{n} months", { n: i.maxMembers });
+  const mark = monogram(i.id, i.name);
   return (
     <>
-      <p className="mt-5 text-[14px] text-ink-2">{t("{name} wants you in", { name: i.ownerName })}</p>
-      <h1 className="display mt-1.5 text-[26px] md:text-[32px]">{i.name}</h1>
-      <dl className="type mt-5 border-ink border-t-2 text-[13.5px]">
+      <div className="flex items-center gap-3.5">
+        <span aria-hidden className="monogram" style={{ background: mark.colour }}>
+          {mark.letters}
+        </span>
+        <div className="min-w-0">
+          <p className="text-[13.5px] text-muted">{t("{name} wants you in", { name: i.ownerName })}</p>
+          <h1 className="display truncate text-[24px] md:text-[28px]">{i.name}</h1>
+        </div>
+      </div>
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        <div className="rounded-[16px] border border-line bg-head p-4">
+          <p className="text-[12.5px] text-muted">{t("You pay")}</p>
+          <p className="amount mt-1.5 text-[22px] text-ink">{naira(i.contributionMinor)}</p>
+          <p className="mt-0.5 text-[12.5px] text-muted">/ {per}</p>
+        </div>
+        <div className="rounded-[16px] border border-line bg-head p-4">
+          <p className="text-[12.5px] text-muted">{t("You receive")}</p>
+          <p className="amount mt-1.5 text-[22px] text-hot">{naira(i.contributionMinor * i.maxMembers)}</p>
+          <p className="mt-0.5 text-[12.5px] text-muted">
+            {t("{amount}, once", { amount: "" }).replace(/^[\s,]+/, "")}
+          </p>
+        </div>
+      </div>
+      <dl className="mt-4 divide-y divide-line rounded-[16px] border border-line text-[13.5px]">
         {[
-          [t("You pay"), `${naira(i.contributionMinor)} / ${per}`],
-          [t("You receive"), t("{amount}, once", { amount: naira(i.contributionMinor * i.maxMembers) })],
           [t("First payment"), dayLong(i.startsOn)],
           [t("Days of grace"), String(i.graceDays)],
           [t("Held back from early pots"), i.holdbackPct ? `${i.holdbackPct}%` : t("Nothing")],
           [t("How the money moves"), i.moneyMode === "cash" ? t("Cash, with a collector") : t("Through Ajo")],
           [t("Your turn"), i.turnMode === "choose" ? t("You pick it") : t("The owner sets it")],
         ].map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4 border-line border-b border-dashed py-2.5">
+          <div key={k} className="flex justify-between gap-4 px-4 py-3">
             <dt className="text-muted">{k}</dt>
-            <dd className="text-right font-bold">{v}</dd>
+            <dd className="text-right font-semibold">{v}</dd>
           </div>
         ))}
       </dl>
-      <div className="mt-4 flex items-center gap-3">
-        <SealMeter
-          seed={i.id}
+      <div className="mt-4">
+        <ProgressBar
           total={i.maxMembers}
           done={i.members}
           label={t("{a} of {b} joined", { a: i.members, b: i.maxMembers })}
         />
-        <span className="font-semibold text-[14px]">{t("{a} of {b} joined", { a: i.members, b: i.maxMembers })}</span>
+        <p className="mt-2 text-[13px] text-ink-2">{t("{a} of {b} joined", { a: i.members, b: i.maxMembers })}</p>
       </div>
-      <p className="mt-5 font-semibold text-[15px] leading-snug">
+      <p className="mt-5 text-[14.5px] text-ink-2 leading-relaxed">
         {t("Saving alone, {pot} takes {rounds}. Here, you get it all on your turn, with no loan.", {
           pot: naira(i.contributionMinor * i.maxMembers),
           rounds: plural,
         })}
-      </p>
-      <p className="mt-3 text-[14px] text-ink-2 leading-relaxed">
-        {t(
-          "By joining, you agree to pay {amount} every {per} for {plural}, if the circle fills. Your turn to receive is set when the circle starts.",
-          { amount: naira(i.contributionMinor), per, plural },
-        )}
       </p>
     </>
   );

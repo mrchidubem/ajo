@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { genesisHash, paymentFeeMinor, sealText } from "@ajo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
-import { daysFromNow, makeWorld, PASSWORD, type World } from "../harness/world.js";
+import { AGREED, daysFromNow, makeWorld, PASSWORD, type World } from "../harness/world.js";
 
 const R = 1_000_000; // ₦10,000 a round
 let w: World;
@@ -214,9 +214,9 @@ describe("someone stops paying (F1)", () => {
       startsOn: daysFromNow(0),
     });
     const inv = await friend.req("POST", `/api/v1/circles/${c.json.id}/invites`);
-    expect((await debtor.req("POST", `/api/v1/invites/${inv.json.token}/accept`)).json.code).toBe("OPEN_DEBT");
+    expect((await debtor.req("POST", `/api/v1/invites/${inv.json.token}/accept`, AGREED)).json.code).toBe("OPEN_DEBT");
     await w.pay(debtor, cycles[0]!.id);
-    expect((await debtor.req("POST", `/api/v1/invites/${inv.json.token}/accept`)).status).toBe(200);
+    expect((await debtor.req("POST", `/api/v1/invites/${inv.json.token}/accept`, AGREED)).status).toBe(200);
   });
 
   it("a payment under way when the grace ended still counts, and puts the cover back", async () => {
@@ -570,7 +570,7 @@ describe("who runs the circle (F15)", () => {
       startsOn: daysFromNow(0),
     });
     const inv = await owner.req("POST", `/api/v1/circles/${c.json.id}/invites`);
-    await two.req("POST", `/api/v1/invites/${inv.json.token}/accept`);
+    await two.req("POST", `/api/v1/invites/${inv.json.token}/accept`, AGREED);
     expect((await two.req("POST", `/api/v1/circles/${c.json.id}/invites`)).json.code).toBe("NOT_OWNER");
     expect(
       (await two.req("PUT", `/api/v1/circles/${c.json.id}/co-owner`, { userId: two.id, on: true })).json.code,
@@ -615,8 +615,8 @@ describe("order by payment record", () => {
     });
     const inv = await owner.req("POST", `/api/v1/circles/${c.json.id}/invites`);
     const quiet = prior.members[1]!;
-    await quiet.req("POST", `/api/v1/invites/${inv.json.token}/accept`);
-    await good.req("POST", `/api/v1/invites/${inv.json.token}/accept`);
+    await quiet.req("POST", `/api/v1/invites/${inv.json.token}/accept`, AGREED);
+    await good.req("POST", `/api/v1/invites/${inv.json.token}/accept`, AGREED);
     await owner.req("POST", `/api/v1/circles/${c.json.id}/order/by-record`);
     let order = await w.db.query("select user_id from memberships where circle_id=$1 order by payout_position", [
       c.json.id,

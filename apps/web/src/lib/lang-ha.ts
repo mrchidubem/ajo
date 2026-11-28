@@ -664,6 +664,40 @@ export const HAUSA: Record<string, string> = {
   "Last 6 months": "Watanni 6 da suka wuce",
   Total: "Jimilla",
   "Turn {n}": "Juyi {n}",
+  "What you're promising": "Abin da kake alkawari",
+  "{amount} every {per}, for {plural}": "{amount} kowace {per}, har {plural}",
+  "{amount} in all": "{amount} gaba ɗaya",
+  "Last payment": "Biya na ƙarshe",
+  "If your turn is early, you'll receive {pot} before you've paid most of it. The circle is trusting you to keep paying.":
+    "Idan juyinka ya zo da wuri, za ka karɓi {pot} kafin ka biya mafi yawansa. Da'irar tana amincewa da kai ka ci gaba da biya.",
+  "If you stop paying": "Idan ka daina biya",
+  "This is what happens, so nobody else loses money.": "Ga abin da zai faru, don kada wani ya rasa kuɗi.",
+  "You have {n} days of grace after each due date.": "Kana da kwanaki {n} na alheri bayan kowace ranar biya.",
+  "There are no days of grace: a payment is late the day after it's due.":
+    "Babu kwanakin alheri: biya ya makara kashegarin ranarsa.",
+  "{pct}% of an early pot ({amount}) is held back until you've paid everything.":
+    "Za a riƙe {pct}% na tukunyar farko ({amount}) har sai ka biya komai.",
+  "What you owe is taken from your own pot first.": "Abin da kake bi za a fara cire shi daga tukunyarka.",
+  "You can't join or start another circle until it's paid.":
+    "Ba za ka iya shiga ko fara wata da'ira ba har sai ka biya.",
+  "Everyone in the circle can see it, and it stays on your payment record.":
+    "Kowa a da'irar zai gani, kuma zai kasance a tarihin biyanka.",
+  "Are you ready?": "Ka shirya?",
+  "Can you pay {amount} every {per} until {date}?": "Za ka iya biyan {amount} kowace {per} har zuwa {date}?",
+  "Is this money you won't need for rent, food or school fees?":
+    "Wannan kuɗi ne da ba za ka buƙata don haya, abinci ko kuɗin makaranta ba?",
+  "Do you know and trust {name}, who runs this circle?":
+    "Ka san kuma ka amince da {name} wanda ke gudanar da wannan da'ira?",
+  "Only join circles run by people you know. Ajo protects the money, but the people still matter.":
+    "Ka shiga da'irori da mutanen da ka sani ke gudanarwa kawai. Ajo na kare kuɗin, amma mutane har yanzu suna da muhimmanci.",
+  "Then it's wiser to wait.": "To gara ka jira.",
+  "Ajo works when every payment is money you can spare. Join when you're ready, or ask {name} about a smaller circle.":
+    "Ajo yana aiki idan kowace biya kuɗi ne da za ka iya ware. Shiga idan ka shirya, ko ka tambayi {name} game da ƙaramar da'ira.",
+  "I understand what I'm promising, and what happens if I stop paying.":
+    "Na fahimci abin da nake alkawari, da abin da zai faru idan na daina biya.",
+  "I promise. Join the circle": "Na yi alkawari. Shiga da'irar",
+  "Step {a} of {b}": "Mataki {a} cikin {b}",
+  Back: "Koma",
   "Welcome back": "Barka da dawowa",
   "What are you saving for?": "Me kake tarawa dominsa?",
   "What does the fee pay for?": "Me wannan kuɗin biya ke biya?",
