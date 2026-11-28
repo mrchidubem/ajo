@@ -104,9 +104,9 @@ export class NotificationRepository {
   async dueReminders(q: Q, today: string) {
     const r = await q.query(
       `select y.id as cycle_id,y.circle_id,y.number,y.due_on,c.name,c.contribution_minor,u.id as user_id,u.email,u.notify,u.phone,u.text_channel,
-              ($1::date+3)=y.due_on as three
+              ($1::date+3)=y.due_on as three,($1::date+1)=y.due_on as one
        from cycles y join circles c on c.id=y.circle_id join memberships m on m.circle_id=c.id join users u on u.id=m.user_id
-       where y.status='open' and y.due_on in ($1::date+3,$1::date+1)
+       where y.status='open' and y.due_on in ($1::date+3,$1::date+1,$1::date)
          and not exists (select 1 from contributions p where p.cycle_id=y.id and p.user_id=u.id and p.status='paid')`,
       [today],
     );

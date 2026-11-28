@@ -528,7 +528,7 @@ describe("choosing your turn", () => {
     expect((await pick(owner, id, 2)).json.code).toBe("OWNER_SETS_ORDER");
   });
 
-  it("each member takes an open turn; a taken one is refused; a joiner gets the first free", async () => {
+  it("each member takes an open turn; a taken one is refused; a joiner starts at the back", async () => {
     const owner = await new w.Client().signUp("Ada");
     const { id, token } = await forming(owner, { turnMode: "choose" });
     const b = await new w.Client().signUp("Bola");
@@ -539,7 +539,7 @@ describe("choosing your turn", () => {
     const c = await new w.Client().signUp("Chi");
     await join(c, token);
     expect(await turns(owner, id)).toEqual([
-      ["Chi", 1],
+      ["Chi", 2],
       ["Ada", 3],
       ["Bola", 4],
     ]);
@@ -581,11 +581,11 @@ describe("choosing your turn", () => {
     expect((await owner.req("PUT", `/api/v1/circles/${id}/turn-mode`, { mode: "choose" })).status).toBe(200);
     const c = await new w.Client().signUp("Chi");
     await join(c, token);
-    await pick(c, id, 4);
+    await pick(c, id, 2);
     await b.req("POST", `/api/v1/circles/${id}/leave`);
     expect(await turns(owner, id)).toEqual([
       ["Ada", 1],
-      ["Chi", 4],
+      ["Chi", 2],
     ]);
   });
 
@@ -594,7 +594,7 @@ describe("choosing your turn", () => {
     const { id, token } = await forming(owner, { turnMode: "choose", maxMembers: 5 });
     const b = await new w.Client().signUp("Bola");
     await join(b, token);
-    await pick(owner, id, 5);
+    await pick(owner, id, 4);
     await pick(b, id, 2);
     expect((await owner.req("POST", `/api/v1/circles/${id}/start`)).status).toBe(200);
     const d = await owner.req("GET", `/api/v1/circles/${id}`);

@@ -116,9 +116,9 @@ export const mail = {
     }),
   reminder: (o: { amount: number; circle: string; cycle: number; due: string; days: number; url: string }) =>
     page({
-      subject: `${naira(o.amount)} for ${o.circle} is due in ${o.days} day${o.days > 1 ? "s" : ""}`,
+      subject: `${naira(o.amount)} for ${o.circle} is due ${o.days ? `in ${o.days} day${o.days > 1 ? "s" : ""}` : "today"}`,
       heading: `${naira(o.amount)} by ${longDay(o.due)}.`,
-      body: `Your contribution to ${o.circle}, cycle ${o.cycle}, is due in ${o.days} day${o.days > 1 ? "s" : ""}.`,
+      body: `Your contribution to ${o.circle}, cycle ${o.cycle}, is due ${o.days ? `in ${o.days} day${o.days > 1 ? "s" : ""}` : "today"}.`,
       cta: { label: `Pay ${naira(o.amount)}`, url: o.url },
     }),
   payout: (o: { amount: number; circle: string; cycle: number; first: string; url: string }) =>

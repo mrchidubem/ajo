@@ -411,6 +411,42 @@ function CountUp({ minor }: { minor: number }) {
   return <>{naira(shown === minor ? minor : shown - (shown % 100))}</>;
 }
 
+/** After your pot: the promise isn't over, so Home keeps it in view until the last payment. */
+function AfterPotBand({ x }: { x: HomeDto["afterPot"][number] }) {
+  const { t } = useLang();
+  const masked = useAmountsHidden();
+  const money = (m: number) => (masked ? "₦ ••••••" : naira(m));
+  const total = x.amountMinor ? Math.round(x.receivedMinor / x.amountMinor) : 0;
+  return (
+    <section className="paper mt-3 p-4 md:mt-4 md:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="tiny-caps text-muted">{t("After your pot")}</p>
+          <p className="mt-1 font-semibold text-[15.5px] text-ink">
+            {t("You've received {pot} from {circle}.", { pot: money(x.receivedMinor), circle: x.circle })}
+          </p>
+          <p className="mt-0.5 text-[13.5px] text-ink-2">
+            {x.left === 1 ? t("1 payment left") : t("{n} payments left", { n: x.left })}
+            {x.nextDueOn &&
+              ` · ${t("next {amount} on {date}", { amount: money(x.amountMinor), date: dayLong(x.nextDueOn) })}`}
+          </p>
+        </div>
+        <LinkButton to={`/circles/${x.circleId}`} kind="line" size="s">
+          {t("Open circle")}
+        </LinkButton>
+      </div>
+      {total > 0 && (
+        <Segments
+          className="mt-4"
+          total={total}
+          done={total - x.left}
+          label={t("{a} of {b} paid", { a: total - x.left, b: total })}
+        />
+      )}
+    </section>
+  );
+}
+
 export function Home() {
   const { t } = useLang();
   const me = useMe();
@@ -472,90 +508,94 @@ export function Home() {
         return (
           <div className="rise desk">
             <div className="mx-auto max-w-[1240px] md:pt-6">
-              <header className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 md:mb-6">
+              <header className="mb-6 hidden flex-wrap items-end justify-between gap-x-4 gap-y-3 lg:flex">
                 <div className="min-w-0">
-                  <p className="font-medium text-[13px] text-muted md:text-[14px]">{todayLong()}</p>
-                  <h1 className="greeting mt-0.5 md:mt-1">{greeting}</h1>
+                  <p className="font-medium text-[14px] text-muted">{todayLong()}</p>
+                  <h1 className="greeting mt-1">{greeting}</h1>
                 </div>
                 <Standing owed={owed} />
               </header>
 
               <div className="grid items-stretch gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-                <section className="vault-card relative overflow-hidden p-5 md:p-7">
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 200 200"
-                    className="pointer-events-none absolute -top-14 -right-12 size-[190px] opacity-[0.09] md:size-[260px]"
-                  >
-                    <circle
-                      cx="100"
-                      cy="100"
-                      r="66"
-                      fill="none"
-                      stroke="#ffffff"
-                      strokeWidth="30"
-                      strokeDasharray="350 65"
-                      transform="rotate(-38 100 100)"
-                    />
-                  </svg>
-                  <div className="relative">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-[12.5px] text-white/75 md:text-[13.5px]">
-                        <span>{t("Paid in this year")}</span>
-                        <MaskToggle onVault />
-                      </span>
-                      <span className="text-[12px] text-white/65 md:text-[13px]">
-                        {h.savedCircles === 1 ? t("Across 1 circle") : t("Across {n} circles", { n: h.savedCircles })}
-                      </span>
+                <section aria-label={t("Paid in this year")} className="summary">
+                  {/* on a phone the greeting sits in the same calm band as the money */}
+                  <div className="mb-5 lg:hidden">
+                    <p className="font-medium text-[13px] text-muted">{todayLong()}</p>
+                    <h1 className="greeting mt-0.5">{greeting}</h1>
+                    <div className="mt-3">
+                      <Standing owed={owed} />
                     </div>
-                    <p className="amount mt-2.5 text-[32px] text-white md:text-[42px]">
-                      {masked ? shownNaira(h.savedThisYearMinor) : <CountUp minor={h.savedThisYearMinor} />}
-                    </p>
-                    <p className="mt-2.5 truncate text-[13px] text-white/75 md:text-[14px]">{nextLine}</p>
-                    <div className="mt-4 flex flex-wrap items-center gap-2 md:mt-5">
+                  </div>
+                  <div className="summary-top">
+                    <div className="min-w-0">
+                      <span className="summary-label">
+                        {t("Paid in this year")}
+                        <MaskToggle />
+                      </span>
+                      <p className="amount summary-amount">
+                        {masked ? shownNaira(h.savedThisYearMinor) : <CountUp minor={h.savedThisYearMinor} />}
+                      </p>
+                      <p className="summary-line">{nextLine}</p>
+                    </div>
+                    <div className="summary-actions">
                       {owed ? (
                         <>
-                          <Link
-                            to={`/circles/${owed.circleId}`}
-                            className="vault-cta min-h-[38px] px-4 font-semibold text-[13px] md:min-h-[42px] md:px-5 md:text-[14px]"
-                          >
-                            {t("Pay {name}", { name: owed.circle })} <Icon name="arrow" size={14} />
-                          </Link>
-                          <ReadAloud text={ownedSentence(owed, t)} onVault />
+                          <LinkButton to={`/circles/${owed.circleId}`} kind="hot" className="summary-cta">
+                            {t("Pay {name}", { name: owed.circle })} <Icon name="arrow" size={15} />
+                          </LinkButton>
+                          <ReadAloud text={ownedSentence(owed, t)} />
                         </>
                       ) : (
                         <>
-                          <Link
-                            to="/circles/new"
-                            className="vault-cta min-h-[38px] px-4 font-semibold text-[13px] md:min-h-[42px] md:px-5 md:text-[14px]"
-                          >
-                            <Icon name="plus" size={14} /> {t("New circle")}
-                          </Link>
-                          <Link
-                            to="/circles"
-                            className="vault-pill min-h-[38px] px-3.5 font-medium text-[13px] md:min-h-[42px] md:text-[14px]"
-                          >
+                          <LinkButton to="/circles/new" kind="hot" className="summary-cta">
+                            <Icon name="plus" size={15} /> {t("New circle")}
+                          </LinkButton>
+                          <LinkButton to="/circles" kind="line" className="summary-cta">
                             {t("Circles")}
-                          </Link>
+                          </LinkButton>
                         </>
                       )}
                     </div>
                   </div>
+                  <dl className="summary-facts">
+                    <div>
+                      <dt>{t("Next payment")}</dt>
+                      <dd className="amount">{owed ? shownNaira(owed.amountMinor) : t("Nothing due")}</dd>
+                      <dd className="sub">
+                        {owed ? t("Due {date}", { date: dayLong(owed.dueOn) }) : t("You're all paid up")}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("Your circles")}</dt>
+                      <dd className="amount">{h.circles.filter((c) => c.status === "running").length}</dd>
+                      <dd className="sub">{t("Active now")}</dd>
+                    </div>
+                    <div>
+                      <dt>{t("Pots received")}</dt>
+                      <dd className="amount">{shownNaira(h.receivedMinor)}</dd>
+                      <dd className="sub">
+                        {h.receivedCount === 1 ? t("1 pot") : t("{n} pots", { n: h.receivedCount })}
+                      </dd>
+                    </div>
+                  </dl>
+                  <nav aria-label={t("Shortcuts")} className="shortcuts lg:hidden">
+                    {quickActions.map(([to, label, icon]) => (
+                      <Link key={to} to={to} className="shortcut">
+                        <span aria-hidden className="shortcut-icon">
+                          <Icon name={icon} size={21} />
+                        </span>
+                        <span className="shortcut-label">{label}</span>
+                      </Link>
+                    ))}
+                  </nav>
                 </section>
 
                 <NextPotCard h={h} className="hidden lg:flex" />
               </div>
 
-              <nav aria-label={t("Your circles")} className="mt-4 grid grid-cols-4 gap-2.5 md:gap-3 lg:hidden">
-                {quickActions.map(([to, label, icon]) => (
-                  <Link key={to} to={to} className="action-tile">
-                    <span aria-hidden className="action-icon">
-                      <Icon name={icon} size={20} />
-                    </span>
-                    <span className="max-w-full truncate font-medium text-[12px] md:text-[14px]">{label}</span>
-                  </Link>
-                ))}
-              </nav>
+              {h.afterPot.map((x) => (
+                <AfterPotBand key={x.circleId} x={x} />
+              ))}
 
               <div className="mt-3 md:mt-4">
                 <InstallBand />

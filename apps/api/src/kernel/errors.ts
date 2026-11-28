@@ -49,6 +49,10 @@ const TABLE = {
   NOT_REFUNDABLE: [422, "This payment is in the ledger, so it can't be refunded here"],
   BAD_ACCOUNT: [422, "We could not find that account. Check the number and the bank."],
   TURN_TAKEN: [409, "Someone has just taken that turn. Pick another."],
+  EARLY_TURN_TRUST: [
+    409,
+    "Early turns need a checked identity and autopay. Anyone who isn't ready yet can take a later turn.",
+  ],
   MEMBERS_CHOOSE: [409, "Members pick their own turns in this circle"],
   OWNER_SETS_ORDER: [409, "The owner sets the order in this circle"],
   ALREADY_REMINDED: [409, "You've already reminded them this cycle"],

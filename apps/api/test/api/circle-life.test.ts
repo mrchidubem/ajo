@@ -618,6 +618,7 @@ describe("joining means agreeing", () => {
       "select detail from audit_log where action='circle.joined' and actor_id=$1 order by id desc limit 1",
       [bola.id],
     );
-    expect(row.detail).toMatchObject({ agreed: true, version: AGREED.version, turn: 2 });
+    // someone new starts at the back of the circle
+    expect(row.detail).toMatchObject({ agreed: true, version: AGREED.version, turn: 3 });
   });
 });

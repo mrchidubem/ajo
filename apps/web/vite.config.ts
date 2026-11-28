@@ -66,8 +66,8 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
-    server: { port: 5173, strictPort: true, proxy: { "/api": "http://127.0.0.1:8787" } },
-    preview: { port: 5173, strictPort: true, proxy: { "/api": "http://127.0.0.1:8787" } },
+    server: { port: 5173, strictPort: true, proxy: { "/api": { target: "http://127.0.0.1:8787", ws: true } } },
+    preview: { port: 5173, strictPort: true, proxy: { "/api": { target: "http://127.0.0.1:8787", ws: true } } },
     build: {
       sourcemap: !demoOnly,
       // the site's security rules allow fonts from our own address only, so a font is never packed into the CSS

@@ -44,13 +44,14 @@ export class MeService {
   }
 
   async home(userId: string): Promise<HomeDto> {
-    const [debts, owed, year, next, received, circles] = await Promise.all([
+    const [debts, owed, year, next, received, circles, afterPot] = await Promise.all([
       this.debts(userId),
       this.owed(userId),
       this.repo.paidThisYear(this.db, userId, yearStart()),
       this.repo.nextPot(this.db, userId),
       this.repo.received(this.db, userId),
       this.circles.listForUser(this.db, userId),
+      this.repo.afterPot(this.db, userId),
     ]);
     return {
       owed,
@@ -68,6 +69,14 @@ export class MeService {
         : null,
       receivedMinor: received.total,
       receivedCount: received.n,
+      afterPot: afterPot.map((x) => ({
+        circleId: x.circle_id,
+        circle: x.name,
+        receivedMinor: Number(x.pot),
+        left: x.left,
+        amountMinor: Number(x.contribution_minor),
+        nextDueOn: x.next_due ? String(x.next_due).slice(0, 10) : null,
+      })),
       circles: circles.map((c) => toCircleSummary(c, userId)),
     };
   }

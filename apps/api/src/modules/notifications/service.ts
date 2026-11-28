@@ -112,12 +112,12 @@ export class NotificationService {
     );
   }
 
-  /** Every unpaid member, 3 days and 1 day before the due date, each reminder once. */
+  /** Every unpaid member, 3 days and 1 day before the due date, and on the day, each reminder once. */
   async sendReminders(today = todayInLagos()) {
     let queued = 0;
     for (const x of await this.repo.dueReminders(this.db, today)) {
       if (!wants(x.notify, "reminders")) continue;
-      const days = x.three ? 3 : 1;
+      const days = x.three ? 3 : x.one ? 1 : 0;
       await this.repo.write(
         this.db,
         "reminder",
@@ -140,7 +140,7 @@ export class NotificationService {
           `reminder-text:${x.cycle_id}:${x.user_id}:${days}`,
           x.phone,
           x.text_channel,
-          `Ajo: ${naira(x.contribution_minor)} for ${x.name} is due in ${days} day${days === 1 ? "" : "s"}. ${this.cfg.APP_URL}/circles/${x.circle_id}`,
+          `Ajo: ${naira(x.contribution_minor)} for ${x.name} is due ${days ? `in ${days} day${days === 1 ? "" : "s"}` : "today"}. ${this.cfg.APP_URL}/circles/${x.circle_id}`,
         );
       }
     }

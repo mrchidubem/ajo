@@ -64,7 +64,7 @@ export function circleRoutes(circles: CircleService, auth: AuthService, rate: Ra
       summary: "Take an open turn, where members choose their own",
       guard: "session",
       body: PickTurn,
-      errors: ["NOT_FOUND", "ALREADY_STARTED", "OWNER_SETS_ORDER", "TURN_TAKEN", "BAD_ORDER"],
+      errors: ["NOT_FOUND", "ALREADY_STARTED", "OWNER_SETS_ORDER", "TURN_TAKEN", "BAD_ORDER", "EARLY_TURN_TRUST"],
       handle: async (c, b) => {
         await circles.pickTurn(uuidParam(c, "id"), c.get("user").id, b.position);
         return c.json(ok);
@@ -85,7 +85,7 @@ export function circleRoutes(circles: CircleService, auth: AuthService, rate: Ra
       path: "/api/v1/circles/:id/start",
       summary: "Start the circle: fixes the order and creates the cycles",
       guard: "session",
-      errors: ["NOT_FOUND", "NOT_OWNER", "ALREADY_STARTED", "TOO_FEW_MEMBERS"],
+      errors: ["NOT_FOUND", "NOT_OWNER", "ALREADY_STARTED", "TOO_FEW_MEMBERS", "EARLY_TURN_TRUST"],
       handle: async (c) => {
         await circles.start(uuidParam(c, "id"), c.get("user").id);
         return c.json(ok);
@@ -107,6 +107,30 @@ export function circleRoutes(circles: CircleService, auth: AuthService, rate: Ra
       errors: ["NOT_FOUND", "OWNER_CANNOT_LEAVE", "ALREADY_STARTED"],
       handle: async (c) => {
         await circles.leave(uuidParam(c, "id"), c.get("user"));
+        return c.json(ok);
+      },
+    })
+    .add({
+      method: "put",
+      path: "/api/v1/circles/:id/show-record",
+      summary: "Let this circle's members see your payment record. Off unless you say so",
+      guard: "session",
+      body: Toggle,
+      errors: ["NOT_FOUND"],
+      handle: async (c, b) => {
+        await circles.setShowRecord(uuidParam(c, "id"), c.get("user").id, b.on);
+        return c.json(ok);
+      },
+    })
+    .add({
+      method: "put",
+      path: "/api/v1/circles/:id/early-turns",
+      summary: "Owner, before the start: early turns only for members with a checked identity and autopay",
+      guard: "session",
+      body: Toggle,
+      errors: ["NOT_FOUND", "NOT_OWNER", "ALREADY_STARTED"],
+      handle: async (c, b) => {
+        await circles.setEarlyTurnCheck(uuidParam(c, "id"), c.get("user").id, b.on);
         return c.json(ok);
       },
     })

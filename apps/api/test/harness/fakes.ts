@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { LiveEvent, LiveRooms } from "../../src/kernel/live.js";
 import { ProviderError } from "../../src/kernel/errors.js";
 import type {
   BreachedPasswords,
@@ -283,5 +284,13 @@ export class FakeGoogle implements GoogleSignIn {
     if (this.down) throw new ProviderError("google down");
     this.asked.push({ code: p.code, verifier: p.verifier });
     return this.profile;
+  }
+}
+
+/** Live rooms that only remember what they were told. */
+export class MemLive implements LiveRooms {
+  told: { circleId: string; event: LiveEvent; to: string[] }[] = [];
+  async publish(circleId: string, event: LiveEvent, to: string[] = []) {
+    this.told.push({ circleId, event, to });
   }
 }

@@ -42,7 +42,14 @@ export function turnRoutes(turns: TurnService, rate: RateLimiter) {
       summary: "Agree to or decline a swap. The person asking can only take it back",
       guard: "session",
       body: Decide,
-      errors: ["NOT_FOUND", "ALREADY_DONE", "ALREADY_RECEIVED", "TURN_LOCKED", "NOT_YOUR_TURN_TO_CONFIRM"],
+      errors: [
+        "NOT_FOUND",
+        "ALREADY_DONE",
+        "ALREADY_RECEIVED",
+        "TURN_LOCKED",
+        "NOT_YOUR_TURN_TO_CONFIRM",
+        "EARLY_TURN_TRUST",
+      ],
       handle: async (c, b) => {
         await turns.decideSwap(uuidParam(c, "id"), c.get("user").id, b.yes);
         return c.json(ok);

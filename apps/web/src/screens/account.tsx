@@ -360,7 +360,55 @@ function PaymentMethodsTab() {
   return (
     <>
       <Card className="py-5 md:py-7">
-        <h2 className="text-[16px]">{t("Saved card")}</h2>
+        <h2 className="text-[16px]">{t("Three ways to pay")}</h2>
+        <p className="mt-1 text-[13.5px] text-ink-2">{t("Pick what suits you. You can change it any time.")}</p>
+        <ul className="pay-options mt-4">
+          {(
+            [
+              [
+                "wallet",
+                t("Pay each time"),
+                t("The default. You pay yourself by transfer, USSD or card, and nothing is saved."),
+                true,
+              ],
+              [
+                "card",
+                t("Autopay from a card"),
+                t("Paystack keeps the card and charges it on each due date. Ajo never sees the number."),
+                !!me.card && !me.card.startsWith("Direct debit"),
+              ],
+              [
+                "bank",
+                t("Direct debit from your bank"),
+                t(
+                  "Your bank approves it once. It's the strongest promise, and circles can ask for it for early turns.",
+                ),
+                !!me.card?.startsWith("Direct debit"),
+              ],
+            ] as const
+          ).map(([icon, title, line, on], i) => (
+            <li key={title} className="pay-option">
+              <span aria-hidden className="pay-method-icon">
+                <Icon name={icon} size={18} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-[14.5px] text-ink">{title}</span>
+                <span className="mt-0.5 block text-[13px] text-ink-2 leading-snug">{line}</span>
+              </span>
+              {i === 0 ? (
+                <span className="trust-chip on">{t("Always on")}</span>
+              ) : (
+                on && <span className="trust-chip">{t("Saved")}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[13px] text-muted">
+          {t("Reminders come 3 days before, the day before, and on the due day, whichever way you pay.")}
+        </p>
+      </Card>
+      <Card className="py-5 md:py-7">
+        <h2 className="text-[16px]">{t("Saved card or bank mandate")}</h2>
         {me.card ? (
           <>
             <div className="mt-3 flex items-center justify-between gap-3 border-line border-y py-3">
@@ -387,7 +435,7 @@ function PaymentMethodsTab() {
           </>
         ) : (
           <p className="mt-2 text-[15px] text-ink-2">
-            {t('No card saved. When you next pay, tick "Pay automatically from next cycle" and we\'ll keep it.')}
+            {t('Nothing saved. Add one below, or turn on "Pay automatically each time" when you next pay by card.')}
           </p>
         )}
         {!me.card && <NewMethodButtons />}

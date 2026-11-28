@@ -102,6 +102,12 @@ export interface MemberDto {
   hasPhoto: boolean;
   /** You have already reminded this person this cycle. */
   remindedByMe: boolean;
+  /** Their identity is checked (BVN), so they can't collect under a false name. */
+  verified: boolean;
+  /** They pay this circle by autopay, from a saved card or a bank mandate. */
+  autopay: boolean;
+  /** Their payment record across every circle, only when they said yes to showing it to this circle. */
+  record: { onTime: number; late: number; missed: number } | null;
 }
 export interface CycleDto {
   id: string;
@@ -170,6 +176,8 @@ export interface CircleDetailDto {
     holdbackPct: number;
     moneyMode: MoneyMode;
     turnMode: TurnModeName;
+    /** Early turns need a checked identity and autopay. */
+    earlyTurnCheck: boolean;
     /** The round this one came from, when the same group runs again. */
     againOf: string | null;
   };
@@ -247,6 +255,15 @@ export interface HomeDto {
   savedCircles: number;
   nextPot: { circleId: string; circle: string; amountMinor: number; date: string; moneyMode: MoneyMode } | null;
   receivedMinor: number;
+  /** Circles where you've had your pot but still have payments to make: the promise isn't over. */
+  afterPot: {
+    circleId: string;
+    circle: string;
+    receivedMinor: number;
+    left: number;
+    amountMinor: number;
+    nextDueOn: string | null;
+  }[];
   receivedCount: number;
   circles: CircleSummaryDto[];
 }

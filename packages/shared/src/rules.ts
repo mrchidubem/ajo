@@ -67,3 +67,6 @@ export const maskedName = (name: string) => {
 /** The exact text a sealed book line is hashed from. The browser rebuilds the chain from this and nothing else. */
 export const sealText = (prevHash: string, canon: string) => `${prevHash}\n${canon}`;
 export const genesisHash = (circleId: string) => `genesis:${circleId}`;
+
+/** The early turns: the first half of the circle, who collect before they have paid in half of the pot. */
+export const earlyTurnCount = (members: number) => Math.floor(members / 2);

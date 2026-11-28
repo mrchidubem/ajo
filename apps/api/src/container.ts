@@ -1,4 +1,5 @@
 import type { Config } from "./config.js";
+import { type LiveRooms, NoLive } from "./kernel/live.js";
 import { Sealer } from "./kernel/crypto.js";
 import type { Db } from "./kernel/db.js";
 import type { Logger } from "./kernel/logger.js";
@@ -72,6 +73,8 @@ export interface Edges {
   log: Logger;
   /** Where an unexpected error is reported. Sentry in production. */
   report: (error: unknown, requestId?: string) => void;
+  /** Live rooms for each circle's chat. Workers: a Durable Object per circle. Node: in this process. None: no live. */
+  live?: LiveRooms;
 }
 
 /** The one place services are built. Read top to bottom, this is how Ajo fits together. */
@@ -90,6 +93,7 @@ export function buildContainer(cfg: Config, edges: Edges) {
     google,
     log,
   } = edges;
+  const live = edges.live ?? new NoLive();
   const sealer = new Sealer(cfg.DATA_KEY);
   const rate = new RateLimiter(kv);
 
@@ -171,6 +175,7 @@ export function buildContainer(cfg: Config, edges: Edges) {
     sealer,
     cfg,
     reauth,
+    live,
   );
   const webhooks = new WebhookService(
     db,
@@ -202,11 +207,12 @@ export function buildContainer(cfg: Config, edges: Edges) {
   const disputes = new DisputeService(db, new DisputeRepository(), contributions, notifications, cfg);
   const cash = new CashService(db, new CashRepository(), ledgerRepo, protection, protectionRepo, notifications, cfg);
   const admin = new AdminService(db, new AdminRepository(), ledgerRepo, ledger, payments);
-  const group = new GroupService(db, new GroupRepository(), notifications, cfg);
+  const group = new GroupService(db, new GroupRepository(), notifications, cfg, kv, live);
 
   return {
     cfg,
     ...edges,
+    live,
     rate,
     auth,
     quickUnlock,

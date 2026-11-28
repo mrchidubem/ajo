@@ -1,5 +1,6 @@
 import type { CircleTurnsDto } from "@ajo/shared";
 import type { Config } from "../../config.js";
+import { earlyTurnCount } from "@ajo/shared";
 import { audit } from "../../kernel/audit.js";
 import { type Db, type Q, tx } from "../../kernel/db.js";
 import { AppError } from "../../kernel/errors.js";
@@ -119,6 +120,14 @@ export class TurnService {
     });
   }
 
+  /** Where the circle asks for it, nobody moves into an early turn without a checked identity and autopay. */
+  private async assertEarlyTurnFor(q: Q, circleId: string, moves: [string, number][]) {
+    const { on, n } = await this.circles.earlyRule(q, circleId);
+    if (!on) return;
+    const ready = new Map((await this.circles.readiness(q, circleId)).map((x) => [x.id, x.verified && x.autopay]));
+    if (moves.some(([id, turn]) => turn <= earlyTurnCount(n) && !ready.get(id))) throw new AppError("EARLY_TURN_TRUST");
+  }
+
   /** Neither turn may be gone, or on its way. */
   private async assertSwappable(q: Q, circleId: string, a: string, b: string) {
     const [x, y] = [await this.repo.lockTurn(q, circleId, a), await this.repo.lockTurn(q, circleId, b)];
@@ -150,6 +159,10 @@ export class TurnService {
       }
       await this.repo.lockCircle(q, s.circle_id);
       const [from, to] = await this.assertSwappable(q, s.circle_id, s.from_id, s.to_id);
+      await this.assertEarlyTurnFor(q, s.circle_id, [
+        [s.to_id, from.number],
+        [s.from_id, to.number],
+      ]);
       await this.repo.setRecipient(q, from.id, s.to_id, s.circle_id, from.number);
       await this.repo.setRecipient(q, to.id, s.from_id, s.circle_id, to.number);
       await this.repo.decideSwap(q, id, "agreed");

@@ -8,10 +8,11 @@ import type {
   MemberRecordDto,
 } from "@ajo/shared";
 import type { Config } from "../../config.js";
+import { earlyTurnCount } from "@ajo/shared";
 import { audit } from "../../kernel/audit.js";
 import { hmacBase64, sameText } from "../../kernel/crypto.js";
 import { addPeriod, todayInLagos } from "../../kernel/dates.js";
-import { type Db, tx } from "../../kernel/db.js";
+import { type Db, type Q, tx } from "../../kernel/db.js";
 import { AppError } from "../../kernel/errors.js";
 import type { SessionUser } from "../../kernel/http.js";
 import type { LedgerRepository } from "../ledger/repository.js";
@@ -78,6 +79,7 @@ export class CircleService {
       holdbackPct: number;
       moneyMode: "online" | "cash";
       turnMode?: "owner" | "choose";
+      earlyTurnCheck?: boolean;
     },
   ) {
     if (await this.protection.hasOpenDebt(u.id)) throw new AppError("OPEN_DEBT");
@@ -129,6 +131,9 @@ export class CircleService {
         role: m.role,
         hasPhoto: m.has_photo,
         remindedByMe: reminded.has(m.id),
+        verified: m.verified,
+        autopay: m.autopay,
+        record: m.show_record ? { onTime: m.rec_on_time, late: m.rec_late, missed: m.rec_missed } : null,
       };
     });
     const [missed, heldFromMe, outForMe] = await Promise.all([
@@ -168,6 +173,7 @@ export class CircleService {
         holdbackPct: c.holdback_pct,
         moneyMode: c.money_mode,
         turnMode: c.turn_mode,
+        earlyTurnCheck: c.early_turn_check,
         againOf: c.again_of,
       },
       again: await this.againView(circleId, userId),
@@ -292,8 +298,41 @@ export class CircleService {
       const holder = await this.repo.turnHolder(q, circleId, position);
       if (holder === userId) return;
       if (holder) throw new AppError("TURN_TAKEN");
+      if (c.early_turn_check && position <= earlyTurnCount(c.max_members)) {
+        const me = (await this.repo.readiness(q, circleId)).find((x) => x.id === userId);
+        if (!me?.verified || !me.autopay) throw new AppError("EARLY_TURN_TRUST");
+      }
       await this.repo.setPosition(q, circleId, userId, position);
       await audit(q, "circle.turn_picked", circleId, { position }, userId);
+    });
+  }
+
+  /** Every early turn (by the order the circle will start with) is held by someone ready for it. */
+  private async assertEarlyTurnsReady(q: Q, circleId: string, order: string[]) {
+    const ready = new Map((await this.repo.readiness(q, circleId)).map((x) => [x.id, x.verified && x.autopay]));
+    const early = order.slice(0, earlyTurnCount(order.length));
+    if (early.some((id) => !ready.get(id))) throw new AppError("EARLY_TURN_TRUST");
+  }
+
+  /** Your own yes (or no) to the circle seeing your payment record: on-time, late and missed counts. */
+  async setShowRecord(circleId: string, userId: string, on: boolean) {
+    await tx(this.db, async (q) => {
+      const c = await this.repo.findForMember(q, circleId, userId);
+      if (!c) throw new AppError("NOT_FOUND");
+      await this.repo.setShowRecord(q, circleId, userId, on);
+      await audit(q, on ? "record.shown_to_circle" : "record.hidden_from_circle", circleId, null, userId);
+    });
+  }
+
+  /** The owner's rule: early turns need a checked identity and autopay. Set before the start. */
+  async setEarlyTurnCheck(circleId: string, userId: string, on: boolean) {
+    await tx(this.db, async (q) => {
+      const c = await this.repo.findForMember(q, circleId, userId, true);
+      if (!c) throw new AppError("NOT_FOUND");
+      this.requireOwner(c, userId);
+      if (c.status !== "forming") throw new AppError("ALREADY_STARTED");
+      await this.repo.setEarlyTurnCheck(q, circleId, on);
+      await audit(q, "circle.early_turn_check", circleId, { on }, userId);
     });
   }
 
@@ -330,6 +369,7 @@ export class CircleService {
       if (c.status !== "forming") throw new AppError("ALREADY_STARTED");
       const members = await this.repo.memberIds(q, circleId);
       if (members.length < 2) throw new AppError("TOO_FEW_MEMBERS");
+      if (c.early_turn_check) await this.assertEarlyTurnsReady(q, circleId, members);
       const today = todayInLagos();
       const first = c.starts_on < today ? today : c.starts_on;
       for (const [i, recipientId] of members.entries()) {
@@ -435,7 +475,8 @@ export class CircleService {
       const members = await this.repo.memberIds(q, circleId);
       if (members.includes(u.id)) throw new AppError("ALREADY_MEMBER");
       if (members.length >= c.max_members) throw new AppError("CIRCLE_FULL");
-      const turn = await this.repo.firstFreeTurn(q, circleId);
+      // someone new starts at the back; the owner can move them forward
+      const turn = await this.repo.lastFreeTurn(q, circleId);
       await this.repo.addMember(q, circleId, u.id, turn);
       // what they agreed to, in the book: the wording's version and the turn they were given
       await audit(q, "circle.joined", circleId, { agreed: true, version: agreedVersion, turn }, u.id);

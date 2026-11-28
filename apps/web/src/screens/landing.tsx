@@ -1110,6 +1110,42 @@ export function Protection() {
       t("Every confirmation is signature-checked, then verified again before it counts."),
     ],
   ] as const;
+  const turns = [
+    [
+      t("Someone new starts at the back."),
+      t("A new member gets one of the last turns. The owner can move them forward."),
+    ],
+    [
+      t("Early turns can ask for trust."),
+      t(
+        "The owner can decide that the first half of the turns go only to members with a checked identity who pay by autopay.",
+      ),
+    ],
+    [
+      t("A turn can't be quietly swapped."),
+      t("Both people must agree. Where early turns need trust, that counts for a swap too."),
+    ],
+  ] as const;
+  const pay = [
+    [t("Pay each time."), t("The default. You pay by transfer, USSD or card, and nothing is saved.")],
+    [
+      t("Autopay from a card, if you choose."),
+      t("Paystack keeps the card, not Ajo. You can switch it off at any time."),
+    ],
+    [
+      t("Direct debit from your bank."),
+      t("Approved once at your bank. It's the strongest promise you can make to a circle."),
+    ],
+    [t("Reminders before every due date."), t("3 days before, the day before, and on the day.")],
+  ] as const;
+  const record = [
+    [t("Your record is yours."), t("It shows how many payments you made on time, late or missed, and nothing else.")],
+    [
+      t("Shown only with your yes."),
+      t("Each circle sees it only if you turn it on for that circle, and you can turn it off."),
+    ],
+    [t("Your identity, checked once."), t("Your BVN goes to the checking service and is never stored by Ajo.")],
+  ] as const;
   const before = [
     t("Only join with money you can spare every time."),
     t("Know the people, and above all the owner."),
@@ -1155,6 +1191,9 @@ export function Protection() {
           )}
         </p>
         {block(t("What happens if someone stops paying?"), stops)}
+        {block(t("How turns are given"), turns)}
+        {block(t("How you pay, and your card"), pay)}
+        {block(t("Your record and your identity"), record)}
         {block(t("Why you can trust the record"), trust)}
         <section className="mt-10">
           <h2 className="display text-[22px] md:text-[26px]">{t("Before you join any circle")}</h2>

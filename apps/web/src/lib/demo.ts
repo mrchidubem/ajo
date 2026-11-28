@@ -107,6 +107,10 @@ const member = (p: Person, i: number, m: Partial<MemberDto>): MemberDto => ({
   role: "member",
   hasPhoto: false,
   remindedByMe: false,
+  // sample trust: most identities checked, half on autopay, the first three sharing a record
+  verified: i % 4 !== 3,
+  autopay: i % 2 === 0,
+  record: i < 3 ? { onTime: 12 - i * 2, late: i === 2 ? 1 : 0, missed: 0 } : null,
   ...m,
 });
 const cycle = (
@@ -188,6 +192,7 @@ function officeDetail(): CircleDetailDto {
       holdbackPct: 20,
       moneyMode: "online",
       turnMode: "owner",
+      earlyTurnCheck: false,
       againOf: null,
       ownerId: "u-ada",
       canManage: false,
@@ -240,6 +245,7 @@ function familyDetail(): CircleDetailDto {
       holdbackPct: 20,
       moneyMode: "online",
       turnMode: "owner",
+      earlyTurnCheck: false,
       againOf: null,
       ownerId: "u-sade",
       canManage: false,
@@ -278,6 +284,7 @@ function lekkiDetail(): CircleDetailDto {
       holdbackPct: 20,
       moneyMode: "online",
       turnMode: lekkiMode,
+      earlyTurnCheck: true,
       againOf: null,
       ownerId: "u-efe",
       canManage: true,
@@ -329,6 +336,7 @@ function finishedDetail(): CircleDetailDto {
       holdbackPct: 0,
       moneyMode: "online",
       turnMode: "owner",
+      earlyTurnCheck: false,
       againOf: null,
       ownerId: "u-uche",
       canManage: true,
@@ -438,6 +446,8 @@ const home = (): HomeDto => ({
   },
   receivedMinor: 9_000_000,
   receivedCount: 1,
+  // the pot from UNN alumni came at the end of that circle, so nothing is left to pay there
+  afterPot: [],
   circles: circles(),
 });
 function upcoming(): UpcomingRowDto[] {

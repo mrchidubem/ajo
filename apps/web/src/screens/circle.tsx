@@ -2,6 +2,7 @@ import {
   type CircleDetailDto,
   type CircleSummaryDto,
   COMMITMENT_VERSION,
+  earlyTurnCount,
   CreateCircle,
   type CreatedInviteDto,
   DEFAULT_GRACE_DAYS,
@@ -63,6 +64,7 @@ import {
   Scroll,
   Spinner,
   Stamp,
+  Toggle,
   stampLean,
   Stat,
   td,
@@ -74,13 +76,13 @@ import { DateField, LangSelect, Picker } from "../ui/pickers";
 import { Seal, SealedRing, SealMeter } from "../ui/seal";
 import { Brand } from "../ui/brand";
 import { check, useSubmit } from "./auth";
+import { MessagesTab } from "./chat";
 import { CircleCard, monogram, Segments as ProgressBar } from "./circle-card";
 import {
   BookTab,
   CashTab,
   DisputesTab,
   FeeLines,
-  MessagesTab,
   PayDebtSheet,
   AutopayChoice,
   PayButton,
@@ -195,6 +197,7 @@ type Draft = {
   graceDays: number;
   moneyMode: "online" | "cash";
   turnMode: "owner" | "choose";
+  earlyTurnCheck: boolean;
 };
 const dayPlus = (iso: string, days: number) =>
   new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
@@ -208,6 +211,7 @@ const newDraft = (): Draft => ({
   graceDays: DEFAULT_GRACE_DAYS,
   moneyMode: "online",
   turnMode: "owner",
+  earlyTurnCheck: true,
 });
 const draftBody = (d: Draft) => ({
   name: d.name,
@@ -219,6 +223,7 @@ const draftBody = (d: Draft) => ({
   holdbackPct: d.moneyMode === "cash" ? 0 : d.holdbackPct,
   moneyMode: d.moneyMode,
   turnMode: d.turnMode,
+  earlyTurnCheck: d.moneyMode === "online" && d.earlyTurnCheck !== false,
 });
 
 function Segments<V extends string>({
@@ -411,6 +416,23 @@ function CircleBuilder({
                   ["choose", t("Everyone picks their own")],
                 ]}
               />
+              {draft.moneyMode === "online" && (
+                <div className="flex items-start justify-between gap-4 border-line border-y py-3.5">
+                  <div>
+                    <p className="font-semibold text-[14px] text-ink">{t("Early turns need trust")}</p>
+                    <p className="mt-0.5 text-[13px] text-ink-2 leading-snug">
+                      {t(
+                        "The first half collect before they've paid in. Those turns go only to members with a checked identity who pay by autopay.",
+                      )}
+                    </p>
+                  </div>
+                  <Toggle
+                    label={t("Early turns need trust")}
+                    on={draft.earlyTurnCheck !== false}
+                    onChange={(earlyTurnCheck) => change({ earlyTurnCheck })}
+                  />
+                </div>
+              )}
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   label={t("Days of grace after the due date")}
@@ -968,13 +990,11 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
             </div>
           </div>
         ) : (
-          <div className="paper flex flex-col justify-center p-5 md:p-7">
+          <div className={`paper flex flex-col p-5 md:p-7 ${everyonePaid ? "justify-center" : ""}`}>
             {everyonePaid ? (
               <EveryonePaid d={d} iReceive={iReceive} hasAccount={!!me.payoutAccount} />
             ) : (
-              <h2 className="display text-[20px] md:text-[24px]">
-                {t("You've paid. Waiting on {n} more.", { n: unpaid.length })}
-              </h2>
+              <PaidWaiting d={d} id={id} reload={reload} canRemind={canRemind} />
             )}
           </div>
         )}
@@ -1119,6 +1139,89 @@ function Overview({ d, id, reload }: { d: CircleDetailDto; id: string; reload: (
       {sheet && <PaySheet d={d} onClose={() => setSheet(false)} />}
       {debtSheet}
     </>
+  );
+}
+
+/** You've paid and others haven't: your payment, the circle's progress, who is still to pay, and what's next. */
+function PaidWaiting({
+  d,
+  id,
+  reload,
+  canRemind,
+}: { d: CircleDetailDto; id: string; reload: () => Promise<void>; canRemind: (m: MemberDto) => boolean }) {
+  const { t } = useLang();
+  const me = useMe();
+  const masked = useAmountsHidden();
+  const cur = d.current!;
+  const mine = d.members.find((m) => m.isMe);
+  const waiting = d.members.filter((m) => m.status !== "paid");
+  const days = daysUntil(cur.dueOn);
+  const money = (m: number) => (masked ? "₦ ••••••" : naira(m));
+  const iReceive = cur.recipientId === me.id;
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center justify-between gap-2">
+        <span className="eyebrow">
+          <span aria-hidden />
+          {t("Cycle {a} of {b}", { a: cur.number, b: d.cycles.length })}
+        </span>
+        <MaskToggle />
+      </div>
+      <div className="mt-5 flex items-center gap-3.5">
+        <span aria-hidden className="receipt-check shrink-0">
+          <Icon name="check" size={19} />
+        </span>
+        <div className="min-w-0">
+          <h2 className="display text-[22px] md:text-[26px]">{t("You've paid")}</h2>
+          <p className="text-[13.5px] text-muted">
+            {mine?.paidAt
+              ? t("{amount} on {date}", { amount: money(d.circle.contributionMinor), date: moment(mine.paidAt) })
+              : money(d.circle.contributionMinor)}
+          </p>
+        </div>
+      </div>
+      <ProgressBar
+        className="mt-6"
+        total={cur.memberCount}
+        done={cur.paidCount}
+        label={t("{a} of {b} paid", { a: cur.paidCount, b: cur.memberCount })}
+      />
+      <p className="mt-2 text-[13px] text-ink-2">
+        {t("{a} of {b} paid", { a: cur.paidCount, b: cur.memberCount })} ·{" "}
+        {iReceive
+          ? t("You receive {pot}", { pot: money(cur.potMinor) })
+          : t("{name} receives {pot}", { name: firstName(cur.recipientName), pot: money(cur.potMinor) })}
+      </p>
+      <p className="tiny-caps mt-6 text-muted">{t("Still to pay")}</p>
+      <ul className="mt-1.5 divide-y divide-line border-line border-y">
+        {waiting.slice(0, 3).map((m) => (
+          <li key={m.userId} className="flex min-h-[50px] items-center gap-3 py-2">
+            <Avatar name={m.name} size={30} />
+            <span className="min-w-0 flex-1 truncate font-medium text-[14px]">{m.name}</span>
+            {canRemind(m) && <RemindButton m={m} circleId={id} reload={reload} />}
+            <Badge tone={m.overdue ? "danger" : "none"}>{m.overdue ? t("Late") : t("Not yet")}</Badge>
+          </li>
+        ))}
+      </ul>
+      {waiting.length > 3 && (
+        <p className="mt-2 text-[12.5px] text-muted">{t("and {n} more", { n: waiting.length - 3 })}</p>
+      )}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2.5 pt-5">
+        <p className={`text-[13px] ${days < 0 ? "font-semibold text-hot" : "text-muted"}`}>
+          {days < 0
+            ? t("{n} days late. {name} is waiting.", { n: -days, name: firstName(cur.recipientName) })
+            : days === 0
+              ? t("Due today")
+              : t("Due {date}", { date: dayLong(cur.dueOn) })}
+        </p>
+        <Link
+          to="/payments"
+          className="font-medium text-[12.5px] text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+        >
+          {t("Your receipt")}
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -1499,6 +1602,125 @@ function PotTracker({
   );
 }
 
+/** What the circle can see about someone: a checked identity, autopay, and a record only if they said yes. */
+function TrustChips({ m }: { m: MemberDto }) {
+  const { t } = useLang();
+  const total = m.record ? m.record.onTime + m.record.late : 0;
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {m.verified && (
+        <span className="trust-chip on">
+          <Icon name="check" size={12} />
+          {t("Identity checked")}
+        </span>
+      )}
+      {m.autopay && <span className="trust-chip">{t("Autopay")}</span>}
+      {m.record ? (
+        <span className="trust-chip">
+          {m.record.missed
+            ? t("{a} of {b} on time, {c} missed", { a: m.record.onTime, b: total, c: m.record.missed })
+            : t("{a} of {b} on time", { a: m.record.onTime, b: total })}
+        </span>
+      ) : (
+        !m.verified && !m.autopay && <span className="text-[12.5px] text-muted">{t("Nothing shared yet")}</span>
+      )}
+    </span>
+  );
+}
+
+/** Your own yes to the circle seeing your record. Off until you turn it on; off again any time. */
+function ShowRecordCard({ d }: { d: CircleDetailDto }) {
+  const { t } = useLang();
+  const mine = d.members.find((m) => m.isMe);
+  const [on, setOn] = useState(!!mine?.record);
+  const [error, setError] = useState("");
+  const change = (next: boolean) => {
+    setOn(next);
+    setError("");
+    void api.put(`/circles/${d.circle.id}/show-record`, { on: next }).catch((e) => {
+      setOn(!next);
+      setError(t(errorText(e)));
+    });
+  };
+  return (
+    <Card className="py-4">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="font-semibold text-[14px] text-ink">{t("Show my payment record to this circle")}</p>
+          <p className="mt-0.5 text-[13px] text-ink-2 leading-snug">
+            {t("Members see how many payments you've made on time, late or missed, across your circles. Nothing else.")}
+          </p>
+        </div>
+        <Toggle label={t("Show my payment record to this circle")} on={on} onChange={change} />
+      </div>
+      {error && <Notice tone="hot">{error}</Notice>}
+    </Card>
+  );
+}
+
+/** Before the start: the owner's rule for early turns, and who holding one is ready for it. */
+function EarlyTurnsCard({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void> }) {
+  const { t } = useLang();
+  const c = d.circle;
+  const [error, setError] = useState("");
+  const early = earlyTurnCount(Math.max(d.members.length, 2));
+  const holders = [...d.members].sort((a, b) => a.position - b.position).slice(0, early);
+  const change = (on: boolean) => {
+    setError("");
+    void api
+      .put(`/circles/${c.id}/early-turns`, { on })
+      .then(reload)
+      .catch((e) => setError(t(errorText(e))));
+  };
+  return (
+    <Card className="py-5">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="font-semibold text-[14px] text-ink">{t("Early turns need trust")}</p>
+          <p className="mt-0.5 text-[13px] text-ink-2 leading-snug">
+            {t(
+              "The first half collect before they've paid in. Those turns go only to members with a checked identity who pay by autopay.",
+            )}
+          </p>
+        </div>
+        {c.canManage && <Toggle label={t("Early turns need trust")} on={c.earlyTurnCheck} onChange={change} />}
+      </div>
+      {c.earlyTurnCheck && (
+        <ul className="mt-3 divide-y divide-line border-line border-t">
+          {holders.map((m) => {
+            const ready = m.verified && m.autopay;
+            return (
+              <li key={m.userId} className="flex min-h-12 items-center justify-between gap-3 py-2 text-[14px]">
+                <span className="min-w-0 truncate">
+                  {t("Turn {n}", { n: m.position })} · <b className="font-semibold">{m.name}</b>
+                </span>
+                <span className={`trust-chip ${ready ? "on" : "warn"}`}>
+                  {ready
+                    ? t("Ready")
+                    : !m.verified && !m.autopay
+                      ? t("Needs identity check and autopay")
+                      : !m.verified
+                        ? t("Needs identity check")
+                        : t("Needs autopay")}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {c.earlyTurnCheck && holders.some((m) => m.isMe && !(m.verified && m.autopay)) && (
+        <p className="mt-3 text-[13px] text-ink-2">
+          {t("To keep an early turn, check your identity in Settings and turn on autopay for this circle.")}{" "}
+          <Link to="/settings?tab=Security" className="font-semibold text-hot underline underline-offset-4">
+            {t("Open Settings")}
+          </Link>
+        </p>
+      )}
+      {error && <Notice tone="hot">{error}</Notice>}
+    </Card>
+  );
+}
+
 function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
   const { t } = useLang();
   return (
@@ -1513,6 +1735,7 @@ function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
               <th className={th}>{t("This cycle")}</th>
               <th className={th}>{t("Received")}</th>
               <th className={th}>{t("Paid on time")}</th>
+              <th className={th}>{t("Trust")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -1544,6 +1767,9 @@ function MembersTab({ d, id }: { d: CircleDetailDto; id: string }) {
                 </td>
                 <td className={`${td} num text-ink-2`} data-c="sub" data-label={t("Paid on time")}>
                   {t("{a} of {b}", { a: m.paidOnTime, b: m.paidTotal })}
+                </td>
+                <td className={td} data-c="sub" data-label={t("Trust")}>
+                  <TrustChips m={m} />
                 </td>
               </tr>
             ))}
@@ -1975,6 +2201,7 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
               />
             </Card>
           )}
+          {c.moneyMode === "online" && <EarlyTurnsCard d={d} reload={reload} />}
         </div>
         <div className="grid gap-5">
           {choosing ? (
@@ -2101,6 +2328,7 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
               </label>
             </Card>
           )}
+          <ShowRecordCard d={d} />
         </div>
       </div>
     </Page>

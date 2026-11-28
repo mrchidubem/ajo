@@ -621,7 +621,8 @@ describe("order by payment record", () => {
     let order = await w.db.query("select user_id from memberships where circle_id=$1 order by payout_position", [
       c.json.id,
     ]);
-    expect(order.rows.map((r) => r.user_id)).toEqual([owner.id, quiet.id, good.id]); // nobody agreed: unchanged
+    // nobody agreed: unchanged (each newcomer started at the back, so the later joiner is ahead)
+    expect(order.rows.map((r) => r.user_id)).toEqual([owner.id, good.id, quiet.id]);
     await good.req("PUT", `/api/v1/circles/${c.json.id}/share-record`, { on: true });
     await owner.req("POST", `/api/v1/circles/${c.json.id}/order/by-record`);
     order = await w.db.query("select user_id from memberships where circle_id=$1 order by payout_position", [

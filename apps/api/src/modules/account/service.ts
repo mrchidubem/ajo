@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
+import type { LiveRooms } from "../../kernel/live.js";
 import { type GoalDto, type MessageDto, roundsBetween } from "@ajo/shared";
 import type { Config } from "../../config.js";
 import { audit } from "../../kernel/audit.js";
@@ -42,6 +43,7 @@ export class AccountService {
     private readonly sealer: Sealer,
     private readonly cfg: Config,
     private readonly reauth: Reauth,
+    private readonly live: LiveRooms,
   ) {}
 
   private code(scope: string, ticketId: string, code: string) {
@@ -313,7 +315,7 @@ export class AccountService {
 
   /** A member writes to the owner; the owner answers one member. Nobody reads anyone else's. */
   async sendMessage(circleId: string, u: SessionUser, body: string, toUserId?: string) {
-    await tx(this.db, async (q) => {
+    const to = await tx(this.db, async (q) => {
       const c = await this.repo.messageContext(q, circleId, u.id);
       if (!c) throw new AppError("NOT_FOUND");
       const isOwner = c.owner_id === u.id;
@@ -332,7 +334,10 @@ export class AccountService {
           mail.message({ who: u.name, circle: c.name, body, url: `${this.cfg.APP_URL}/circles/${circleId}/messages` }),
         );
       }
+      return to;
     });
+    // only the two people in this conversation are told
+    await this.live.publish(circleId, { kind: "messages" }, [u.id, to]).catch(() => {});
   }
   async messages(circleId: string, userId: string): Promise<MessageDto[]> {
     const c = await this.repo.messageContext(this.db, circleId, userId);

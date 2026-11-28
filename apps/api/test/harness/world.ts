@@ -17,6 +17,7 @@ import {
   MemKeyValue,
   MemQueue,
   MemTexts,
+  MemLive,
 } from "./fakes.js";
 
 export const PASSWORD = "correct-horse-battery-staple";
@@ -76,6 +77,7 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
   const kv = new MemKeyValue();
   const queue = new MemQueue();
   const email = new MemEmail();
+  const live = new MemLive();
   const paystack = new FakePaystack();
   const breached = new FakeBreached();
   const texts = new MemTexts();
@@ -97,6 +99,7 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
     google,
     log: createLogger("silent"),
     report: (e) => reported.push(e),
+    live,
   });
   const app = createApp(k);
   const handlers = jobHandlers(k);
@@ -206,6 +209,9 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
       const a = await m.req("POST", `/api/v1/invites/${invite.json.token}/accept`, AGREED);
       if (a.status !== 200) throw new Error(`accept failed ${JSON.stringify(a.json)}`);
     }
+    // new members join at the back; these circles run in the order people joined, as an owner would set it
+    const o = await owner.req("PUT", `/api/v1/circles/${circleId}/order`, { userIds: members.map((m) => m.id) });
+    if (o.status !== 200) throw new Error(`order failed ${JSON.stringify(o.json)}`);
     const s = await owner.req("POST", `/api/v1/circles/${circleId}/start`);
     if (s.status !== 200) throw new Error(`start failed ${JSON.stringify(s.json)}`);
     const d = await owner.req("GET", `/api/v1/circles/${circleId}`);
@@ -285,6 +291,7 @@ export async function makeWorld(overrides: Record<string, string> = {}) {
     cfg,
     db,
     k,
+    live,
     app,
     kv,
     queue,

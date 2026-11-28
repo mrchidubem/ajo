@@ -64,6 +64,32 @@ export class MeRepository {
     return r.rows[0] as { total: number; n: number };
   }
 
+  /** Running circles where you've had your pot and still have payments to make. */
+  async afterPot(q: Q, userId: string) {
+    const r = await q.query(
+      `select c.id as circle_id,c.name,c.contribution_minor,
+              c.contribution_minor*(select count(*) from cycles z where z.circle_id=c.id) as pot,
+              (select count(*) from cycles z where z.circle_id=c.id and not exists
+                (select 1 from contributions p where p.cycle_id=z.id and p.user_id=$1 and p.status='paid'))::int as left,
+              (select min(z.due_on) from cycles z where z.circle_id=c.id and z.status<>'paid_out' and not exists
+                (select 1 from contributions p where p.cycle_id=z.id and p.user_id=$1 and p.status='paid')) as next_due
+       from cycles y join circles c on c.id=y.circle_id
+       where y.recipient_id=$1 and y.status='paid_out' and c.status='running'
+       order by y.paid_out_at desc`,
+      [userId],
+    );
+    return (
+      r.rows as {
+        circle_id: string;
+        name: string;
+        contribution_minor: number;
+        pot: string;
+        left: number;
+        next_due: string | null;
+      }[]
+    ).filter((x) => x.left > 0);
+  }
+
   async upcoming(q: Q, userId: string) {
     const r = await q.query(
       `select y.number,y.due_on,y.recipient_id,u.name as recipient_name,c.id as circle_id,c.name,c.contribution_minor,m.autopay,

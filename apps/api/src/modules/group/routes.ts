@@ -7,6 +7,17 @@ export function groupRoutes(group: GroupService, rate: RateLimiter) {
   const ok = { ok: true };
   return new RouteTable()
     .add({
+      method: "post",
+      path: "/api/v1/circles/:id/live",
+      summary: "A one-minute, one-time pass to open the circle's live room (wss /api/v1/live?pass=)",
+      guard: "session",
+      errors: ["NOT_FOUND", "RATE_LIMITED"],
+      handle: async (c) => {
+        await rate.check(`live:${c.get("user").id}`, 120, 3600);
+        return c.json(await group.livePass(uuidParam(c, "id"), c.get("user").id), 201);
+      },
+    })
+    .add({
       method: "get",
       path: "/api/v1/circles/:id/wall",
       summary: "What the circle has said to each other, newest first",

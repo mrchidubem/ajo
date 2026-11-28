@@ -1,14 +1,20 @@
 import "./instrument.js";
+import type { Server } from "node:http";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { buildContainer } from "./container.js";
 import { productionEdges } from "./edges.js";
+import { NodeLive } from "./kernel/live-node.js";
 
 const cfg = loadConfig();
 const { edges, close } = productionEdges(cfg);
-const app = createApp(buildContainer(cfg, edges));
+// the chat's live rooms live in this process: the socket upgrade is answered beside the app
+const live = new NodeLive();
+const k = buildContainer(cfg, { ...edges, live });
+const app = createApp(k);
 const server = serve({ fetch: app.fetch, port: cfg.PORT }, (i) => edges.log.info({ port: i.port }, "api listening"));
+live.attach(server as Server, k.kv);
 
 let stopping = false;
 async function shutdown(signal: string) {

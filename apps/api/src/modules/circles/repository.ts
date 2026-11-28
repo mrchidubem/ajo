@@ -18,6 +18,7 @@ export type CircleRow = {
   money_mode: "online" | "cash";
   turn_mode: "owner" | "choose";
   again_of: string | null;
+  early_turn_check: boolean;
 };
 
 export class CircleRepository {
@@ -34,12 +35,13 @@ export class CircleRepository {
       holdbackPct: number;
       moneyMode: "online" | "cash";
       turnMode?: "owner" | "choose";
+      earlyTurnCheck?: boolean;
       againOf?: string;
     },
   ) {
     const r = await q.query(
-      `insert into circles(owner_id,name,contribution_minor,frequency,max_members,starts_on,grace_days,holdback_pct,money_mode,turn_mode,again_of)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`,
+      `insert into circles(owner_id,name,contribution_minor,frequency,max_members,starts_on,grace_days,holdback_pct,money_mode,turn_mode,again_of,early_turn_check)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning id`,
       [
         c.ownerId,
         c.name,
@@ -52,6 +54,7 @@ export class CircleRepository {
         c.moneyMode,
         c.turnMode ?? "owner",
         c.againOf ?? null,
+        c.earlyTurnCheck ?? false,
       ],
     );
     return r.rows[0].id as string;
@@ -109,6 +112,38 @@ export class CircleRepository {
         0) > 0
     );
   }
+  /** The highest turn nobody holds: someone new starts at the back, and the owner can move them forward. */
+  async lastFreeTurn(q: Q, circleId: string) {
+    const r = await q.query(
+      `select coalesce(max(n),1)::int as turn from generate_series(1,(select max_members from circles where id=$1)) n
+       where n not in (select payout_position from memberships where circle_id=$1)`,
+      [circleId],
+    );
+    return r.rows[0].turn as number;
+  }
+  /** Who is ready for an early turn: identity checked, and paying by autopay from a saved card or a mandate. */
+  async readiness(q: Q, circleId: string) {
+    const r = await q.query(
+      `select u.id,u.name,u.identity_status='verified' as verified,(m.autopay and u.card_auth_enc is not null) as autopay
+       from memberships m join users u on u.id=m.user_id where m.circle_id=$1 order by m.payout_position`,
+      [circleId],
+    );
+    return r.rows as { id: string; name: string; verified: boolean; autopay: boolean }[];
+  }
+  /** The circle's early-turn rule, and how many turns it has once started. */
+  async earlyRule(q: Q, circleId: string) {
+    const r = await q.query(
+      "select c.early_turn_check as on,(select count(*) from cycles y where y.circle_id=c.id)::int as n from circles c where c.id=$1",
+      [circleId],
+    );
+    return r.rows[0] as { on: boolean; n: number };
+  }
+  setShowRecord(q: Q, circleId: string, userId: string, on: boolean) {
+    return q.query("update memberships set show_record=$3 where circle_id=$1 and user_id=$2", [circleId, userId, on]);
+  }
+  setEarlyTurnCheck(q: Q, circleId: string, on: boolean) {
+    return q.query("update circles set early_turn_check=$2 where id=$1", [circleId, on]);
+  }
   /** The lowest turn nobody holds. Where members choose, the turns can have gaps. */
   async firstFreeTurn(q: Q, circleId: string) {
     const r = await q.query(
@@ -163,6 +198,13 @@ export class CircleRepository {
   async members(q: Q, circleId: string, cycleId: string | null, today: string) {
     const r = await q.query(
       `select u.id,u.name,m.payout_position,m.role,u.photo is not null as has_photo,s.status,s.paid_at,
+              u.identity_status='verified' as verified,(m.autopay and u.card_auth_enc is not null) as autopay,m.show_record,
+              case when m.show_record then (select count(*) from contributions p join cycles y on y.id=p.cycle_id
+                where p.user_id=u.id and p.status='paid' and (p.paid_at at time zone 'Africa/Lagos')::date<=y.due_on)::int end as rec_on_time,
+              case when m.show_record then (select count(*) from contributions p join cycles y on y.id=p.cycle_id
+                where p.user_id=u.id and p.status='paid' and (p.paid_at at time zone 'Africa/Lagos')::date>y.due_on)::int end as rec_late,
+              case when m.show_record then (select count(*) from missed_payments x
+                where x.user_id=u.id and x.settled_how is distinct from 'paid_late')::int end as rec_missed,
               (select count(*) from contributions p join cycles y on y.id=p.cycle_id
                 where y.circle_id=m.circle_id and p.user_id=u.id and p.status='paid' and ${ON_TIME})::int as on_time,
               (select count(*) from cycles y where y.circle_id=m.circle_id and (y.due_on<=$3::date or exists

@@ -30,6 +30,9 @@
     "producers": [{ "binding": "JOBS", "queue": "ajo-jobs" }],
     "consumers": [{ "queue": "ajo-jobs", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 5 }]
   },
+  // each circle's chat room: one Durable Object per circle (SQLite-backed, which every plan allows)
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "CircleRoom" }] },
+  "migrations": [{ "tag": "rooms-v1", "new_sqlite_classes": ["CircleRoom"] }],
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true },
   "vars": {

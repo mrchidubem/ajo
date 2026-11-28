@@ -2,6 +2,8 @@
 // TEST TOOL ONLY, nothing in src imports it. Production runs dist/server.js and dist/jobs.js, with Redis.
 // Stand-ins here: Redis (in memory, jobs run in-process), Paystack (the same HTTP contract, on :8788), email (kept in memory).
 import { createHmac, randomUUID } from "node:crypto";
+import type { Server } from "node:http";
+import { NodeLive } from "../src/kernel/live-node.js";
 import { existsSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
@@ -29,7 +31,11 @@ import type { EmailMessage, JobPayload, JobQueue, QueueName } from "../src/kerne
 const API_PORT = Number(process.env.PORT ?? 8787);
 const PAYSTACK_PORT = Number(process.env.PAYSTACK_PORT ?? 8788);
 const PG_PORT = Number(process.env.PG_PORT ?? 54329);
-const SECRET = "sk_test_local_stand_in";
+// PAYSTACK_REAL=1 talks to Paystack's real test mode (its pop-up and checkout) instead of the stand-in. Test keys only.
+const REAL_PAYSTACK = process.env.PAYSTACK_REAL === "1";
+if (REAL_PAYSTACK && !process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_"))
+  throw new Error("PAYSTACK_REAL needs a test key");
+const SECRET = REAL_PAYSTACK ? process.env.PAYSTACK_SECRET_KEY! : "sk_test_local_stand_in";
 const APP_URL = process.env.APP_URL ?? "http://localhost:5173";
 const DATA_DIR = fileURLToPath(new URL(process.env.PG_DATA ?? "../.pgdata", import.meta.url));
 
@@ -59,7 +65,7 @@ const cfg = loadConfig({
   CSRF_SECRET: "local-only-csrf-secret-local-only-csrf",
   DATA_KEY: "local-only-data-key-local-only-data-key",
   PAYSTACK_SECRET_KEY: SECRET,
-  PAYSTACK_BASE_URL: `http://localhost:${PAYSTACK_PORT}`,
+  PAYSTACK_BASE_URL: REAL_PAYSTACK ? "https://api.paystack.co" : `http://localhost:${PAYSTACK_PORT}`,
   APP_URL,
   ADMIN_EMAILS: process.env.ADMIN_EMAILS ?? "admin@ajo.test",
   BREACH_CHECK: "off",
@@ -91,6 +97,7 @@ class InlineQueue implements JobQueue {
 // with WORKERS=1 this file only provides Postgres, the checkout and the mailbox, and `wrangler dev` is the API
 const WORKERS = process.env.WORKERS === "1";
 const paystack = new Paystack(SECRET, cfg.PAYSTACK_BASE_URL);
+const live = new NodeLive();
 const k = buildContainer(cfg, {
   db,
   kv: new MemKeyValue(),
@@ -116,11 +123,12 @@ const k = buildContainer(cfg, {
   ),
   log: createLogger(process.env.LOG_LEVEL ?? "warn"),
   report: (e) => console.error(e),
+  live,
 });
 late.k = k;
 if (!WORKERS) {
   setInterval(() => void k.notifications.publishOutbox().catch(() => {}), 1500);
-  serve({ fetch: createApp(k).fetch, port: API_PORT });
+  live.attach(serve({ fetch: createApp(k).fetch, port: API_PORT }) as Server, k.kv);
 }
 
 // ---- Paystack's HTTP contract, as far as Ajo uses it ----

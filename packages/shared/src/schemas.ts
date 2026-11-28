@@ -94,6 +94,8 @@ export const CreateCircle = z.object({
     .default(20),
   moneyMode: z.enum(["online", "cash"]).default("online"),
   turnMode: z.enum(["owner", "choose"]).default("owner"),
+  /** Early turns only for members with a checked identity who pay by autopay. */
+  earlyTurnCheck: z.boolean().default(false),
 });
 export const TurnMode = z.object({ mode: z.enum(["owner", "choose"]) });
 export const PickTurn = z.object({ position: z.number().int().min(1).max(50) });

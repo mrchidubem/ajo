@@ -6,6 +6,8 @@ import { buildContainer, type Container } from "./container.js";
 import { dueNow, jobHandlers, SCHEDULES } from "./job-handlers.js";
 import { createPool, type Db } from "./kernel/db.js";
 import { createLogger } from "./kernel/logger.js";
+import { CloudflareLive, type RoomNamespace } from "./kernel/adapters-live.js";
+import { isTyping, type LiveEvent, useLivePass } from "./kernel/live.js";
 import { PgKeyValue } from "./kernel/pg-key-value.js";
 import { JobPayload, type JobQueue, type QueueName } from "./kernel/ports.js";
 import { providerEdges } from "./kernel/provider-edges.js";
@@ -17,6 +19,8 @@ type JobMessage = { queue: QueueName; payload: unknown };
 type Env = {
   HYPERDRIVE: { connectionString: string };
   JOBS: { send(message: JobMessage): Promise<void> };
+  /** One live room per circle, for the chat: a Durable Object that sleeps while nobody speaks. */
+  ROOMS: RoomNamespace;
   LOG_LEVEL?: string;
 };
 type Ctx = { waitUntil(p: Promise<unknown>): void };
@@ -39,6 +43,70 @@ class CloudflareJobs implements JobQueue {
   async ping() {}
 }
 
+// ---- The room itself: Cloudflare's hibernation API keeps sockets open while the object sleeps ----
+type Socket = {
+  send(text: string): void;
+  close(code?: number, reason?: string): void;
+  serializeAttachment(v: unknown): void;
+  deserializeAttachment(): unknown;
+};
+type RoomState = { acceptWebSocket(ws: Socket, tags?: string[]): void; getWebSockets(tag?: string): Socket[] };
+declare const WebSocketPair: new () => { 0: Socket; 1: Socket };
+
+export class CircleRoom {
+  constructor(private readonly state: RoomState) {}
+
+  async fetch(request: Request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/publish") {
+      const { event, to } = (await request.json()) as { event: LiveEvent; to: string[] };
+      const text = JSON.stringify(event);
+      const sockets = to.length ? to.flatMap((id) => this.state.getWebSockets(id)) : this.state.getWebSockets();
+      for (const ws of sockets) this.trySend(ws, text);
+      return new Response("ok");
+    }
+    // a socket for someone the worker has already checked (their pass): the header names them
+    const userId = request.headers.get("x-live-user") ?? "";
+    if (!userId) return new Response("missing guest", { status: 400 });
+    const pair = new WebSocketPair();
+    this.state.acceptWebSocket(pair[1], [userId]);
+    pair[1].serializeAttachment({ userId });
+    this.presence();
+    return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit & { webSocket: Socket });
+  }
+
+  webSocketMessage(ws: Socket, message: string | ArrayBuffer) {
+    if (!isTyping(message)) return;
+    const { userId } = ws.deserializeAttachment() as { userId: string };
+    const text = JSON.stringify({ kind: "typing", userId });
+    for (const other of this.state.getWebSockets()) if (other !== ws) this.trySend(other, text);
+  }
+
+  webSocketClose(ws: Socket, code: number) {
+    try {
+      ws.close(code === 1005 ? 1000 : code);
+    } catch {}
+    this.presence(ws);
+  }
+
+  webSocketError(ws: Socket) {
+    this.presence(ws);
+  }
+
+  private presence(leaving?: Socket) {
+    const open = this.state.getWebSockets().filter((ws) => ws !== leaving);
+    const online = [...new Set(open.map((ws) => (ws.deserializeAttachment() as { userId: string }).userId))];
+    const text = JSON.stringify({ kind: "presence", online });
+    for (const ws of open) this.trySend(ws, text);
+  }
+
+  private trySend(ws: Socket, text: string) {
+    try {
+      ws.send(text);
+    } catch {}
+  }
+}
+
 let booted: { k: Container; app: Hono<any>; cfg: Config; handlers: ReturnType<typeof jobHandlers> } | undefined;
 function boot(env: Env) {
   if (booted) return booted;
@@ -53,6 +121,7 @@ function boot(env: Env) {
     db,
     kv: new PgKeyValue(db),
     queue: new CloudflareJobs(env),
+    live: new CloudflareLive(env.ROOMS),
     log,
     report: (error, requestId) => console.error("unexpected", requestId, error),
   });
@@ -76,6 +145,20 @@ function withPool<T>(env: Env, ctx: Ctx, fn: (later: (p: Promise<unknown>) => vo
 export default {
   fetch(request: Request, env: Env, ctx: Ctx) {
     const { app, k } = boot(env);
+    const url = new URL(request.url);
+    // the chat's live room: the pass proves who it is, then the circle's room takes the socket
+    if (url.pathname === "/api/v1/live") {
+      if (request.headers.get("upgrade")?.toLowerCase() !== "websocket")
+        return new Response("upgrade required", { status: 426 });
+      return withPool(env, ctx, async () => {
+        const guest = await useLivePass(k.kv, url.searchParams.get("pass"));
+        if (!guest) return new Response("unknown pass", { status: 401 });
+        const headers = new Headers(request.headers);
+        headers.set("x-live-user", guest.userId);
+        const room = env.ROOMS.get(env.ROOMS.idFromName(guest.circleId));
+        return room.fetch(new Request("https://room/connect", { headers }));
+      });
+    }
     return withPool(env, ctx, async (later) => {
       const response = await app.fetch(request, env);
       // emails written by this request go out now, not at the next minute's sweep
