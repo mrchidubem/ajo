@@ -725,7 +725,7 @@ export const IGBO: Record<string, string> = {
     "Oge mbụ pụtara na otu ahụ na-atụkwasị gị obi. Ọ bụrụ na ị bụ onye ọhụrụ, oge ikpeazụ bụ mmalite kacha mma.",
   "This page doesn't exist.": "Peeji a adịghị.",
   "Read how Ajo protects your money": "Gụọ otú Ajo si echekwa ego gị",
-  "Loading": "Na-ebuli",
+  Loading: "Na-ebuli",
   "Welcome back": "Nnọọ ọzọ",
   "What are you saving for?": "Gịnị ka ị na-echekwa ego maka ya?",
   "What does the fee pay for?": "Gịnị ka ego ọrụ a na-akwụ?",

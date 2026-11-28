@@ -725,7 +725,7 @@ export const HAUSA: Record<string, string> = {
     "Juyi na farko yana nufin da'irar tana amincewa da kai. Idan sabo ne kai, juyi na baya shi ne farawa mafi aminci.",
   "This page doesn't exist.": "Wannan shafin babu shi.",
   "Read how Ajo protects your money": "Karanta yadda Ajo ke kare kuɗinka",
-  "Loading": "Ana lodawa",
+  Loading: "Ana lodawa",
   "Welcome back": "Barka da dawowa",
   "What are you saving for?": "Me kake tarawa dominsa?",
   "What does the fee pay for?": "Me wannan kuɗin biya ke biya?",

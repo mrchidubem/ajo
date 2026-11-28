@@ -720,7 +720,7 @@ export const YORUBA: Record<string, string> = {
     "Ìgbà àkọ́kọ́ túmọ̀ sí pé àjọ gbẹ́kẹ̀lé ọ. Bí o bá jẹ́ tuntun, ìgbà tó kẹ́yìn ni ìbẹ̀rẹ̀ tó dáa jù.",
   "This page doesn't exist.": "Ojú-ìwé yìí kò sí.",
   "Read how Ajo protects your money": "Ka bí Ajo ṣe ń dáàbò bo owó rẹ",
-  "Loading": "Ó ń ṣí",
+  Loading: "Ó ń ṣí",
   "Welcome back": "Káàbọ̀ padà",
   "What are you saving for?": "Kí lo ń fowó pamọ́ fún?",
   "What does the fee pay for?": "Kí ni owó ìsanwó yìí wà fún?",

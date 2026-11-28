@@ -200,7 +200,7 @@ export const PIDGIN: Record<string, string> = {
     "Early turn mean say the circle dey trust you. If you new, later turn safe pass.",
   "This page doesn't exist.": "This page no dey.",
   "Read how Ajo protects your money": "Read how Ajo dey protect your money",
-  "Loading": "Loading",
+  Loading: "Loading",
   "Welcome back": "Welcome back",
   "Sign in to see your circles.": "Sign in make you see your ajo.",
   "New to Ajo?": "You new for Ajo?",
