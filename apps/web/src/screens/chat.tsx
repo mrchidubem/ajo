@@ -51,7 +51,6 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
     .filter(([uid, at]) => uid !== me.id && now - at < TYPING_MS)
     .map(([uid]) => firstName(nameOf.get(uid) ?? ""))
     .filter(Boolean);
-  const here = live.online.filter((u) => u !== me.id).length;
 
   const [view, setView] = useState<"everyone" | "private">("everyone");
   const isOwner = d.circle.isOwner;
@@ -92,8 +91,6 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
               <Thread
                 title={t("Everyone in {circle}", { circle: d.circle.name })}
                 sub={t("Everyone in the circle sees this.")}
-                live={live.state}
-                here={here}
                 typing={typingNames}
                 onType={live.typing}
                 lines={posts
@@ -147,7 +144,6 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
                       ? t("Each conversation is private.")
                       : t("Only {name} sees this.", { name: d.circle.ownerName })
                   }
-                  live={live.state}
                   lines={lines}
                   placeholder={
                     isOwner
@@ -191,11 +187,12 @@ function dayName(day: string, t: ReturnType<typeof useLang>["t"]) {
   return day === today ? t("Today") : day === yesterday ? t("Yesterday") : weekdayLong(`${day}T12:00:00Z`);
 }
 
+/** The chat is the last thing on its page, so "the newest message" is the end of the page. */
+const toEnd = (behavior: ScrollBehavior) => window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+
 function Thread({
   title,
   sub,
-  live,
-  here,
   typing = [],
   onType,
   lines,
@@ -208,8 +205,6 @@ function Thread({
 }: {
   title: string;
   sub: string;
-  live: "connecting" | "live" | "off";
-  here?: number;
   typing?: string[];
   onType?: () => void;
   lines: Line[];
@@ -225,20 +220,22 @@ function Thread({
   const [draft, setDraft] = useState("");
   const [outbox, setOutbox] = useState<Line[]>([]);
   const [error, setError] = useState("");
-  const scroller = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const all = [...lines, ...outbox];
 
-  // stay at the newest message, unless the reader has scrolled up to read
-  const pinned = useRef(true);
+  // the page itself scrolls (no box inside a box). Opening the chat on a phone shows the newest message; when
+  // something new arrives while you're near the end, it slides into view. Reading higher up, nothing moves you.
+  const opened = useRef(false);
+  const count = all.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new message is what moves the view
   useLayoutEffect(() => {
-    const el = scroller.current;
-    if (el && pinned.current) el.scrollTop = el.scrollHeight;
-  });
-  const onScroll = () => {
-    const el = scroller.current;
-    if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-  };
+    if (!end.current) return;
+    const first = !opened.current;
+    opened.current = true;
+    const nearEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 260;
+    if (first ? tall && window.innerWidth < 1024 : nearEnd) toEnd(first ? "auto" : "smooth");
+  }, [count]);
   // the box grows with what is written, up to five lines
   // biome-ignore lint/correctness/useExhaustiveDependencies: the text is what changes the height to measure
   useLayoutEffect(() => {
@@ -265,10 +262,13 @@ function Thread({
     };
     setOutbox((o) => [...o.filter((x) => x.id !== id), line]);
     if (!retryId) setDraft("");
-    pinned.current = true;
+    // your own message always comes into view, as it goes and once it has gone
+    const follow = () => requestAnimationFrame(() => toEnd("smooth"));
+    follow();
     try {
       await send(text);
       setOutbox((o) => o.filter((x) => x.id !== id));
+      follow();
     } catch (e) {
       setOutbox((o) => o.map((x) => (x.id === id ? { ...x, state: "failed" } : x)));
       setError(t(errorText(e)));
@@ -289,28 +289,9 @@ function Thread({
           <h2 className="truncate font-semibold text-[15px] text-ink">{title}</h2>
           <p className="truncate text-[12.5px] text-muted">{sub}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-3">
-          {picker}
-          <span className={`chat-live ${live}`} aria-live="polite">
-            <span aria-hidden className="chat-live-dot" />
-            {live === "live"
-              ? here
-                ? t("{n} here now", { n: here })
-                : t("Live")
-              : live === "connecting"
-                ? t("Connecting")
-                : t("Reconnecting")}
-          </span>
-        </div>
+        <div className="flex shrink-0 items-center gap-3">{picker}</div>
       </header>
-      <div
-        ref={scroller}
-        onScroll={onScroll}
-        className={`chat-scroll ${tall ? "tall" : ""}`}
-        role="log"
-        aria-label={title}
-        aria-live="polite"
-      >
+      <div className="chat-scroll" role="log" aria-label={title} aria-live="polite">
         {!all.length ? (
           <div className="chat-empty">
             <span aria-hidden className="chat-empty-icon">
@@ -379,6 +360,7 @@ function Thread({
           })
         )}
       </div>
+      <div ref={end} aria-hidden />
       <p className="chat-typing" aria-live="polite">
         {typing.length === 1
           ? t("{name} is typing", { name: typing[0]! })

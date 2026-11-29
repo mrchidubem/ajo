@@ -2004,12 +2004,13 @@ input.pay-switch[type="checkbox"]:focus-visible {
 .chat-panel {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
   border: 1px solid var(--color-line);
   border-radius: 14px;
   background: var(--color-card);
 }
 .chat-head {
+  border-radius: 14px 14px 0 0;
+  background: var(--color-card);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2050,14 +2051,9 @@ input.pay-switch[type="checkbox"]:focus-visible {
   color: var(--color-ink);
 }
 .chat-scroll {
-  height: min(56svh, 460px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  min-height: 240px;
   padding: 8px 16px 12px;
   background: var(--color-head);
-}
-.chat-scroll.tall {
-  height: min(62svh, 560px);
 }
 .chat-empty {
   display: grid;
@@ -2171,6 +2167,10 @@ input.pay-switch[type="checkbox"]:focus-visible {
   color: var(--color-muted);
 }
 .chat-compose {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  border-radius: 0 0 14px 14px;
   display: flex;
   align-items: flex-end;
   gap: 8px;
@@ -2215,4 +2215,30 @@ input.pay-switch[type="checkbox"]:focus-visible {
   padding: 0 16px 10px;
   font-size: 13px;
   color: var(--color-danger);
+}
+
+/* the composer stays in reach above a phone's bottom bar; new messages arrive with a soft rise */
+@media (max-width: 767px) {
+  .chat-compose {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 16px -12px rgb(15 23 42 / 0.25);
+  }
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.bubble {
+  animation: bubble-in 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    animation: none;
+  }
 }
