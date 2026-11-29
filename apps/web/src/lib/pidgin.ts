@@ -437,6 +437,8 @@ export const PIDGIN: Record<string, string> = {
   Tomorrow: "Tomorrow",
   "In {n} days": "In {n} days",
   "Payment fee, charged at the time": "Payment fee, wey dem charge that time",
+  "Answer all three questions and tick the box to join.":
+    "Answer all three questions and tick the box before you fit join.",
   "Welcome back": "Welcome back",
   "Sign in to see your circles.": "Sign in make you see your ajo.",
   "New to Ajo?": "You new for Ajo?",

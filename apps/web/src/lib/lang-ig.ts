@@ -948,6 +948,7 @@ export const IGBO: Record<string, string> = {
   Tomorrow: "Echi",
   "In {n} days": "N'ime ụbọchị {n}",
   "Payment fee, charged at the time": "Ego ịkwụ ụgwọ, a nara n'oge ahụ",
+  "Answer all three questions and tick the box to join.": "Zaa ajụjụ atọ niile ma kaa igbe ahụ akara iji sonye.",
   "Welcome back": "Nnọọ ọzọ",
   "What are you saving for?": "Gịnị ka ị na-echekwa ego maka ya?",
   "What does the fee pay for?": "Gịnị ka ego ọrụ a na-akwụ?",

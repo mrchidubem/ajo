@@ -951,6 +951,8 @@ export const HAUSA: Record<string, string> = {
   Tomorrow: "Gobe",
   "In {n} days": "Cikin kwana {n}",
   "Payment fee, charged at the time": "Kuɗin biya, da aka caje a lokacin",
+  "Answer all three questions and tick the box to join.":
+    "Amsa tambayoyi uku duka kuma ka yi alama a akwatin don shiga.",
   "Welcome back": "Barka da dawowa",
   "What are you saving for?": "Me kake tarawa dominsa?",
   "What does the fee pay for?": "Me wannan kuɗin biya ke biya?",

@@ -945,6 +945,8 @@ export const YORUBA: Record<string, string> = {
   Tomorrow: "Ọ̀la",
   "In {n} days": "Ní ọjọ́ {n}",
   "Payment fee, charged at the time": "Owó ìsanwó, tí a gbà nígbà náà",
+  "Answer all three questions and tick the box to join.":
+    "Dáhùn ìbéèrè mẹ́tẹ̀ẹ̀ta kí o sì fi àmì sí àpótí náà láti darapọ̀.",
   "Welcome back": "Káàbọ̀ padà",
   "What are you saving for?": "Kí lo ń fowó pamọ́ fún?",
   "What does the fee pay for?": "Kí ni owó ìsanwó yìí wà fún?",

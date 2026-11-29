@@ -2708,7 +2708,7 @@ export function Invite() {
     <div
       role="group"
       aria-label={label}
-      className="segmented mt-2.5 md:!grid"
+      className="segmented yn mt-2.5 md:!grid"
       style={{ gridTemplateColumns: "1fr 1fr" }}
     >
       {[true, false].map((v) => (
@@ -2958,7 +2958,13 @@ export function Invite() {
                         {step === 0 ? t("Join this circle") : t("Continue")}
                       </Button>
                     ) : (
-                      <Button kind="hot" size="l" className="flex-1" disabled={!ready || f.busy} onClick={join}>
+                      <Button
+                        kind="hot"
+                        size="l"
+                        className="join-promise min-w-0 flex-1"
+                        disabled={!ready || f.busy}
+                        onClick={join}
+                      >
                         {t("I promise. Join the circle")}
                       </Button>
                     )}
@@ -2973,6 +2979,11 @@ export function Invite() {
                     </LinkButton>
                   </div>
                 ) : null}
+                {flow && step === 3 && !notReady && !ready && (
+                  <p className="mt-3 text-center text-[13px] text-muted">
+                    {t("Answer all three questions and tick the box to join.")}
+                  </p>
+                )}
                 {step === 0 && (
                   <p className="mt-3 text-center text-[13px] text-muted">{t("This invite expires in 7 days.")}</p>
                 )}

@@ -1591,6 +1591,35 @@ a.standing:hover {
   }
 }
 
+/* the join questions: a chosen Yes or No fills with the brand colour, so the answer is plain to see */
+.segmented.yn .segmented-item {
+  min-height: 44px;
+  font-size: 14px;
+}
+/* on a wide screen the pair keeps its box, so the answer not chosen still reads as a button */
+@media (min-width: 768px) {
+  .segmented.yn {
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
+    background: var(--color-sunk);
+  }
+}
+.segmented.yn .segmented-item.on {
+  background: var(--color-hot);
+  border-color: var(--color-hot);
+  color: var(--color-card);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.12), 0 6px 14px -8px color-mix(in srgb, var(--color-hot) 70%, transparent);
+}
+/* the last step's long promise wraps on a narrow phone instead of being squeezed beside Back */
+.join-promise {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+  padding-block: 10px;
+}
+
 /* ===== Paying: method cards, the card switch, what happens next, the receipt and the pot tracker ================= */
 .pay-method {
   display: flex;
