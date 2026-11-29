@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { Navigate, useLocation } from "react-router-dom";
 import { ApiError, api, demoOnly, isDemo, setCsrfToken, whenSignedOut } from "./api";
 import { applyAccountLanguage, type Lang } from "./lang";
+import { clearSignedOutHere, markSignedOutHere, signedOutHere } from "./quick-unlock";
 import { forgetAnswers } from "./use-query";
 
 type Session = {
@@ -72,6 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const answer = await api.get<MeDto>("/users/me");
       setCsrfToken(answer.csrfToken);
       setMe(answer.user);
+      clearSignedOutHere();
       setUnreachable(false);
       if (!isDemo) {
         if (!looksSignedIn()) tellOtherTabs("signed-in");
@@ -104,6 +106,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await api.post("/auth/signout").catch(() => {});
+    markSignedOutHere();
     endHere();
     tellOtherTabs("signed-out");
   }, [endHere]);
@@ -111,7 +114,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!tabs) return;
     const heard = (e: MessageEvent) => {
-      if (e.data === "signed-out") endHere();
+      if (e.data === "signed-out") {
+        markSignedOutHere();
+        endHere();
+      }
       if (e.data === "signed-in") void refresh();
     };
     tabs.addEventListener("message", heard);
@@ -157,6 +163,8 @@ export function RequireSession({ children, fallback }: { children: ReactNode; fa
   const { me, checking, unreachable } = useSession();
   const { pathname, search } = useLocation();
   if (checking || (unreachable && !me)) return <>{fallback}</>;
+  // signed out on purpose: the start page, never a sign-in (or PIN) screen that would let the same person straight back in
+  if (!me && signedOutHere()) return <Navigate to="/" replace />;
   if (!me) return <Navigate to={`/signin?next=${encodeURIComponent(pathname + search)}`} replace />;
   return <>{children}</>;
 }

@@ -322,7 +322,7 @@ const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T12:00:00Z`).g
 /**
  * Coming up, on Home: the month at a glance with every date you pay or receive marked, and only the next two in full.
  * When a date passes, the next one moves up by itself; everything else is one tap away.
- * A phone shows this week and next; a wide screen the whole month.
+ * A phone and a wide screen both show the whole month.
  */
 function ComingUpPanel() {
   const { t } = useLang();
@@ -334,13 +334,12 @@ function ComingUpPanel() {
   const byDay = new Map<string, MergedRow[]>();
   for (const r of all) byDay.set(r.date, [...(byDay.get(r.date) ?? []), r]);
 
-  // the whole month, Monday first, for a wide screen; this week and next for a phone
+  // the whole month, Monday first
   const first = `${today.slice(0, 7)}-01`;
   const monthEnd = addDays(`${addDays(first, 32).slice(0, 7)}-01`, -1);
   const monthWeeks: string[][] = [];
   for (let d = mondayOf(first); d <= monthEnd; d = addDays(d, 7))
     monthWeeks.push(Array.from({ length: 7 }, (_, i) => addDays(d, i)));
-  const twoWeeks = [0, 7].map((w) => Array.from({ length: 7 }, (_, i) => addDays(mondayOf(today), w + i)));
   const heads = (monthWeeks[0] ?? []).map((d) => weekdayNarrow(d));
 
   const when = (date: string) => {
@@ -419,8 +418,7 @@ function ComingUpPanel() {
                 <span className="cal-key-pot">{t("You receive")}</span>
               </p>
             </div>
-            {grid(monthWeeks, "cal-wide", (d) => d.slice(0, 7) === today.slice(0, 7))}
-            {grid(twoWeeks, "cal-narrow", () => true)}
+            {grid(monthWeeks, "cal-month-grid", (d) => d >= today || d.slice(0, 7) === today.slice(0, 7))}
             {!next.length ? (
               <p className="cal-empty">{t("Nothing coming up. When a circle starts, its dates appear here.")}</p>
             ) : (

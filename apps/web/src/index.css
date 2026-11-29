@@ -1543,9 +1543,6 @@ a.cal-day:hover {
 a.cal-day.pot:hover {
   background: color-mix(in srgb, var(--color-hot) 14%, transparent);
 }
-.cal-wide {
-  display: none;
-}
 .cal-next {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1653,15 +1650,13 @@ a.cal-day.pot:hover {
 :root[data-theme="dark"] .cal-day.pot {
   background: rgb(163 184 224 / 0.14);
 }
-@media (min-width: 1024px) {
-  .cal-wide {
-    display: grid;
-  }
-  .cal-narrow {
-    display: none;
+@media (max-width: 400px) {
+  .cal {
+    padding-inline: 10px;
   }
   .cal-day {
     height: 38px;
+    font-size: 13px;
   }
 }
 
