@@ -204,6 +204,30 @@ export function Settings() {
               );
             })}
           </ul>
+          {/* a phone's bottom bar has no room for these, so they live here */}
+          <ul className="paper mt-3.5 divide-y divide-line lg:hidden">
+            {(
+              [
+                ["/help", "help", t("Help"), t("Answers, and how to reach us")],
+                ...(me.isAdmin
+                  ? ([["/admin", "shield", t("Admin"), t("Audit log, problems and reports")]] as const)
+                  : []),
+              ] as const
+            ).map(([to, icon, name, sub]) => (
+              <li key={to}>
+                <Link to={to} className="flex min-h-[50px] items-center gap-3 px-3.5 py-2 hover:bg-sunk active:bg-sunk">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-tint text-hot">
+                    <Icon name={icon} size={16} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-[14px]">{name}</span>
+                    <span className="block truncate text-[12.5px] text-muted">{sub}</span>
+                  </span>
+                  <Icon name="right" size={15} className="text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
           <div className="mt-3.5 lg:hidden">
             <InstallRow />
           </div>

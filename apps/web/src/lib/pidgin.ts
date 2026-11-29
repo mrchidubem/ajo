@@ -348,6 +348,48 @@ export const PIDGIN: Record<string, string> = {
   "How turns are given": "How dem dey give turns",
   "How you pay, and your card": "How you dey pay, and your card",
   "Your record and your identity": "Your record and your identity",
+  "Answers, and how to reach us": "Answers, and how to reach us",
+  "Audit log, problems and reports": "Audit log, problems and reports",
+  "You have {n} circles that haven't started. Start one or cancel one first, so your list stays tidy.":
+    "You get {n} circles wey never start. Start one or cancel one first, so your list go neat.",
+  "See them": "See them",
+  "3 days before, 1 day before, and on the day": "3 days before, 1 day before, and on the day",
+  "Once a circle has started, nobody can leave until everyone has received their pot. Every pot depends on every payment.":
+    "Once circle don start, nobody fit comot until everybody don collect their pot. Every pot depend on every payment.",
+  "If paying gets hard": "If to pay hard you",
+  "Tell {name} early. Most problems are solved by talking.": "Tell {name} early. Talk dey solve most problems.",
+  Message: "Message",
+  "Need your pot sooner? Ask to swap turns, or ask for an emergency turn.":
+    "You need your pot quick? Ask to swap turns, or ask for emergency turn.",
+  "If you stop paying: your days of grace come first, then money held back from your pot, then it becomes a debt you pay back.":
+    "If you stop to pay: your days of grace go come first, then money wey dem hold back from your pot, then e go turn debt wey you go pay back.",
+  "As the owner you can't leave, but you can hand the circle to another member.":
+    "As the owner you no fit comot, but you fit hand the circle give another member.",
+  "Hand it over": "Hand am over",
+  "Cancel this circle": "Cancel this circle",
+  "Changed your mind? Nobody has paid anything yet, so nothing is lost. It leaves your list for good.":
+    "You don change your mind? Nobody don pay anything yet, so nothing lost. E go comot from your list forever.",
+  "Cancel circle": "Cancel circle",
+  "Cancel {circle}?": "Cancel {circle}?",
+  "Nobody else has joined. The circle will leave your list for good.":
+    "Nobody else don join. The circle go comot from your list forever.",
+  "1 person has joined. They'll get a message that it won't go ahead. Nobody has paid anything.":
+    "1 person don join. Dem go get message say e no go happen. Nobody don pay anything.",
+  "{n} people have joined. They'll each get a message that it won't go ahead. Nobody has paid anything.":
+    "{n} people don join. Each of them go get message say e no go happen. Nobody don pay anything.",
+  "Keep the circle": "Keep the circle",
+  "{circle} was cancelled": "{circle} don cancel",
+  "It never started, so Ajo closed it on {date}. Nobody had paid anything.":
+    "E never start, so Ajo close am on {date}. Nobody pay anything.",
+  "The owner cancelled it before it started, on {date}. Nobody had paid anything.":
+    "The owner cancel am before e start, on {date}. Nobody pay anything.",
+  "Start a new circle": "Start new circle",
+  "The start date has passed. Start the circle with the people who joined, or cancel it. If nothing happens, Ajo closes it on {date}.":
+    "The start date don pass. Start the circle with the people wey join, or cancel am. If nothing happen, Ajo go close am on {date}.",
+  "The start date has passed, and {name} hasn't started the circle yet. If it doesn't start, Ajo closes it on {date}. Nothing has been paid.":
+    "The start date don pass, and {name} never start the circle. If e no start, Ajo go close am on {date}. Nobody don pay anything.",
+  "This circle was cancelled before it started. Nothing was paid.":
+    "Dem cancel this circle before e start. Nobody pay anything.",
   "Welcome back": "Welcome back",
   "Sign in to see your circles.": "Sign in make you see your ajo.",
   "New to Ajo?": "You new for Ajo?",
@@ -596,15 +638,12 @@ export const PIDGIN: Record<string, string> = {
   "Fixed after the start, so nobody can change them.": "Once e start, nobody fit change am.",
   Contribution: "Contribution",
   Owner: "Owner",
-  "3 days and 1 day before": "3 days and 1 day before",
   "Autopay for this circle": "Autopay for this ajo",
   "Turn off autopay": "Off autopay",
   "Turn on autopay": "On autopay",
   'No card saved. When you next pay, tick "Pay automatically from next cycle" and we\'ll keep it.':
     'No card dey saved. When next you pay, tick "Make e pay by itself from next cycle" and we go keep am.',
   "Leaving this circle": "To leave this ajo",
-  "A circle that has started can't be left until every member has received, because others are counting on your payments. If there's a problem, talk to the owner, {name}.":
-    "Once ajo don start, you no fit leave until everybody don collect, because people dey count on your money. If problem dey, talk to the owner, {name}.",
   "Your browser wouldn't copy it. Select the link and copy it by hand.":
     "Your browser no gree copy am. Select the link and copy am by hand.",
   "Starts {date}": "E go start {date}",

@@ -2,7 +2,6 @@
 // The English text is the key, and the fallback. Pidgin lives in pidgin.ts.
 export const YORUBA: Record<string, string> = {
   "10 digits": "Nọ́mbà mẹ́wàá",
-  "3 days and 1 day before": "Ọjọ́ mẹ́ta àti ọjọ́ kan ṣáájú",
   "3 days and 1 day before the due date": "Ọjọ́ mẹ́ta àti ọjọ́ kan ṣáájú ọjọ́ ìsanwó",
   "3 days and 1 day before. Nobody plays debt collector.":
     "Ọjọ́ mẹ́ta àti ọjọ́ kan ṣáájú. Kò sí ẹni tó ń di agbowó-gbèsè.",
@@ -10,8 +9,6 @@ export const YORUBA: Record<string, string> = {
     "Wákàtí 48 ti kọjá, a kò rí owó náà. Jọ̀ọ́ sanwó, tàbí sọ fún wa sí i.",
   "A card is proved with a ₦50 charge, refunded straight away. A bank mandate is approved at your bank.":
     "A ń dán káàdì wò pẹ̀lú ₦50, a sì dá a padà lẹ́sẹ̀kẹsẹ̀. Báńkì rẹ ni yóò fọwọ́ sí àṣẹ báńkì.",
-  "A circle that has started can't be left until every member has received, because others are counting on your payments. If there's a problem, talk to the owner, {name}.":
-    "O kò lè kúrò nínú ẹgbẹ́ tó ti bẹ̀rẹ̀ títí gbogbo ènìyàn yóò fi gbà, nítorí àwọn mìíràn ń gbẹ́kẹ̀lé owó rẹ. Bí ìṣòro bá wà, bá olóhun rẹ̀ sọ̀rọ̀, {name}.",
   "A new code is on its way.": "Kóòdù tuntun ń bọ̀.",
   "A person at Ajo will look for it, and answer within 48 hours.":
     "Ẹnì kan ní Ajo yóò wá a, yóò sì dáhùn láàárín wákàtí 48.",
@@ -863,6 +860,49 @@ export const YORUBA: Record<string, string> = {
   "How turns are given": "Bí a ṣe ń fúnni ní ìgbà",
   "How you pay, and your card": "Bí o ṣe ń sanwó, àti káàdì rẹ",
   "Your record and your identity": "Àkọsílẹ̀ rẹ àti ìdánimọ̀ rẹ",
+  "Answers, and how to reach us": "Àwọn ìdáhùn, àti bí o ṣe lè kàn sí wa",
+  "Audit log, problems and reports": "Àkọsílẹ̀ àyẹ̀wò, ìṣòro àti ìjábọ̀",
+  "You have {n} circles that haven't started. Start one or cancel one first, so your list stays tidy.":
+    "O ní àjọ {n} tí kò tíì bẹ̀rẹ̀. Bẹ̀rẹ̀ ọ̀kan tàbí fagilé ọ̀kan kí àtòjọ rẹ lè wà ní mímọ́.",
+  "See them": "Wò wọ́n",
+  "3 days before, 1 day before, and on the day": "Ọjọ́ mẹ́ta ṣáájú, ọjọ́ kan ṣáájú, àti ní ọjọ́ náà",
+  "Once a circle has started, nobody can leave until everyone has received their pot. Every pot depends on every payment.":
+    "Lẹ́yìn tí àjọ bá ti bẹ̀rẹ̀, kò sí ẹni tó lè kúrò títí gbogbo ènìyàn yóò fi gba àpò owó wọn. Gbogbo àpò owó dá lórí gbogbo ìsanwó.",
+  "If paying gets hard": "Bí sísan bá le",
+  "Tell {name} early. Most problems are solved by talking.":
+    "Sọ fún {name} ní kùtùkùtù. Ọ̀rọ̀ sísọ ló ń yanjú ọ̀pọ̀ ìṣòro.",
+  Message: "Fi ọ̀rọ̀ ránṣẹ́",
+  "Need your pot sooner? Ask to swap turns, or ask for an emergency turn.":
+    "Ṣé o nílò àpò owó rẹ kíákíá? Béèrè fún pàṣípààrọ̀ ìgbà, tàbí ìgbà pàjáwìrì.",
+  "If you stop paying: your days of grace come first, then money held back from your pot, then it becomes a debt you pay back.":
+    "Bí o bá dá sísan dúró: àwọn ọjọ́ àánú rẹ ló kọ́kọ́ dé, lẹ́yìn náà owó tí a dá dúró láti inú àpò rẹ, lẹ́yìn náà ó di gbèsè tí o máa san padà.",
+  "As the owner you can't leave, but you can hand the circle to another member.":
+    "Gẹ́gẹ́ bí ẹni tó ni àjọ, o kò lè kúrò, ṣùgbọ́n o lè fi àjọ lé ọmọ ẹgbẹ́ mìíràn lọ́wọ́.",
+  "Hand it over": "Fi lé e lọ́wọ́",
+  "Cancel this circle": "Fagilé àjọ yìí",
+  "Changed your mind? Nobody has paid anything yet, so nothing is lost. It leaves your list for good.":
+    "Ṣé o ti yí ọkàn padà? Kò sí ẹni tó ti san nǹkan kan, nítorí náà kò sí ohun tó sọnù. Yóò kúrò nínú àtòjọ rẹ pátápátá.",
+  "Cancel circle": "Fagilé àjọ",
+  "Cancel {circle}?": "Fagilé {circle}?",
+  "Nobody else has joined. The circle will leave your list for good.":
+    "Kò sí ẹlòmíràn tó darapọ̀. Àjọ náà yóò kúrò nínú àtòjọ rẹ pátápátá.",
+  "1 person has joined. They'll get a message that it won't go ahead. Nobody has paid anything.":
+    "Ènìyàn kan ti darapọ̀. Wọn yóò gba ọ̀rọ̀ pé kò ní tẹ̀síwájú. Kò sí ẹni tó san nǹkan kan.",
+  "{n} people have joined. They'll each get a message that it won't go ahead. Nobody has paid anything.":
+    "Ènìyàn {n} ti darapọ̀. Ọ̀kọ̀ọ̀kan wọn yóò gba ọ̀rọ̀ pé kò ní tẹ̀síwájú. Kò sí ẹni tó san nǹkan kan.",
+  "Keep the circle": "Pa àjọ mọ́",
+  "{circle} was cancelled": "A ti fagilé {circle}",
+  "It never started, so Ajo closed it on {date}. Nobody had paid anything.":
+    "Kò bẹ̀rẹ̀ rí, nítorí náà Ajo pa á dé ní {date}. Kò sí ẹni tó ti san nǹkan kan.",
+  "The owner cancelled it before it started, on {date}. Nobody had paid anything.":
+    "Ẹni tó ni àjọ fagilé e kí ó tó bẹ̀rẹ̀, ní {date}. Kò sí ẹni tó ti san nǹkan kan.",
+  "Start a new circle": "Bẹ̀rẹ̀ àjọ tuntun",
+  "The start date has passed. Start the circle with the people who joined, or cancel it. If nothing happens, Ajo closes it on {date}.":
+    "Ọjọ́ ìbẹ̀rẹ̀ ti kọjá. Bẹ̀rẹ̀ àjọ pẹ̀lú àwọn tó darapọ̀, tàbí fagilé e. Bí kò bá sí ohun tó ṣẹlẹ̀, Ajo yóò pa á dé ní {date}.",
+  "The start date has passed, and {name} hasn't started the circle yet. If it doesn't start, Ajo closes it on {date}. Nothing has been paid.":
+    "Ọjọ́ ìbẹ̀rẹ̀ ti kọjá, {name} kò sì tíì bẹ̀rẹ̀ àjọ. Bí kò bá bẹ̀rẹ̀, Ajo yóò pa á dé ní {date}. A kò tíì san nǹkan kan.",
+  "This circle was cancelled before it started. Nothing was paid.":
+    "A fagilé àjọ yìí kí ó tó bẹ̀rẹ̀. A kò san nǹkan kan.",
   "Welcome back": "Káàbọ̀ padà",
   "What are you saving for?": "Kí lo ń fowó pamọ́ fún?",
   "What does the fee pay for?": "Kí ni owó ìsanwó yìí wà fún?",

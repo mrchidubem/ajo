@@ -11,7 +11,7 @@ export type CircleRow = {
   frequency: "weekly" | "monthly";
   max_members: number;
   starts_on: string;
-  status: "forming" | "running" | "finished";
+  status: "forming" | "running" | "finished" | "cancelled";
   created_at: string;
   grace_days: number;
   holdback_pct: number;
@@ -19,6 +19,8 @@ export type CircleRow = {
   turn_mode: "owner" | "choose";
   again_of: string | null;
   early_turn_check: boolean;
+  cancelled_at: string | null;
+  cancel_reason: "owner" | "expired" | null;
 };
 
 export class CircleRepository {
@@ -78,6 +80,7 @@ export class CircleRepository {
        from circles c join memberships m on m.circle_id=c.id and m.user_id=$1
        left join lateral (select * from cycles z where z.circle_id=c.id and z.status<>'paid_out' order by z.number limit 1) y on true
        left join users u on u.id=y.recipient_id
+       where c.status<>'cancelled'
        order by c.created_at desc`,
       [userId],
     );
@@ -170,7 +173,9 @@ export class CircleRepository {
        where n.again_of=$1 order by n.created_at desc limit 1`,
       [circleId],
     );
-    return r.rows[0] as { id: string; status: "forming" | "running" | "finished"; owner_name: string } | undefined;
+    return r.rows[0] as
+      | { id: string; status: "forming" | "running" | "finished" | "cancelled"; owner_name: string }
+      | undefined;
   }
   async remindedBy(q: Q, cycleId: string, userId: string) {
     const r = await q.query("select to_id from nudges where cycle_id=$1 and from_id=$2", [cycleId, userId]);
@@ -179,6 +184,28 @@ export class CircleRepository {
   async memberIds(q: Q, circleId: string) {
     const r = await q.query("select user_id from memberships where circle_id=$1 order by payout_position", [circleId]);
     return r.rows.map((x) => x.user_id as string);
+  }
+  /** Unstarted circles this person owns. */
+  async unstartedOwned(q: Q, userId: string) {
+    const r = await q.query("select count(*)::int as n from circles where owner_id=$1 and status='forming'", [userId]);
+    return r.rows[0].n as number;
+  }
+  /** Only an unstarted circle can be cancelled; false when it had started (or was already cancelled). */
+  async cancel(q: Q, circleId: string, reason: "owner" | "expired") {
+    const r = await q.query(
+      "update circles set status='cancelled',cancelled_at=now(),cancel_reason=$2 where id=$1 and status='forming'",
+      [circleId, reason],
+    );
+    return (r.rowCount ?? 0) > 0;
+  }
+  /** Unstarted circles whose start date passed at least `days` ago. */
+  async pastStart(q: Q, today: string, days: number) {
+    const r = await q.query(
+      `select id,name,owner_id,starts_on,($1::date-starts_on)::int as days_past from circles
+       where status='forming' and starts_on<=$1::date-$2::int order by starts_on limit 500`,
+      [today, days],
+    );
+    return r.rows as { id: string; name: string; owner_id: string; starts_on: string; days_past: number }[];
   }
   /** Who to tell, in payout order. */
   async memberContacts(q: Q, circleId: string) {

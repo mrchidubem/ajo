@@ -2,7 +2,6 @@
 // The English text is the key, and the fallback. Pidgin lives in pidgin.ts.
 export const HAUSA: Record<string, string> = {
   "10 digits": "Lambobi 10",
-  "3 days and 1 day before": "Kwana 3 da kwana 1 kafin",
   "3 days and 1 day before the due date": "Kwana 3 da kwana 1 kafin ranar biya",
   "3 days and 1 day before. Nobody plays debt collector.":
     "Kwana 3 da kwana 1 kafin. Babu wanda zai zama mai karɓar bashi.",
@@ -10,8 +9,6 @@ export const HAUSA: Record<string, string> = {
     "Awa 48 sun wuce, ba a sami kuɗin ba. Don Allah a biya, ko ku ƙara mana bayani.",
   "A card is proved with a ₦50 charge, refunded straight away. A bank mandate is approved at your bank.":
     "Ana gwada kati da ₦50, a mayar nan take. Bankin ka ne ke amincewa da umarnin banki.",
-  "A circle that has started can't be left until every member has received, because others are counting on your payments. If there's a problem, talk to the owner, {name}.":
-    "Ba za ka iya barin adashen da ya fara ba sai kowa ya karɓa, domin wasu suna dogaro da kuɗin ka. Idan akwai matsala, yi magana da mai shi, {name}.",
   "A new code is on its way.": "Sabuwar lamba tana zuwa.",
   "A person at Ajo will look for it, and answer within 48 hours.": "Wani a Ajo zai nema, ya amsa cikin awa 48.",
   "A real product. Not a spreadsheet with a logo.": "Samfuri na gaske. Ba spreadsheet mai tambari ba.",
@@ -870,6 +867,49 @@ export const HAUSA: Record<string, string> = {
   "How turns are given": "Yadda ake ba da juyi",
   "How you pay, and your card": "Yadda kake biya, da katinka",
   "Your record and your identity": "Tarihinka da ainihinka",
+  "Answers, and how to reach us": "Amsoshi, da yadda za ka same mu",
+  "Audit log, problems and reports": "Rajistar bincike, matsaloli da rahotanni",
+  "You have {n} circles that haven't started. Start one or cancel one first, so your list stays tidy.":
+    "Kana da da'irori {n} da ba su fara ba. Fara ɗaya ko soke ɗaya tukuna, don jerinka ya zama tsaf.",
+  "See them": "Duba su",
+  "3 days before, 1 day before, and on the day": "Kwana 3 kafin, kwana 1 kafin, da ranar",
+  "Once a circle has started, nobody can leave until everyone has received their pot. Every pot depends on every payment.":
+    "Da zarar da'ira ta fara, babu wanda zai iya fita har sai kowa ya karɓi tukunyarsa. Kowace tukunya ta dogara da kowane biya.",
+  "If paying gets hard": "Idan biya ya yi wuya",
+  "Tell {name} early. Most problems are solved by talking.":
+    "Faɗa wa {name} da wuri. Magana na warware yawancin matsaloli.",
+  Message: "Aika saƙo",
+  "Need your pot sooner? Ask to swap turns, or ask for an emergency turn.":
+    "Kana buƙatar tukunyarka da wuri? Nemi musanya juyi, ko nemi juyin gaggawa.",
+  "If you stop paying: your days of grace come first, then money held back from your pot, then it becomes a debt you pay back.":
+    "Idan ka daina biya: kwanakin alheri sukan fara, sannan kuɗin da aka riƙe daga tukunyarka, sannan ya zama bashin da za ka biya.",
+  "As the owner you can't leave, but you can hand the circle to another member.":
+    "A matsayinka na mai da'ira ba za ka iya fita ba, amma za ka iya miƙa da'irar ga wani mamba.",
+  "Hand it over": "Miƙa shi",
+  "Cancel this circle": "Soke wannan da'ira",
+  "Changed your mind? Nobody has paid anything yet, so nothing is lost. It leaves your list for good.":
+    "Ka canza ra'ayi? Babu wanda ya biya komai tukuna, don haka babu abin da ya ɓace. Zai bar jerinka gaba ɗaya.",
+  "Cancel circle": "Soke da'ira",
+  "Cancel {circle}?": "Soke {circle}?",
+  "Nobody else has joined. The circle will leave your list for good.":
+    "Babu wani da ya shiga. Da'irar za ta bar jerinka gaba ɗaya.",
+  "1 person has joined. They'll get a message that it won't go ahead. Nobody has paid anything.":
+    "Mutum 1 ya shiga. Zai sami saƙo cewa ba za a ci gaba ba. Babu wanda ya biya komai.",
+  "{n} people have joined. They'll each get a message that it won't go ahead. Nobody has paid anything.":
+    "Mutane {n} sun shiga. Kowannensu zai sami saƙo cewa ba za a ci gaba ba. Babu wanda ya biya komai.",
+  "Keep the circle": "Ajiye da'irar",
+  "{circle} was cancelled": "An soke {circle}",
+  "It never started, so Ajo closed it on {date}. Nobody had paid anything.":
+    "Bai taɓa farawa ba, don haka Ajo ta rufe shi a {date}. Babu wanda ya biya komai.",
+  "The owner cancelled it before it started, on {date}. Nobody had paid anything.":
+    "Mai da'irar ya soke shi kafin ya fara, a {date}. Babu wanda ya biya komai.",
+  "Start a new circle": "Fara sabuwar da'ira",
+  "The start date has passed. Start the circle with the people who joined, or cancel it. If nothing happens, Ajo closes it on {date}.":
+    "Ranar farawa ta wuce. Fara da'irar da waɗanda suka shiga, ko ka soke ta. Idan babu abin da ya faru, Ajo za ta rufe ta a {date}.",
+  "The start date has passed, and {name} hasn't started the circle yet. If it doesn't start, Ajo closes it on {date}. Nothing has been paid.":
+    "Ranar farawa ta wuce, kuma {name} bai fara da'irar ba tukuna. Idan ba ta fara ba, Ajo za ta rufe ta a {date}. Ba a biya komai ba.",
+  "This circle was cancelled before it started. Nothing was paid.":
+    "An soke wannan da'ira kafin ta fara. Ba a biya komai ba.",
   "Welcome back": "Barka da dawowa",
   "What are you saving for?": "Me kake tarawa dominsa?",
   "What does the fee pay for?": "Me wannan kuɗin biya ke biya?",

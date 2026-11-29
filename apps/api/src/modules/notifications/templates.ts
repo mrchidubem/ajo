@@ -327,6 +327,25 @@ export const mail = {
       cta: { label: "Open the circle", url: o.url },
       foot: "Nothing is due until the circle starts.",
     }),
+  cancelled: (o: { circle: string; reason: "owner" | "expired"; owner: boolean; url: string }) =>
+    page({
+      subject: `${o.circle} was cancelled`,
+      heading: `${o.circle} won't go ahead.`,
+      body:
+        o.reason === "owner"
+          ? `The owner cancelled ${o.circle} before it started. Nobody had paid anything, so nothing was taken from you.`
+          : `${o.circle} never started, so Ajo closed it 30 days after its start date. Nobody had paid anything, so nothing was taken from you.`,
+      cta: { label: o.owner ? "Start a new circle" : "Your circles", url: o.url },
+      foot: "Nothing more will happen in this circle.",
+    }),
+  startNudge: (o: { circle: string; closesOn: string; url: string }) =>
+    page({
+      subject: `${o.circle} hasn't started yet`,
+      heading: "Start it, or cancel it.",
+      body: `The start date for ${o.circle} has passed. Start it now with the people who joined, or cancel it. If nothing happens, Ajo will close it on ${longDay(o.closesOn)}.`,
+      cta: { label: "Open the circle", url: o.url },
+      foot: "Nobody has paid anything yet.",
+    }),
   left: (o: { who: string; circle: string; url: string }) =>
     page({
       subject: `${o.who} left ${o.circle}`,

@@ -3,7 +3,7 @@
 
 export type Language = "en" | "pg" | "yo" | "ig" | "ha";
 export type MoneyMode = "online" | "cash";
-export type CircleStatus = "forming" | "running" | "finished";
+export type CircleStatus = "forming" | "running" | "finished" | "cancelled";
 export type CycleStatus = "open" | "paying" | "paid_out";
 export type Frequency = "weekly" | "monthly";
 export type MemberPayStatus = "paid" | "pending" | "failed" | "unpaid";
@@ -178,6 +178,8 @@ export interface CircleDetailDto {
     turnMode: TurnModeName;
     /** Early turns need a checked identity and autopay. */
     earlyTurnCheck: boolean;
+    /** Set when the circle was cancelled before it started: by its owner, or by Ajo after 30 days. */
+    cancelled: { at: string; reason: "owner" | "expired" } | null;
     /** The round this one came from, when the same group runs again. */
     againOf: string | null;
   };

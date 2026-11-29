@@ -3,6 +3,8 @@ import {
   type CircleSummaryDto,
   COMMITMENT_VERSION,
   earlyTurnCount,
+  MAX_UNSTARTED,
+  START_CLOSE_DAYS,
   CreateCircle,
   type CreatedInviteDto,
   DEFAULT_GRACE_DAYS,
@@ -475,6 +477,8 @@ export function NewCircle() {
   const { t } = useLang();
   const nav = useNavigate();
   const [draft, setDraft] = useState(newDraft);
+  const mine = useQuery<{ circles: CircleSummaryDto[] }>("/circles");
+  const unstarted = (mine.data?.circles ?? []).filter((c) => c.isOwner && c.status === "forming");
   const f = useSubmit();
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -490,6 +494,18 @@ export function NewCircle() {
       title={t("New circle")}
       sub={t("These rules are fixed once the circle starts, so everyone knows where they stand.")}
     >
+      {unstarted.length >= MAX_UNSTARTED && (
+        <div className="mb-4">
+          <Notice tone="hot">
+            {t("You have {n} circles that haven't started. Start one or cancel one first, so your list stays tidy.", {
+              n: unstarted.length,
+            })}{" "}
+            <Link to="/circles" className="font-semibold underline underline-offset-4">
+              {t("See them")}
+            </Link>
+          </Notice>
+        </div>
+      )}
       <CircleBuilder
         draft={draft}
         change={(next) => setDraft({ ...draft, ...next })}
@@ -606,6 +622,7 @@ export function CircleDetail() {
     <Loaded query={detail} whole>
       {(d) => {
         if (d.circle.status === "forming") return <Forming d={d} reload={detail.reload} />;
+        if (d.circle.status === "cancelled") return <CancelledCircle d={d} />;
         const c = d.circle;
         const sub = [
           `${naira(c.contributionMinor)} ${frequencyWord(c.frequency, t)}`,
@@ -1953,7 +1970,7 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
             [t("How often"), c.frequency === "weekly" ? t("Weekly") : t("Monthly")],
             [t("Members"), String(d.members.length)],
             [t("Owner"), c.ownerName],
-            [t("Reminders"), t("3 days and 1 day before")],
+            [t("Reminders"), t("3 days before, 1 day before, and on the day")],
             [t("Days of grace"), String(c.graceDays)],
             [t("Held back from early pots"), c.holdbackPct ? t("Up to {pct}%", { pct: c.holdbackPct }) : t("Nothing")],
             [t("How the money moves"), c.moneyMode === "cash" ? t("Cash, with a collector") : t("Through Ajo")],
@@ -1978,7 +1995,7 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
               </>
             ) : (
               <p className="mt-1 text-[14px] text-ink-2">
-                {t('No card saved. When you next pay, tick "Pay automatically from next cycle" and we\'ll keep it.')}
+                {t('Nothing saved. Add one below, or turn on "Pay automatically each time" when you next pay by card.')}
               </p>
             )}
             {error && <Notice tone="hot">{error}</Notice>}
@@ -1986,18 +2003,147 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
         )}
         <Card className="py-4 md:py-6">
           <h2 className="text-[16px]">{t("Leaving this circle")}</h2>
-          <p className="mt-1 text-[14px] text-ink-2">
+          <p className="mt-1 text-[14px] text-ink-2 leading-relaxed">
             {t(
-              "A circle that has started can't be left until every member has received, because others are counting on your payments. If there's a problem, talk to the owner, {name}.",
-              { name: c.ownerName },
+              "Once a circle has started, nobody can leave until everyone has received their pot. Every pot depends on every payment.",
             )}
           </p>
-          {!c.isOwner && (
-            <LinkButton to={`/circles/${id}/messages`} kind="line" size="s" className="mt-3">
-              {t("Message the owner")}
-            </LinkButton>
+          <p className="tiny-caps mt-4 text-muted">{t("If paying gets hard")}</p>
+          <ul className="mt-2 divide-y divide-line border-line border-y text-[14px]">
+            {!c.isOwner && (
+              <li className="flex items-center justify-between gap-3 py-2.5">
+                <span className="text-ink-2">
+                  {t("Tell {name} early. Most problems are solved by talking.", { name: firstName(c.ownerName) })}
+                </span>
+                <Link
+                  to={`/circles/${id}/messages`}
+                  className="shrink-0 font-semibold text-hot underline-offset-4 hover:underline"
+                >
+                  {t("Message")}
+                </Link>
+              </li>
+            )}
+            <li className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-ink-2">
+                {t("Need your pot sooner? Ask to swap turns, or ask for an emergency turn.")}
+              </span>
+              <Link
+                to={`/circles/${id}/turns`}
+                className="shrink-0 font-semibold text-hot underline-offset-4 hover:underline"
+              >
+                {t("Turns")}
+              </Link>
+            </li>
+            <li className="flex items-center justify-between gap-3 py-2.5">
+              <span className="text-ink-2">
+                {t(
+                  "If you stop paying: your days of grace come first, then money held back from your pot, then it becomes a debt you pay back.",
+                )}
+              </span>
+              <Link to="/protection" className="shrink-0 font-semibold text-hot underline-offset-4 hover:underline">
+                {t("How it works")}
+              </Link>
+            </li>
+          </ul>
+          {c.isOwner && (
+            <p className="mt-3 text-[13.5px] text-ink-2">
+              {t("As the owner you can't leave, but you can hand the circle to another member.")}{" "}
+              <Link to={`/circles/${id}/turns`} className="font-semibold text-hot underline underline-offset-4">
+                {t("Hand it over")}
+              </Link>
+            </p>
           )}
         </Card>
+      </div>
+    </div>
+  );
+}
+
+/** Before the start, the owner can call it off. Nothing has been paid, and everyone who joined is told. */
+function CancelCircleCard({ d }: { d: CircleDetailDto }) {
+  const { t } = useLang();
+  const nav = useNavigate();
+  const [asking, setAsking] = useState(false);
+  const f = useSubmit();
+  const others = d.members.filter((m) => !m.isMe).length;
+  const cancel = () =>
+    void f.run(async () => {
+      await api.post(`/circles/${d.circle.id}/cancel`);
+      nav("/circles", { replace: true });
+    });
+  return (
+    <Card className="py-5">
+      <p className="font-semibold text-[14px] text-ink">{t("Cancel this circle")}</p>
+      <p className="mt-0.5 text-[13px] text-ink-2 leading-snug">
+        {t("Changed your mind? Nobody has paid anything yet, so nothing is lost. It leaves your list for good.")}
+      </p>
+      <Button kind="line" size="s" className="mt-3" onClick={() => setAsking(true)}>
+        {t("Cancel circle")}
+      </Button>
+      {asking &&
+        createPortal(
+          <Dialog
+            label={t("Cancel {circle}?", { circle: d.circle.name })}
+            onClose={() => setAsking(false)}
+            className="grid place-items-center bg-ink/60 p-4"
+            panelClass="paper w-full max-w-[440px] p-5 md:p-6"
+          >
+            <h2 className="font-semibold text-[18px]">{t("Cancel {circle}?", { circle: d.circle.name })}</h2>
+            <p className="mt-2 text-[14.5px] text-ink-2 leading-relaxed">
+              {others === 0
+                ? t("Nobody else has joined. The circle will leave your list for good.")
+                : others === 1
+                  ? t("1 person has joined. They'll get a message that it won't go ahead. Nobody has paid anything.")
+                  : t(
+                      "{n} people have joined. They'll each get a message that it won't go ahead. Nobody has paid anything.",
+                      {
+                        n: others,
+                      },
+                    )}
+            </p>
+            {f.error && (
+              <div className="mt-3">
+                <Notice tone="hot">{f.error}</Notice>
+              </div>
+            )}
+            <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+              <Button kind="line" onClick={() => setAsking(false)}>
+                {t("Keep the circle")}
+              </Button>
+              <Button kind="ink" disabled={f.busy} onClick={cancel}>
+                {f.busy ? <Spinner /> : t("Cancel circle")}
+              </Button>
+            </div>
+          </Dialog>,
+          document.body,
+        )}
+    </Card>
+  );
+}
+
+/** What an old link to a cancelled circle shows: calm, and clear that no money was involved. */
+function CancelledCircle({ d }: { d: CircleDetailDto }) {
+  const { t } = useLang();
+  const c = d.circle;
+  const when = c.cancelled ? dayLong(lagosDay(c.cancelled.at)) : "";
+  return (
+    <div className="rise desk paper mx-auto max-w-[640px] p-6 md:p-8">
+      <span aria-hidden className="grid size-10 place-items-center rounded-[10px] bg-sunk text-muted">
+        <Icon name="x" />
+      </span>
+      <h1 className="mt-3 text-[26px]">{t("{circle} was cancelled", { circle: c.name })}</h1>
+      <p className="mt-1.5 text-[15px] text-ink-2 leading-relaxed">
+        {c.cancelled?.reason === "expired"
+          ? t("It never started, so Ajo closed it on {date}. Nobody had paid anything.", { date: when })
+          : t("The owner cancelled it before it started, on {date}. Nobody had paid anything.", { date: when })}
+      </p>
+      <div className="mt-5 flex flex-wrap gap-2.5">
+        <LinkButton to="/circles" kind="ink">
+          {t("Your circles")}
+        </LinkButton>
+        <LinkButton to="/circles/new" kind="line">
+          {t("Start a new circle")}
+        </LinkButton>
       </div>
     </div>
   );
@@ -2153,6 +2299,26 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
           <Notice>{t("Everyone from the last round has been told, and can join from their email.")}</Notice>
         </div>
       )}
+      {c.startsOn < todayInLagos() && (
+        <div className="mb-4">
+          <Notice tone="hot">
+            {c.isOwner
+              ? t(
+                  "The start date has passed. Start the circle with the people who joined, or cancel it. If nothing happens, Ajo closes it on {date}.",
+                  {
+                    date: dayLong(dayPlus(c.startsOn, START_CLOSE_DAYS)),
+                  },
+                )
+              : t(
+                  "The start date has passed, and {name} hasn't started the circle yet. If it doesn't start, Ajo closes it on {date}. Nothing has been paid.",
+                  {
+                    name: firstName(c.ownerName),
+                    date: dayLong(dayPlus(c.startsOn, START_CLOSE_DAYS)),
+                  },
+                )}
+          </Notice>
+        </div>
+      )}
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.25fr]">
         <div className="grid gap-5">
           <Card className="py-5 md:py-7">
@@ -2202,6 +2368,7 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
             </Card>
           )}
           {c.moneyMode === "online" && <EarlyTurnsCard d={d} reload={reload} />}
+          {c.isOwner && <CancelCircleCard d={d} />}
         </div>
         <div className="grid gap-5">
           {choosing ? (
@@ -2680,6 +2847,10 @@ export function Invite() {
                   <LinkButton to={`/circles/${i.id}`} kind="ink" size="l" className="mt-6 w-full">
                     {t("You're already in. Open the circle")}
                   </LinkButton>
+                ) : i.status === "cancelled" ? (
+                  <p className="mt-6 text-[15px] text-hot">
+                    {t("This circle was cancelled before it started. Nothing was paid.")}
+                  </p>
                 ) : i.status !== "forming" ? (
                   <p className="mt-6 text-[15px] text-hot">{t("This circle has already started.")}</p>
                 ) : i.members >= i.maxMembers ? (

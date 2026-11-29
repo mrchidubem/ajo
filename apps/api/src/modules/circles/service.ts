@@ -8,7 +8,7 @@ import type {
   MemberRecordDto,
 } from "@ajo/shared";
 import type { Config } from "../../config.js";
-import { earlyTurnCount } from "@ajo/shared";
+import { earlyTurnCount, MAX_UNSTARTED, START_CLOSE_DAYS, START_NUDGE_DAYS } from "@ajo/shared";
 import { audit } from "../../kernel/audit.js";
 import { hmacBase64, sameText } from "../../kernel/crypto.js";
 import { addPeriod, todayInLagos } from "../../kernel/dates.js";
@@ -83,6 +83,7 @@ export class CircleService {
     },
   ) {
     if (await this.protection.hasOpenDebt(u.id)) throw new AppError("OPEN_DEBT");
+    if ((await this.repo.unstartedOwned(this.db, u.id)) >= MAX_UNSTARTED) throw new AppError("TOO_MANY_UNSTARTED");
     if (b.startsOn < todayInLagos())
       throw new AppError("START_DATE_PAST", undefined, [
         { path: "startsOn", message: "The start date cannot be in the past" },
@@ -174,6 +175,10 @@ export class CircleService {
         moneyMode: c.money_mode,
         turnMode: c.turn_mode,
         earlyTurnCheck: c.early_turn_check,
+        cancelled:
+          c.status === "cancelled" && c.cancelled_at
+            ? { at: new Date(c.cancelled_at).toISOString(), reason: c.cancel_reason ?? "owner" }
+            : null,
         againOf: c.again_of,
       },
       again: await this.againView(circleId, userId),
@@ -312,6 +317,70 @@ export class CircleService {
     const ready = new Map((await this.repo.readiness(q, circleId)).map((x) => [x.id, x.verified && x.autopay]));
     const early = order.slice(0, earlyTurnCount(order.length));
     if (early.some((id) => !ready.get(id))) throw new AppError("EARLY_TURN_TRUST");
+  }
+
+  /** The owner cancels a circle that hasn't started. Nobody has paid, so nothing moves; everyone who joined is told. */
+  async cancel(circleId: string, userId: string) {
+    await tx(this.db, async (q) => {
+      const c = await this.repo.findForMember(q, circleId, userId, true);
+      if (!c) throw new AppError("NOT_FOUND");
+      if (c.owner_id !== userId) throw new AppError("NOT_OWNER");
+      if (c.status === "cancelled") return;
+      if (!(await this.repo.cancel(q, circleId, "owner"))) throw new AppError("ALREADY_STARTED");
+      await audit(q, "circle.cancelled", circleId, { reason: "owner" }, userId);
+      await this.tellCancelled(q, c, "owner", userId);
+    });
+  }
+
+  private async tellCancelled(q: Q, c: CircleRow, reason: "owner" | "expired", except?: string) {
+    for (const p of await this.repo.memberContacts(q, c.id)) {
+      if (p.id === except) continue;
+      await this.notifications.enqueue(
+        q,
+        "cancelled",
+        `cancelled:${c.id}:${p.id}`,
+        p.email,
+        mail.cancelled({ circle: c.name, reason, owner: p.id === c.owner_id, url: `${this.cfg.APP_URL}/circles` }),
+      );
+    }
+  }
+
+  /**
+   * Daily: an unstarted circle whose start date passed 7 days ago gets one reminder to its owner; at 30 days Ajo
+   * closes it and tells everyone in it. Nothing was paid, so nothing moves.
+   */
+  async tidyUnstarted(today = todayInLagos()) {
+    let closed = 0;
+    for (const c of await this.repo.pastStart(this.db, today, START_NUDGE_DAYS)) {
+      if (c.days_past >= START_CLOSE_DAYS) {
+        await tx(this.db, async (q) => {
+          const row = await this.repo.lockById(q, c.id);
+          if (!row || !(await this.repo.cancel(q, c.id, "expired"))) return;
+          await audit(q, "circle.cancelled", c.id, { reason: "expired" });
+          await this.tellCancelled(q, row, "expired");
+          closed++;
+        });
+      } else {
+        const owner = (await this.repo.memberContacts(this.db, c.id)).find((p) => p.id === c.owner_id);
+        if (!owner) continue;
+        await this.notifications.enqueue(
+          this.db,
+          "start-nudge",
+          `start-nudge:${c.id}`,
+          owner.email,
+          mail.startNudge({
+            circle: c.name,
+            closesOn: new Date(
+              Date.parse(`${String(c.starts_on).slice(0, 10)}T00:00:00Z`) + START_CLOSE_DAYS * 86_400_000,
+            )
+              .toISOString()
+              .slice(0, 10),
+            url: `${this.cfg.APP_URL}/circles/${c.id}`,
+          }),
+        );
+      }
+    }
+    return closed;
   }
 
   /** Your own yes (or no) to the circle seeing your payment record: on-time, late and missed counts. */
@@ -471,6 +540,7 @@ export class CircleService {
     await tx(this.db, async (q) => {
       const c = await this.repo.lockById(q, circleId);
       if (!c) throw new AppError("BAD_INVITE");
+      if (c.status === "cancelled") throw new AppError("CIRCLE_CANCELLED");
       if (c.status !== "forming") throw new AppError("ALREADY_STARTED");
       const members = await this.repo.memberIds(q, circleId);
       if (members.includes(u.id)) throw new AppError("ALREADY_MEMBER");

@@ -70,3 +70,9 @@ export const genesisHash = (circleId: string) => `genesis:${circleId}`;
 
 /** The early turns: the first half of the circle, who collect before they have paid in half of the pot. */
 export const earlyTurnCount = (members: number) => Math.floor(members / 2);
+
+/** Unstarted circles: at most this many owned at once, so nobody's list fills with circles that never ran. */
+export const MAX_UNSTARTED = 5;
+/** Days after a missed start date: the owner is reminded once, then Ajo closes the circle. */
+export const START_NUDGE_DAYS = 7;
+export const START_CLOSE_DAYS = 30;

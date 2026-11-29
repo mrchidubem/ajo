@@ -55,7 +55,7 @@ export class GroupService {
       circleId,
       tx(this.db, async (q) => {
         const c = await this.repo.circleFor(q, circleId, u.id);
-        if (!c) throw new AppError("NOT_FOUND");
+        if (!c || c.status === "cancelled") throw new AppError("NOT_FOUND");
         const id = await this.repo.post(q, circleId, u.id, body);
         await audit(q, "wall.posted", circleId, { id }, u.id);
         const others = await this.repo.othersIn(q, circleId, u.id);

@@ -111,6 +111,17 @@ export function circleRoutes(circles: CircleService, auth: AuthService, rate: Ra
       },
     })
     .add({
+      method: "post",
+      path: "/api/v1/circles/:id/cancel",
+      summary: "Owner: cancel a circle that hasn't started. Nothing has been paid; everyone who joined is told",
+      guard: "session",
+      errors: ["NOT_FOUND", "NOT_OWNER", "ALREADY_STARTED"],
+      handle: async (c) => {
+        await circles.cancel(uuidParam(c, "id"), c.get("user").id);
+        return c.json(ok);
+      },
+    })
+    .add({
       method: "put",
       path: "/api/v1/circles/:id/show-record",
       summary: "Let this circle's members see your payment record. Off unless you say so",

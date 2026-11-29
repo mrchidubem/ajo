@@ -2,7 +2,6 @@
 // The English text is the key, and the fallback. Pidgin lives in pidgin.ts.
 export const IGBO: Record<string, string> = {
   "10 digits": "Ọnụọgụ iri",
-  "3 days and 1 day before": "Ụbọchị 3 na ụbọchị 1 tupu",
   "3 days and 1 day before the due date": "Ụbọchị 3 na ụbọchị 1 tupu ụbọchị ịkwụ ụgwọ",
   "3 days and 1 day before. Nobody plays debt collector.":
     "Ụbọchị 3 na ụbọchị 1 tupu. Ọ dịghị onye na-eme onye na-anakọta ụgwọ.",
@@ -10,8 +9,6 @@ export const IGBO: Record<string, string> = {
     "Awa 48 agafeela, ahụghị ego ahụ. Biko kwụọ, ma ọ bụ gwa anyị ihe ọzọ.",
   "A card is proved with a ₦50 charge, refunded straight away. A bank mandate is approved at your bank.":
     "A na-eji ₦50 nwalee kaadị, a ga-eweghachi ya ozugbo. Ụlọ akụ gị na-akwado iwu ụlọ akụ.",
-  "A circle that has started can't be left until every member has received, because others are counting on your payments. If there's a problem, talk to the owner, {name}.":
-    "Ị nweghị ike ịhapụ otu malitere ruo mgbe onye ọ bụla natara, n'ihi na ndị ọzọ na-atụkwasị obi n'ego gị. Ọ bụrụ na nsogbu dị, gwa onye nwe ya, {name}.",
   "A new code is on its way.": "Koodu ọhụrụ na-abịa.",
   "A person at Ajo will look for it, and answer within 48 hours.": "Onye na Ajo ga-achọ ya, ma zaa n'ime awa 48.",
   "A real product. Not a spreadsheet with a logo.": "Ngwaahịa n'ezie. Ọ bụghị spreadsheet nwere akara.",
@@ -868,6 +865,48 @@ export const IGBO: Record<string, string> = {
   "How turns are given": "Otú e si enye oge",
   "How you pay, and your card": "Otú ị si akwụ ụgwọ, na kaadị gị",
   "Your record and your identity": "Ndekọ gị na njirimara gị",
+  "Answers, and how to reach us": "Azịza, na otú ị ga-esi kpọtụrụ anyị",
+  "Audit log, problems and reports": "Ndekọ nyocha, nsogbu na akụkọ",
+  "You have {n} circles that haven't started. Start one or cancel one first, so your list stays tidy.":
+    "Ị nwere otu {n} na-amalitebeghị. Malite otu ma ọ bụ kagbuo otu, ka ndepụta gị dị ọcha.",
+  "See them": "Hụ ha",
+  "3 days before, 1 day before, and on the day": "Ụbọchị 3 tupu, ụbọchị 1 tupu, na n'ụbọchị ahụ",
+  "Once a circle has started, nobody can leave until everyone has received their pot. Every pot depends on every payment.":
+    "Ozugbo otu malitere, ọ dịghị onye nwere ike ịpụ ruo mgbe onye ọ bụla natara ego ya. Ego ọ bụla dabere n'ịkwụ ụgwọ ọ bụla.",
+  "If paying gets hard": "Ọ bụrụ na ịkwụ ụgwọ siri ike",
+  "Tell {name} early. Most problems are solved by talking.": "Gwa {name} n'oge. Ikwu okwu na-edozi ọtụtụ nsogbu.",
+  Message: "Zie ozi",
+  "Need your pot sooner? Ask to swap turns, or ask for an emergency turn.":
+    "Ị chọrọ ego gị ngwa ngwa? Rịọ ka gbanwee oge, ma ọ bụ rịọ oge mberede.",
+  "If you stop paying: your days of grace come first, then money held back from your pot, then it becomes a debt you pay back.":
+    "Ọ bụrụ na ị kwụsị ịkwụ ụgwọ: ụbọchị amara gị na-ebu ụzọ, wee ego e jidere n'ego gị, wee ọ ghọọ ụgwọ ị ga-akwụghachi.",
+  "As the owner you can't leave, but you can hand the circle to another member.":
+    "Dị ka onye nwe otu, ị gaghị apụ, mana ị nwere ike inyefe otu ahụ onye ọzọ.",
+  "Hand it over": "Nyefee ya",
+  "Cancel this circle": "Kagbuo otu a",
+  "Changed your mind? Nobody has paid anything yet, so nothing is lost. It leaves your list for good.":
+    "Ị gbanwere obi gị? Ọ dịghị onye kwụrụ ihe ọ bụla, ya mere ọ dịghị ihe furu efu. Ọ ga-apụ na ndepụta gị kpamkpam.",
+  "Cancel circle": "Kagbuo otu",
+  "Cancel {circle}?": "Kagbuo {circle}?",
+  "Nobody else has joined. The circle will leave your list for good.":
+    "Ọ dịghị onye ọzọ sonyere. Otu ahụ ga-apụ na ndepụta gị kpamkpam.",
+  "1 person has joined. They'll get a message that it won't go ahead. Nobody has paid anything.":
+    "Otu onye sonyere. Ha ga-enweta ozi na ọ gaghị aga n'ihu. Ọ dịghị onye kwụrụ ihe ọ bụla.",
+  "{n} people have joined. They'll each get a message that it won't go ahead. Nobody has paid anything.":
+    "Mmadụ {n} sonyere. Onye ọ bụla ga-enweta ozi na ọ gaghị aga n'ihu. Ọ dịghị onye kwụrụ ihe ọ bụla.",
+  "Keep the circle": "Debe otu ahụ",
+  "{circle} was cancelled": "E kagburu {circle}",
+  "It never started, so Ajo closed it on {date}. Nobody had paid anything.":
+    "Ọ malitebeghị, ya mere Ajo mechiri ya na {date}. Ọ dịghị onye kwụrụ ihe ọ bụla.",
+  "The owner cancelled it before it started, on {date}. Nobody had paid anything.":
+    "Onye nwe otu kagburu ya tupu ọ malite, na {date}. Ọ dịghị onye kwụrụ ihe ọ bụla.",
+  "Start a new circle": "Malite otu ọhụrụ",
+  "The start date has passed. Start the circle with the people who joined, or cancel it. If nothing happens, Ajo closes it on {date}.":
+    "Ụbọchị mmalite agafeela. Malite otu ahụ na ndị sonyere, ma ọ bụ kagbuo ya. Ọ bụrụ na ihe ọ bụla emeghị, Ajo ga-emechi ya na {date}.",
+  "The start date has passed, and {name} hasn't started the circle yet. If it doesn't start, Ajo closes it on {date}. Nothing has been paid.":
+    "Ụbọchị mmalite agafeela, {name} amalitebeghị otu ahụ. Ọ bụrụ na ọ malitebeghị, Ajo ga-emechi ya na {date}. Akwụbeghị ihe ọ bụla.",
+  "This circle was cancelled before it started. Nothing was paid.":
+    "E kagburu otu a tupu ọ malite. Akwụghị ihe ọ bụla.",
   "Welcome back": "Nnọọ ọzọ",
   "What are you saving for?": "Gịnị ka ị na-echekwa ego maka ya?",
   "What does the fee pay for?": "Gịnị ka ego ọrụ a na-akwụ?",
