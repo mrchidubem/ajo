@@ -383,6 +383,18 @@ export class CircleService {
     return closed;
   }
 
+  /** The owner (or a co-owner) renames the circle. Only the name changes; every rule and payment stays. */
+  async rename(circleId: string, userId: string, name: string) {
+    await tx(this.db, async (q) => {
+      const c = await this.repo.findForMember(q, circleId, userId, true);
+      if (!c || c.status === "cancelled") throw new AppError("NOT_FOUND");
+      this.requireOwner(c, userId);
+      if (c.name === name) return;
+      await this.repo.rename(q, circleId, name);
+      await audit(q, "circle.renamed", circleId, { from: c.name, to: name }, userId);
+    });
+  }
+
   /** Your own yes (or no) to the circle seeing your payment record: on-time, late and missed counts. */
   async setShowRecord(circleId: string, userId: string, on: boolean) {
     await tx(this.db, async (q) => {

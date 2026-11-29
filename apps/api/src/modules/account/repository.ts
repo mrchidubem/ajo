@@ -221,11 +221,23 @@ export class AccountRepository {
     );
     return r.rows;
   }
-  markRead(q: Q, circleId: string, userId: string) {
-    return q.query("update circle_messages set read_at=now() where circle_id=$1 and to_id=$2 and read_at is null", [
-      circleId,
-      userId,
-    ]);
+  /** Marks what was sent to you as read, and says who sent it, so they can see "Seen". */
+  async markRead(q: Q, circleId: string, userId: string) {
+    const r = await q.query(
+      "update circle_messages set read_at=now() where circle_id=$1 and to_id=$2 and read_at is null returning from_id",
+      [circleId, userId],
+    );
+    return [...new Set(r.rows.map((x) => x.from_id as string))];
+  }
+  async messageById(q: Q, id: string) {
+    const r = await q.query(
+      `select m.id,m.from_id,f.name as from_name,m.to_id,t.name as to_name,m.body,m.created_at,m.read_at,
+              cf.id as file_id,cf.name as file_name,cf.type as file_type,cf.size as file_size
+       from circle_messages m join users f on f.id=m.from_id join users t on t.id=m.to_id
+       left join chat_files cf on cf.id=m.file_id where m.id=$1`,
+      [id],
+    );
+    return r.rows[0];
   }
 
   // ---- texts ----

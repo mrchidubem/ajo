@@ -176,9 +176,9 @@ describe("the live chat room", () => {
     const { owner, members, circleId } = await w.runningCircle(3);
     await members[1]!.req("POST", `/api/v1/circles/${circleId}/wall`, { body: "Paid!" });
     await members[1]!.req("POST", `/api/v1/circles/${circleId}/messages`, { body: "Quick question" });
-    expect(w.live.told).toEqual([
-      { circleId, event: { kind: "wall" }, to: [] },
-      { circleId, event: { kind: "messages" }, to: [members[1]!.id, owner.id] },
+    expect(w.live.told).toMatchObject([
+      { circleId, event: { kind: "wall", post: { body: "Paid!" } }, to: [] },
+      { circleId, event: { kind: "messages", message: { body: "Quick question" } }, to: [members[1]!.id, owner.id] },
     ]);
   });
 });

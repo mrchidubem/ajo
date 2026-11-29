@@ -89,6 +89,7 @@ const state = {
       toName: "Ada Obi",
       body: "Please can we talk about the date for next month?",
       file: null,
+      readAt: when(-2.9),
       at: when(-3),
       mine: true,
     },
@@ -100,6 +101,7 @@ const state = {
       toName: "Efe Okon",
       body: "Of course. It stays the same unless everyone agrees.",
       file: null,
+      readAt: when(-1.9),
       at: when(-2),
       mine: false,
     },
@@ -348,7 +350,7 @@ export function toolsAnswer(
       },
       ...state.wall,
     ];
-    return ok;
+    return state.wall[0];
   }
   if (circle && part[2] === "messages") {
     state.messages = [
@@ -361,11 +363,12 @@ export function toolsAnswer(
         toId: body.toUserId ?? "u-ada",
         toName: DEMO_NAMES[body.toUserId ?? "u-ada"] ?? "Ada Obi",
         body: body.body ?? "",
+        readAt: null,
         at: when(0),
         mine: true,
       },
     ];
-    return ok;
+    return state.messages.at(-1);
   }
   if (part[0] === "cycles" && part[2] === "disputes") {
     state.disputes = [

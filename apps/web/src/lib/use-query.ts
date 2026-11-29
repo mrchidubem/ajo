@@ -3,7 +3,14 @@ import { FRESH } from "./activity";
 import { ApiError, api } from "./api";
 import { busy } from "./busy";
 
-export type Query<T> = { data: T | null; error: ApiError | null; loading: boolean; reload: () => Promise<void> };
+export type Query<T> = {
+  data: T | null;
+  error: ApiError | null;
+  loading: boolean;
+  reload: () => Promise<void>;
+  /** Changes what is on screen at once (a message that just arrived), without asking the server again. */
+  update: (fn: (d: T) => T) => void;
+};
 
 // First loads of the same path at the same moment share one request: the shell and the home screen both
 // read /me/home, and each Worker request opens its own database connection.
@@ -97,5 +104,16 @@ export function useQuery<T>(path: string | null): Query<T> {
     };
   }, [fetchInto]);
 
-  return { data, error, loading, reload };
+  const update = useCallback(
+    (fn: (d: T) => T) =>
+      setData((d) => {
+        if (d === null) return d;
+        const next = fn(d);
+        if (path) lastAnswer.set(path, next);
+        return next;
+      }),
+    [path],
+  );
+
+  return { data, error, loading, reload, update };
 }

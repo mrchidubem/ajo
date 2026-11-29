@@ -366,7 +366,7 @@ const auditKind = (action: string, actor: string | null): AuditKind => {
   const head = action.split(".")[0] ?? "";
   if (["payment", "payout", "contribution", "money_out", "cash", "card", "direct_debit", "books"].includes(head))
     return "Money";
-  if (["circle", "message", "nudge", "dispute", "record"].includes(head)) return "Circles";
+  if (["circle", "message", "nudge", "dispute", "record", "wall", "turn"].includes(head)) return "Circles";
   if (["session", "password", "identity", "email", "phone"].includes(head)) return "Security";
   if (!actor) return "System";
   return "Account";
@@ -408,11 +408,22 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour:
 function AuditLog({ rows, onExport }: { rows: AdminOverviewDto["audit"]; onExport: () => void }) {
   const [kind, setKind] = useState<AuditKind | "All">("All");
   const [q, setQ] = useState("");
+  const [since, setSince] = useState<"all" | "today" | "7" | "30">("all");
+  const [onlyProblems, setOnlyProblems] = useState(false);
+  const cutoff =
+    since === "all"
+      ? 0
+      : since === "today"
+        ? new Date(new Date().setHours(0, 0, 0, 0)).getTime()
+        : Date.now() - Number(since) * 86_400_000;
+  const filtered = kind !== "All" || q.trim() !== "" || since !== "all" || onlyProblems;
   const [open, setOpen] = useState<number | null>(null);
   // newest first, whatever order the rows came in
   const shown = [...rows]
     .sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime())
     .filter((r) => {
+      if (cutoff && new Date(r.at).getTime() < cutoff) return false;
+      if (onlyProblems && !PROBLEM.test(r.action)) return false;
       if (kind !== "All" && auditKind(r.action, r.actor) !== kind) return false;
       if (!q.trim()) return true;
       const hay =
@@ -483,6 +494,53 @@ function AuditLog({ rows, onExport }: { rows: AdminOverviewDto["audit"]; onExpor
             </button>
           ))}
         </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-line border-b px-5 py-2.5 md:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="When" className="audit-seg">
+            {(
+              [
+                ["all", "All time"],
+                ["today", "Today"],
+                ["7", "7 days"],
+                ["30", "30 days"],
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={since === k} onClick={() => setSince(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-pressed={onlyProblems}
+            onClick={() => setOnlyProblems((x) => !x)}
+            className={`audit-flag ${onlyProblems ? "on" : ""}`}
+          >
+            <Icon name="alert" size={14} />
+            Needs a look{problems ? ` (${problems})` : ""}
+          </button>
+        </div>
+        <p className="text-[12.5px] text-muted">
+          Showing {shown.length} of {rows.length}
+          {filtered && (
+            <>
+              {" · "}
+              <button
+                type="button"
+                className="font-semibold text-hot underline-offset-4 hover:underline"
+                onClick={() => {
+                  setKind("All");
+                  setQ("");
+                  setSince("all");
+                  setOnlyProblems(false);
+                }}
+              >
+                Clear filters
+              </button>
+            </>
+          )}
+        </p>
       </div>
       {!shown.length ? (
         <div className="grid place-items-center gap-2 px-6 py-12 text-center">

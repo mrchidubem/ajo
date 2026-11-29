@@ -1261,7 +1261,7 @@ export function ReceiptProof({ reference }: { reference: string }) {
         <dl className="type mb-3 text-[14px]">
           {r.feeMinor > 0 && (
             <div className="flex justify-between gap-4 py-1">
-              <dt className="text-muted">{t("Payment fee")}</dt>
+              <dt className="text-muted">{t("Payment fee, charged at the time")}</dt>
               <dd>{naira(r.feeMinor)}</dd>
             </div>
           )}

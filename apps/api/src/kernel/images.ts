@@ -10,6 +10,10 @@ export function readChatFile(base64: string, maxBytes: number) {
   const bytes = Buffer.from(base64, "base64");
   if (bytes.length > maxBytes) throw new AppError("BAD_FILE", "That file is too large. The limit is 2 MB.");
   if (bytes.subarray(0, 5).toString("latin1") === "%PDF-") return { bytes, type: "application/pdf" };
+  // voice notes: WebM (most phones and computers), MP4 audio (iPhone) or Ogg
+  if (bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return { bytes, type: "audio/webm" };
+  if (bytes.subarray(4, 8).toString("latin1") === "ftyp") return { bytes, type: "audio/mp4" };
+  if (bytes.subarray(0, 4).toString("latin1") === "OggS") return { bytes, type: "audio/ogg" };
   try {
     return readImage(base64, maxBytes);
   } catch {

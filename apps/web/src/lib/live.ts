@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { MessageDto, WallPostDto } from "@ajo/shared";
 import { API_BASE, api, isDemo } from "./api";
 
-/** What a circle's live room says: something changed (fetch it), who is here, or who is typing. */
+/** What a circle's live room says: what was just written (or that something changed), who read, who's typing. */
 export type LiveSignal =
-  | { kind: "wall" }
-  | { kind: "messages" }
+  | { kind: "wall"; post?: WallPostDto }
+  | { kind: "messages"; message?: MessageDto }
+  | { kind: "read"; by: string }
   | { kind: "presence"; online: string[] }
-  | { kind: "typing"; userId: string };
+  | { kind: "typing"; userId: string; to?: string };
 
 const MAX_WAIT_MS = 30_000;
 
@@ -91,13 +93,13 @@ export function useCircleLive(circleId: string, onSignal: (s: LiveSignal) => voi
     };
   }, [circleId]);
 
-  /** "I'm typing", at most every 2.5 seconds. */
+  /** "I'm typing", to the circle or to one person, at most every 2.5 seconds. */
   const last = useRef(0);
-  const typing = useCallback(() => {
+  const typing = useCallback((to?: string) => {
     const now = Date.now();
     if (now - last.current < 2500) return;
     last.current = now;
-    if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify({ kind: "typing" }));
+    if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify({ kind: "typing", to }));
   }, []);
 
   return { state, online, typing };

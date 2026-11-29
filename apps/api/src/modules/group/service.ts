@@ -71,30 +71,54 @@ export class GroupService {
     return f;
   }
 
-  async post(circleId: string, u: SessionUser, body: string, fileId?: string) {
-    await this.tellRoom(
-      circleId,
-      tx(this.db, async (q) => {
-        const c = await this.repo.circleFor(q, circleId, u.id);
-        if (!c || c.status === "cancelled") throw new AppError("NOT_FOUND");
-        if (fileId && !(await this.repo.freeFile(q, circleId, u.id, fileId))) throw new AppError("BAD_FILE");
-        const id = await this.repo.post(q, circleId, u.id, body, fileId ?? null);
-        await audit(q, "wall.posted", circleId, { id }, u.id);
-        const others = await this.repo.othersIn(q, circleId, u.id);
-        if (others.length) {
-          await this.notifications.pushOnly(q, "wall", `wall:${id}`, others, {
-            title: `${u.name} · ${c.name}`,
-            body: body ? body.slice(0, 160) : "Sent a file",
-            url: `${this.cfg.APP_URL}/circles/${circleId}/messages`,
-          });
-        }
-      }),
-    );
+  /** Everyone sees it on the wall and in their bell. The room gets the post itself, so nobody has to ask again. */
+  async post(circleId: string, u: SessionUser, body: string, fileId?: string): Promise<WallPostDto> {
+    const row = await tx(this.db, async (q) => {
+      const c = await this.repo.circleFor(q, circleId, u.id);
+      if (!c || c.status === "cancelled") throw new AppError("NOT_FOUND");
+      if (fileId && !(await this.repo.freeFile(q, circleId, u.id, fileId))) throw new AppError("BAD_FILE");
+      const id = await this.repo.post(q, circleId, u.id, body, fileId ?? null);
+      await audit(q, "wall.posted", circleId, { id }, u.id);
+      const others = await this.repo.othersIn(q, circleId, u.id);
+      if (others.length) {
+        await this.notifications.pushOnly(q, "wall", `wall:${id}`, others, {
+          title: `${u.name} · ${c.name}`,
+          body: body ? body.slice(0, 160) : "Sent a file",
+          url: `${this.cfg.APP_URL}/circles/${circleId}/messages`,
+        });
+      }
+      return this.repo.postById(q, circleId, id);
+    });
+    const post = this.toPost(row, u.id, true);
+    await this.live.publish(circleId, { kind: "wall", post }).catch(() => {});
+    return post;
   }
 
-  /** After the write has committed: everyone in the room fetches the wall again. A room that's down changes nothing. */
-  private async tellRoom(circleId: string, written: Promise<unknown>) {
-    await written;
+  private toPost(p: Awaited<ReturnType<GroupRepository["postById"]>>, userId: string, canManage: boolean): WallPostDto {
+    return {
+      id: p.id,
+      fromId: p.from_id,
+      fromName: p.from_name,
+      hasPhoto: p.has_photo,
+      body: p.body,
+      at: new Date(p.created_at).toISOString(),
+      mine: p.from_id === userId,
+      canRemove: p.from_id === userId || canManage,
+      file: p.file_id ? { id: p.file_id, name: p.file_name, type: p.file_type, size: p.file_size } : null,
+    };
+  }
+
+  /** Your own post, or any post if you run the circle. */
+  async removePost(circleId: string, userId: string, postId: string) {
+    await tx(this.db, async (q) => {
+      const c = await this.repo.circleFor(q, circleId, userId);
+      if (!c) throw new AppError("NOT_FOUND");
+      const author = await this.repo.postAuthor(q, circleId, postId);
+      if (!author) throw new AppError("NOT_FOUND");
+      if (author !== userId && c.owner_id !== userId && c.role !== "co_owner") throw new AppError("NOT_OWNER");
+      await this.repo.removePost(q, postId);
+      await audit(q, "wall.removed", circleId, { postId, author }, userId);
+    });
     await this.live.publish(circleId, { kind: "wall" }).catch(() => {});
   }
 
@@ -102,22 +126,6 @@ export class GroupService {
   async livePass(circleId: string, userId: string) {
     await this.requireMember(circleId, userId);
     return { pass: await makeLivePass(this.kv, { circleId, userId }) };
-  }
-
-  /** Your own post, or any post if you run the circle. */
-  async removePost(circleId: string, userId: string, postId: string) {
-    await this.tellRoom(
-      circleId,
-      tx(this.db, async (q) => {
-        const c = await this.repo.circleFor(q, circleId, userId);
-        if (!c) throw new AppError("NOT_FOUND");
-        const author = await this.repo.postAuthor(q, circleId, postId);
-        if (!author) throw new AppError("NOT_FOUND");
-        if (author !== userId && c.owner_id !== userId && c.role !== "co_owner") throw new AppError("NOT_OWNER");
-        await this.repo.removePost(q, postId);
-        await audit(q, "wall.removed", circleId, { postId, author }, userId);
-      }),
-    );
   }
 
   /**

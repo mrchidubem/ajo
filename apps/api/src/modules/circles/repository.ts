@@ -141,6 +141,9 @@ export class CircleRepository {
     );
     return r.rows[0] as { on: boolean; n: number };
   }
+  rename(q: Q, circleId: string, name: string) {
+    return q.query("update circles set name=$2 where id=$1", [circleId, name]);
+  }
   setShowRecord(q: Q, circleId: string, userId: string, on: boolean) {
     return q.query("update memberships set show_record=$3 where circle_id=$1 and user_id=$2", [circleId, userId, on]);
   }

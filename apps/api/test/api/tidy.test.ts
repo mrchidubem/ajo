@@ -153,3 +153,40 @@ describe("files in chat", () => {
     expect((await owner.req("POST", `/api/v1/circles/${circleId}/wall`, { body: "" })).status).toBe(422);
   });
 });
+
+describe("chat that feels instant", () => {
+  it("a post comes straight back, and a private message says when it was seen", async () => {
+    const { members, circleId } = await w.runningCircle(2);
+    const [a, b] = members;
+    const post = await a!.req("POST", `/api/v1/circles/${circleId}/wall`, { body: "Morning all" });
+    expect(post.json).toMatchObject({ body: "Morning all", mine: true, canRemove: true });
+    const sent = await a!.req("POST", `/api/v1/circles/${circleId}/messages`, { body: "Hi Bola", toUserId: b!.id });
+    expect(sent.json).toMatchObject({ body: "Hi Bola", readAt: null });
+    w.live.told.length = 0;
+    await b!.req("GET", `/api/v1/circles/${circleId}/messages`);
+    expect(w.live.told).toEqual([{ circleId, event: { kind: "read", by: b!.id }, to: [a!.id] }]);
+    const mine = (await a!.req("GET", `/api/v1/circles/${circleId}/messages`)).json.messages[0];
+    expect(mine.readAt).not.toBeNull();
+  });
+
+  it("a voice note is a file like a photo", async () => {
+    const { owner, circleId } = await w.runningCircle(2);
+    const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81, 0x01, 0x42, 0xf7, 0x81]).toString(
+      "base64",
+    );
+    const up = await owner.req("POST", `/api/v1/circles/${circleId}/files`, { name: "voice-note.webm", base64: webm });
+    expect(up.json.type).toBe("audio/webm");
+    expect((await owner.req("POST", `/api/v1/circles/${circleId}/wall`, { fileId: up.json.id })).status).toBe(201);
+  });
+
+  it("the owner can rename the circle; a member can't", async () => {
+    const { owner, members, circleId } = await w.runningCircle(2);
+    expect((await members[1]!.req("PUT", `/api/v1/circles/${circleId}/name`, { name: "Hijack" })).json.code).toBe(
+      "NOT_OWNER",
+    );
+    expect((await owner.req("PUT", `/api/v1/circles/${circleId}/name`, { name: "Office savings 2027" })).status).toBe(
+      200,
+    );
+    expect((await owner.req("GET", `/api/v1/circles/${circleId}`)).json.circle.name).toBe("Office savings 2027");
+  });
+});

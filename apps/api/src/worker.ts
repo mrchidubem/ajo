@@ -7,7 +7,7 @@ import { dueNow, jobHandlers, SCHEDULES } from "./job-handlers.js";
 import { createPool, type Db } from "./kernel/db.js";
 import { createLogger } from "./kernel/logger.js";
 import { CloudflareLive, type RoomNamespace } from "./kernel/adapters-live.js";
-import { isTyping, type LiveEvent, useLivePass } from "./kernel/live.js";
+import { type LiveEvent, readTyping, useLivePass } from "./kernel/live.js";
 import { PgKeyValue } from "./kernel/pg-key-value.js";
 import { JobPayload, type JobQueue, type QueueName } from "./kernel/ports.js";
 import { providerEdges } from "./kernel/provider-edges.js";
@@ -76,10 +76,13 @@ export class CircleRoom {
   }
 
   webSocketMessage(ws: Socket, message: string | ArrayBuffer) {
-    if (!isTyping(message)) return;
+    const typing = readTyping(message);
+    if (!typing) return;
     const { userId } = ws.deserializeAttachment() as { userId: string };
-    const text = JSON.stringify({ kind: "typing", userId });
-    for (const other of this.state.getWebSockets()) if (other !== ws) this.trySend(other, text);
+    const text = JSON.stringify({ kind: "typing", userId, ...typing });
+    // typing in a private chat reaches only that person; in the group, everyone else
+    const to = typing.to ? this.state.getWebSockets(typing.to) : this.state.getWebSockets();
+    for (const other of to) if (other !== ws) this.trySend(other, text);
   }
 
   webSocketClose(ws: Socket, code: number) {

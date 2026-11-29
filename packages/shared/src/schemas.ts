@@ -197,3 +197,6 @@ export const CheckIdentity = z.object({
     .regex(/^\d{11}$/, "Enter your 11-digit BVN"),
 });
 export const DeleteAccount = z.object({ password: z.string().min(1, "Enter your password").max(256) });
+
+/** A new name for a circle: the same rule as when it was made. */
+export const RenameCircle = z.object({ name: z.string().trim().min(1, "Give the circle a name").max(80) });

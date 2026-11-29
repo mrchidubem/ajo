@@ -71,7 +71,7 @@ export class AdminRepository {
   async auditTail(q: Q) {
     const r = await q.query(
       `select a.id,a.at,u.email as actor,a.action,a.target,a.detail from audit_log a left join users u on u.id=a.actor_id
-       order by a.id desc limit 50`,
+       order by a.id desc limit 500`,
     );
     return r.rows;
   }

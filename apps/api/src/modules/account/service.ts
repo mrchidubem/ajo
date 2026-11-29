@@ -314,7 +314,14 @@ export class AccountService {
   // ---- message the owner ----
 
   /** A member writes to the owner; the owner answers one member. Nobody reads anyone else's. */
-  async sendMessage(circleId: string, u: SessionUser, body: string, toUserId?: string, fileId?: string) {
+  async sendMessage(
+    circleId: string,
+    u: SessionUser,
+    body: string,
+    toUserId?: string,
+    fileId?: string,
+  ): Promise<MessageDto> {
+    let sent = "";
     const to = await tx(this.db, async (q) => {
       const c = await this.repo.messageContext(q, circleId, u.id);
       if (!c) throw new AppError("NOT_FOUND");
@@ -325,6 +332,7 @@ export class AccountService {
       if (!person) throw new AppError("NOT_A_MEMBER");
       const id = await this.repo.insertMessage(q, { circleId, fromId: u.id, toId: to, body, fileId });
       if (!id) throw new AppError("BAD_FILE");
+      sent = id;
       await audit(q, "message.sent", circleId, { id }, u.id);
       if (wants(person.notify, "messages")) {
         await this.notifications.enqueue(
@@ -342,14 +350,33 @@ export class AccountService {
       }
       return to;
     });
-    // only the two people in this conversation are told
-    await this.live.publish(circleId, { kind: "messages" }, [u.id, to]).catch(() => {});
+    const message = this.toMessage(await this.repo.messageById(this.db, sent), u.id);
+    // only the two people in this conversation are told, and they get the message itself
+    await this.live.publish(circleId, { kind: "messages", message }, [u.id, to]).catch(() => {});
+    return message;
+  }
+
+  private toMessage(m: Awaited<ReturnType<AccountRepository["messageById"]>>, userId: string): MessageDto {
+    return {
+      id: m.id,
+      fromId: m.from_id,
+      fromName: m.from_name,
+      toId: m.to_id,
+      toName: m.to_name,
+      body: m.body,
+      at: new Date(m.created_at).toISOString(),
+      mine: m.from_id === userId,
+      readAt: m.read_at ? new Date(m.read_at).toISOString() : null,
+      file: m.file_id ? { id: m.file_id, name: m.file_name, type: m.file_type, size: m.file_size } : null,
+    };
   }
   async messages(circleId: string, userId: string): Promise<MessageDto[]> {
     const c = await this.repo.messageContext(this.db, circleId, userId);
     if (!c) throw new AppError("NOT_FOUND");
     const rows = await this.repo.messages(this.db, circleId, userId);
-    await this.repo.markRead(this.db, circleId, userId);
+    const senders = await this.repo.markRead(this.db, circleId, userId);
+    // whoever wrote to you sees "Seen" at once
+    if (senders.length) await this.live.publish(circleId, { kind: "read", by: userId }, senders).catch(() => {});
     return rows.map((m) => ({
       id: m.id,
       fromId: m.from_id,
@@ -359,6 +386,7 @@ export class AccountService {
       body: m.body,
       at: new Date(m.created_at).toISOString(),
       mine: m.from_id === userId,
+      readAt: m.read_at ? new Date(m.read_at).toISOString() : null,
       file: m.file_id ? { id: m.file_id, name: m.file_name, type: m.file_type, size: m.file_size } : null,
     }));
   }

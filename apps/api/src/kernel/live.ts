@@ -5,9 +5,15 @@ import type { KeyValue } from "./ports.js";
  * Live rooms: one per circle. A room never carries what was written, only that something changed, so each phone
  * fetches it through the normal, checked API. A private message to the owner can't leak to the rest of the circle.
  */
-export type LiveEvent = { kind: "wall" } | { kind: "messages" };
+export type LiveEvent =
+  | { kind: "wall"; post?: unknown }
+  | { kind: "messages"; message?: unknown }
+  | { kind: "read"; by: string };
 /** What a room sends to phones: a change, who is here, or who is typing. */
-export type LiveSignal = LiveEvent | { kind: "presence"; online: string[] } | { kind: "typing"; userId: string };
+export type LiveSignal =
+  | LiveEvent
+  | { kind: "presence"; online: string[] }
+  | { kind: "typing"; userId: string; to?: string };
 
 export interface LiveRooms {
   /** Tell the room something changed. `to` limits it to those people (a private message); empty means everyone. */
@@ -45,11 +51,16 @@ export async function useLivePass(kv: KeyValue, pass: string | null): Promise<Li
   }
 }
 
-/** The one thing a phone may send into a room: "I'm typing". Anything else is ignored. */
-export const isTyping = (raw: unknown) => {
+/**
+ * The one thing a phone may send into a room: "I'm typing", to everyone or to one person (a private chat).
+ * Null for anything else, which is ignored.
+ */
+export const readTyping = (raw: unknown): { to?: string } | null => {
   try {
-    return (JSON.parse(String(raw)) as { kind?: string }).kind === "typing";
+    const m = JSON.parse(String(raw)) as { kind?: string; to?: unknown };
+    if (m.kind !== "typing") return null;
+    return typeof m.to === "string" && /^[\w-]{1,64}$/.test(m.to) ? { to: m.to } : {};
   } catch {
-    return false;
+    return null;
   }
 };

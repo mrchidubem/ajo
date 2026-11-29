@@ -16,8 +16,10 @@ import {
   lagosDay,
   moment,
   monthName,
+  monthShort,
   naira,
   shortRef,
+  todayInLagos,
   todayLong,
   weekdayLong,
 } from "../lib/format";
@@ -643,34 +645,113 @@ export function Home() {
 }
 
 // ---------- What's coming ----------
+type ComingFilter = "all" | "pay" | "receive";
+
+/** Every payment and pot ahead: the next 30 days in two figures, a filter, and clear groups by when. */
 export function Calendar() {
   const { t } = useLang();
   const rows = useQuery<{ rows: UpcomingRowDto[] }>("/me/upcoming");
   const me = useMe();
+  const masked = useAmountsHidden();
+  const money = (m: number) => (masked ? "₦ ••••••" : naira(m));
+  const [show, setShow] = useState<ComingFilter>("all");
   return (
     <Page title={t("What's coming")} sub={t("Every payment and every pot, in order.")}>
       <Loaded query={rows}>
         {({ rows: raw }) => {
-          const all = ownTurnsMerged(raw, me.name);
+          const all = ownTurnsMerged(raw, me.name).filter((r) => r.kind !== "paid");
           if (!all.length)
             return (
               <p className="paper p-4 text-[14px] text-muted md:p-5">
                 {t("Nothing coming up. When a circle starts, its dates appear here.")}
               </p>
             );
-          const months = new Map<string, UpcomingRowDto[]>();
-          for (const r of all) months.set(monthName(r.date), [...(months.get(monthName(r.date)) ?? []), r]);
+          const today = todayInLagos();
+          const soon = all.filter((r) => daysUntil(r.date) <= 30);
+          const out = soon.filter((r) => r.kind === "pay" || r.kind === "autopay");
+          const into = soon.filter((r) => r.kind === "pot");
+          const list = all.filter((r) =>
+            show === "pay" ? r.kind === "pay" || r.kind === "autopay" : show === "receive" ? r.kind === "pot" : true,
+          );
+          // this week, next week, later this month, then month by month
+          const groupOf = (date: string) => {
+            const days = daysUntil(date);
+            if (days < 0) return t("Overdue");
+            if (days < 7) return t("This week");
+            if (days < 14) return t("Next week");
+            if (date.slice(0, 7) === today.slice(0, 7)) return t("Later this month");
+            return monthName(date);
+          };
+          const groups = new Map<string, MergedRow[]>();
+          for (const r of list) groups.set(groupOf(r.date), [...(groups.get(groupOf(r.date)) ?? []), r]);
           return (
             <div className="grid gap-4 lg:gap-5">
-              {[...months].map(([month, list]) => (
-                <Paper key={month} title={month}>
-                  <ul>
-                    {list.map((r) => (
-                      <CalendarRow key={`${r.circleId}-${r.number}-${r.kind}`} r={r} />
-                    ))}
-                  </ul>
-                </Paper>
-              ))}
+              <div className="grid grid-cols-2 gap-3 md:gap-4">
+                <div className="paper p-4 md:p-5">
+                  <p className="tiny-caps text-muted">{t("You pay, next 30 days")}</p>
+                  <p className="amount mt-1.5 text-[24px] text-ink md:text-[30px]">
+                    {money(out.reduce((a, r) => a + r.amountMinor, 0))}
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-ink-2">
+                    {out.length === 1 ? t("1 payment") : t("{n} payments", { n: out.length })}
+                  </p>
+                </div>
+                <div className="paper p-4 md:p-5">
+                  <p className="tiny-caps text-muted">{t("You receive, next 30 days")}</p>
+                  <p className="amount mt-1.5 text-[24px] text-hot md:text-[30px]">
+                    {money(into.reduce((a, r) => a + r.amountMinor, 0))}
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-ink-2">
+                    {into.length === 1 ? t("1 pot") : t("{n} pots", { n: into.length })}
+                  </p>
+                </div>
+              </div>
+              <div
+                role="tablist"
+                aria-label={t("Show")}
+                className="segmented"
+                style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}
+              >
+                {(
+                  [
+                    ["all", t("Everything")],
+                    ["pay", t("To pay")],
+                    ["receive", t("To receive")],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="tab"
+                    aria-selected={show === k}
+                    onClick={() => setShow(k)}
+                    className={`segmented-item ${show === k ? "on" : ""}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {!list.length ? (
+                <p className="paper p-4 text-[14px] text-muted md:p-5">{t("Nothing here yet.")}</p>
+              ) : (
+                [...groups].map(([name, items]) => (
+                  <Paper
+                    key={name}
+                    title={name}
+                    right={
+                      <span className="text-[12.5px] text-muted">
+                        {items.length === 1 ? t("1 date") : t("{n} dates", { n: items.length })}
+                      </span>
+                    }
+                  >
+                    <ul>
+                      {items.map((r) => (
+                        <CalendarRow key={`${r.circleId}-${r.number}-${r.kind}`} r={r} />
+                      ))}
+                    </ul>
+                  </Paper>
+                ))
+              )}
             </div>
           );
         }}
@@ -681,8 +762,10 @@ export function Calendar() {
 
 function CalendarRow({ r }: { r: MergedRow }) {
   const { t } = useLang();
+  const masked = useAmountsHidden();
   const owes = r.kind === "pay";
   const pot = r.kind === "pot";
+  const days = daysUntil(r.date);
   const note = {
     paid: t("You paid"),
     autopay: t("Autopay will pay"),
@@ -691,23 +774,37 @@ function CalendarRow({ r }: { r: MergedRow }) {
       ? t("Your turn: you pay {amount} and receive {pot}.", { amount: naira(r.alsoPay), pot: naira(r.amountMinor) })
       : t("Your turn. The pot comes to you."),
   }[r.kind];
+  const g = monogram(r.circleId, r.circle);
   return (
-    <li className={`border-line border-b last:border-b-0 ${pot ? "bg-good-tint/50" : ""}`}>
+    <li className="border-line border-b last:border-b-0">
       <Link
         to={`/circles/${r.circleId}`}
-        className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-sunk md:grid-cols-[48px_minmax(0,1fr)_auto] md:px-5"
+        className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-sunk md:px-5"
       >
-        <span className={`num font-semibold text-[18px] tabular-nums md:text-[20px] ${owes ? "text-hot" : ""}`}>
-          {dayOfMonth(r.date)}
+        <span className="date-chip">
+          <span className="date-chip-month">{monthShort(r.date)}</span>
+          <span className="date-chip-day">{dayOfMonth(r.date)}</span>
         </span>
         <span className="min-w-0">
-          <span className="block truncate font-semibold text-[14.5px]">{r.circle}</span>
-          <span className={`block text-[13px] ${pot ? "text-good" : owes ? "text-hot" : "text-muted"}`}>{note}</span>
+          <span className="flex items-center gap-2">
+            <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: g.colour }} />
+            <span className="truncate font-semibold text-[14.5px]">{r.circle}</span>
+          </span>
+          <span className={`block truncate text-[13px] ${owes && days < 0 ? "text-hot" : "text-ink-2"}`}>{note}</span>
         </span>
-        <span className="flex flex-col items-end gap-1">
-          <span className="num font-semibold text-[14.5px]">
+        <span className="flex flex-col items-end">
+          <span className={`num font-semibold text-[15px] ${pot ? "text-hot" : "text-ink"}`}>
             {pot ? "+" : ""}
-            {naira(r.amountMinor)}
+            {masked ? "₦ ••••••" : naira(r.amountMinor)}
+          </span>
+          <span className={`text-[12px] ${owes && days < 0 ? "font-semibold text-hot" : "text-muted"}`}>
+            {days < 0
+              ? t("{n} days late", { n: -days })
+              : days === 0
+                ? t("Today")
+                : days === 1
+                  ? t("Tomorrow")
+                  : t("In {n} days", { n: days })}
           </span>
         </span>
       </Link>

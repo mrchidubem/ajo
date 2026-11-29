@@ -49,7 +49,7 @@ const TABLE = {
   NOT_REFUNDABLE: [422, "This payment is in the ledger, so it can't be refunded here"],
   BAD_ACCOUNT: [422, "We could not find that account. Check the number and the bank."],
   TURN_TAKEN: [409, "Someone has just taken that turn. Pick another."],
-  BAD_FILE: [422, "Send a photo (JPG, PNG or WebP) or a PDF, up to 2 MB."],
+  BAD_FILE: [422, "Send a photo, a PDF or a voice note, up to 2 MB."],
   TOO_MANY_UNSTARTED: [409, "You have 5 circles that haven't started. Start one or cancel one first."],
   CIRCLE_CANCELLED: [410, "This circle was cancelled before it started. Nothing was paid."],
   EARLY_TURN_TRUST: [

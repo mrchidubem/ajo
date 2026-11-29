@@ -1,7 +1,7 @@
 import type { IncomingMessage, Server } from "node:http";
 import type { Duplex } from "node:stream";
 import { type WebSocket, WebSocketServer } from "ws";
-import { isTyping, type LiveEvent, type LiveRooms, type LiveSignal, useLivePass } from "./live.js";
+import { type LiveEvent, type LiveRooms, type LiveSignal, readTyping, useLivePass } from "./live.js";
 import type { KeyValue } from "./ports.js";
 
 type Guest = { ws: WebSocket; userId: string };
@@ -39,7 +39,11 @@ export class NodeLive implements LiveRooms {
     room.add(g);
     this.presence(circleId);
     g.ws.on("message", (raw) => {
-      if (isTyping(raw)) this.send(circleId, { kind: "typing", userId: g.userId }, (o) => o.userId !== g.userId);
+      const typing = readTyping(raw);
+      if (typing)
+        this.send(circleId, { kind: "typing", userId: g.userId, ...typing }, (o) =>
+          typing.to ? o.userId === typing.to : o.userId !== g.userId,
+        );
     });
     g.ws.on("close", () => {
       room.delete(g);

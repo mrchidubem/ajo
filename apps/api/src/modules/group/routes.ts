@@ -65,8 +65,7 @@ export function groupRoutes(group: GroupService, rate: RateLimiter) {
       errors: ["NOT_FOUND", "RATE_LIMITED"],
       handle: async (c, b) => {
         await rate.check(`wall:${c.get("user").id}`, 30, 3600);
-        await group.post(uuidParam(c, "id"), c.get("user"), b.body, b.fileId);
-        return c.json(ok, 201);
+        return c.json(await group.post(uuidParam(c, "id"), c.get("user"), b.body, b.fileId), 201);
       },
     })
     .add({

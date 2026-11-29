@@ -535,6 +535,8 @@ export interface MessageDto {
   body: string;
   at: string;
   mine: boolean;
+  /** When the person it was sent to opened it. */
+  readAt: string | null;
 }
 
 export interface StatusDto {

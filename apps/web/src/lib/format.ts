@@ -19,6 +19,8 @@ export const dayLong = (day: string) => fmt({ day: "numeric", month: "long" }).f
 export const dayFull = (day: string) => fmt({ day: "numeric", month: "short", year: "numeric" }).format(plainDay(day));
 export const monthName = (day: string) => fmt({ month: "long", year: "numeric" }).format(plainDay(day));
 export const dayOfMonth = (day: string) => String(plainDay(day).getUTCDate());
+/** "Dec", for a date chip. */
+export const monthShort = (day: string) => fmt({ month: "short" }).format(plainDay(day));
 
 /** 21 Mar, 07:55, on a Lagos clock. */
 /** 11:14, on a Lagos clock */

@@ -49,6 +49,17 @@ export class GroupRepository {
     );
     return r.rows[0].id as string;
   }
+  /** One post, as the wall shows it. */
+  async postById(q: Q, circleId: string, id: string) {
+    const r = await q.query(
+      `select m.id,m.from_id,u.name as from_name,u.photo is not null as has_photo,m.body,m.created_at,
+              f.id as file_id,f.name as file_name,f.type as file_type,f.size as file_size
+       from circle_messages m join users u on u.id=m.from_id left join chat_files f on f.id=m.file_id
+       where m.circle_id=$1 and m.id=$2`,
+      [circleId, id],
+    );
+    return r.rows[0];
+  }
   async saveFile(q: Q, f: { circleId: string; userId: string; name: string; type: string; bytes: Buffer }) {
     const r = await q.query(
       "insert into chat_files(circle_id,user_id,name,type,size,bytes) values ($1,$2,$3,$4,$5,$6) returning id",

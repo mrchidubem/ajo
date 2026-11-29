@@ -1990,6 +1990,7 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
         </dl>
       </Card>
       <div className="grid gap-5 lg:gap-6">
+        {c.canManage && <RenameCard d={d} reload={reload} />}
         {c.status === "running" && (
           <Card className="py-4 md:py-6">
             <h2 className="text-[16px]">{t("Autopay for this circle")}</h2>
@@ -2063,6 +2064,51 @@ function SettingsTab({ d, id, reload }: { d: CircleDetailDto; id: string; reload
         </Card>
       </div>
     </div>
+  );
+}
+
+/** The owner (or a co-owner) renames the circle. Only the name changes; every rule and payment stays. */
+function RenameCard({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void> }) {
+  const { t } = useLang();
+  const [name, setName] = useState(d.circle.name);
+  const [saved, setSaved] = useState(false);
+  const f = useSubmit();
+  const changed = name.trim() && name.trim() !== d.circle.name;
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    if (!changed) return;
+    void f.run(async () => {
+      await api.put(`/circles/${d.circle.id}/name`, { name: name.trim() });
+      forgetAnswers();
+      await reload();
+      setSaved(true);
+    });
+  };
+  return (
+    <Card className="py-5">
+      <form onSubmit={save} noValidate>
+        <Field
+          label={t("Circle name")}
+          value={name}
+          maxLength={80}
+          onChange={(e) => {
+            setName(e.target.value);
+            setSaved(false);
+          }}
+          error={f.fields.name}
+        />
+        <p className="mt-1.5 text-[12.5px] text-muted">
+          {t("Only the name changes. Every rule and payment stays the same.")}
+        </p>
+        {f.error && <Notice tone="hot">{f.error}</Notice>}
+        <div className="mt-3 flex items-center gap-3">
+          <Button kind="ink" size="s" type="submit" disabled={!changed || f.busy}>
+            {t("Save name")}
+          </Button>
+          {saved && <span className="text-[13px] font-semibold text-hot">{t("Saved")}</span>}
+        </div>
+      </form>
+    </Card>
   );
 }
 
@@ -2412,6 +2458,7 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
             </Card>
           )}
           {c.moneyMode === "online" && <EarlyTurnsCard d={d} reload={reload} />}
+          {c.canManage && <RenameCard d={d} reload={reload} />}
           {c.isOwner && <CancelCircleCard d={d} />}
         </div>
         <div className="grid gap-5">

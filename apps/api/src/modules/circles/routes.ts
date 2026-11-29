@@ -1,4 +1,13 @@
-import { AcceptInvite, CreateCircle, PayoutOrder, PickTurn, RunAgain, Toggle, TurnMode } from "@ajo/shared";
+import {
+  AcceptInvite,
+  CreateCircle,
+  PayoutOrder,
+  PickTurn,
+  RunAgain,
+  Toggle,
+  TurnMode,
+  RenameCircle,
+} from "@ajo/shared";
 import { getCookie } from "hono/cookie";
 import type { Config } from "../../config.js";
 import { RouteTable, uuidParam } from "../../kernel/http.js";
@@ -107,6 +116,18 @@ export function circleRoutes(circles: CircleService, auth: AuthService, rate: Ra
       errors: ["NOT_FOUND", "OWNER_CANNOT_LEAVE", "ALREADY_STARTED"],
       handle: async (c) => {
         await circles.leave(uuidParam(c, "id"), c.get("user"));
+        return c.json(ok);
+      },
+    })
+    .add({
+      method: "put",
+      path: "/api/v1/circles/:id/name",
+      summary: "Owner or co-owner: rename the circle. Only the name changes",
+      guard: "session",
+      body: RenameCircle,
+      errors: ["NOT_FOUND", "NOT_OWNER"],
+      handle: async (c, b) => {
+        await circles.rename(uuidParam(c, "id"), c.get("user").id, b.name);
         return c.json(ok);
       },
     })
