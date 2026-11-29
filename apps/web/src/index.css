@@ -1554,6 +1554,8 @@ a.standing:hover {
 }
 :root[data-theme="dark"] .segmented-item.on {
   background: rgb(255 255 255 / 0.1);
+  border-color: rgb(255 255 255 / 0.14);
+  color: var(--color-ink);
   box-shadow: none;
 }
 @media (min-width: 768px) {
@@ -2452,7 +2454,11 @@ input.pay-switch[type="checkbox"]:focus-visible {
 /* ===== Chat, finer: search, names, ticks and "seen", typing dots, big emoji, stickers, voice notes =============== */
 .chat-side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+  min-width: 0;
+}
+.chat-side .chat-list {
   min-width: 0;
 }
 .chat-find {
