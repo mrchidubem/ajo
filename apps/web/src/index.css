@@ -1412,6 +1412,259 @@ a.standing:hover {
   color: var(--color-ink);
 }
 
+/* ===== Home: Coming up as a calendar, and only the next two in full ============================================= */
+.cal-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding: 18px 20px 6px;
+}
+.cal-month {
+  font-size: 17px;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+}
+.cal-key {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.cal-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-key-pay::before,
+.cal-key-pot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+.cal-key-pay::before {
+  background: var(--color-hot);
+}
+.cal-key-pot::before {
+  border: 2px solid var(--color-hot);
+  border-radius: 3px;
+  transform: rotate(45deg);
+  width: 7px;
+  height: 7px;
+}
+.cal {
+  display: grid;
+  gap: 2px;
+  padding: 8px 14px 14px;
+}
+.cal-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.cal-heads span {
+  padding: 4px 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+.cal-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+  transition: background-color 140ms ease;
+}
+.cal-day.out,
+.cal-day.past:not(.late) {
+  color: color-mix(in srgb, var(--color-muted) 60%, transparent);
+}
+.cal-day.today > span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  font-weight: 700;
+}
+/* you pay: a solid dot under the day; you receive: a navy diamond; both can share a day */
+.cal-day.pay::after,
+.cal-day.pot::before {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+}
+.cal-day.pay::after {
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 999px;
+  background: var(--color-hot);
+}
+.cal-day.pot::before {
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border: 1.6px solid var(--color-hot);
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+.cal-day.pay.pot::after {
+  margin-left: -8px;
+}
+.cal-day.pay.pot::before {
+  margin-left: 2px;
+}
+.cal-day.pot {
+  background: var(--color-hot-tint);
+  font-weight: 700;
+  color: var(--color-hot);
+}
+.cal-day.late::after {
+  background: var(--color-danger);
+}
+a.cal-day:hover {
+  background: var(--color-sunk);
+}
+a.cal-day.pot:hover {
+  background: color-mix(in srgb, var(--color-hot) 14%, transparent);
+}
+.cal-wide {
+  display: none;
+}
+.cal-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 4px 14px 16px;
+  border-top: 1px solid var(--color-line);
+  padding-top: 14px;
+}
+.cal-item {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-card);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.cal-item:hover {
+  border-color: color-mix(in srgb, var(--color-ink) 20%, transparent);
+  box-shadow: 0 8px 22px -16px rgb(16 24 40 / 0.35);
+}
+.cal-item.late {
+  border-color: color-mix(in srgb, var(--color-danger) 45%, transparent);
+  background: var(--color-danger-tint);
+}
+.cal-item-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+}
+.cal-date {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 62px;
+  border-radius: 14px;
+  background: var(--color-ink);
+  color: var(--color-card);
+  line-height: 1;
+}
+.cal-item.pot .cal-date {
+  background: var(--color-hot);
+}
+.cal-item.late .cal-date {
+  background: var(--color-danger);
+}
+.cal-date-day {
+  margin-top: 4px;
+  font-size: 26px;
+  font-weight: 720;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.cal-date-week {
+  margin-top: -6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+.cal-when {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--color-ink-2);
+}
+.cal-item.late .cal-when {
+  color: var(--color-danger);
+}
+.cal-pay {
+  flex-shrink: 0;
+}
+/* a phone keeps the whole name: Pay now takes its own line under the words */
+@media (max-width: 639px) {
+  .cal-item {
+    flex-wrap: wrap;
+  }
+  .cal-item-link {
+    flex-basis: 100%;
+  }
+  .cal-pay {
+    flex: 1 1 auto;
+    margin-left: 72px;
+  }
+}
+.cal-empty {
+  padding: 8px 20px 20px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+:root[data-theme="dark"] .cal-date {
+  background: rgb(255 255 255 / 0.92);
+  color: #0b1220;
+}
+:root[data-theme="dark"] .cal-item.pot .cal-date {
+  background: var(--color-hot);
+  color: #0b1220;
+}
+:root[data-theme="dark"] .cal-day.pot {
+  background: rgb(163 184 224 / 0.14);
+}
+@media (min-width: 1024px) {
+  .cal-wide {
+    display: grid;
+  }
+  .cal-narrow {
+    display: none;
+  }
+  .cal-day {
+    height: 38px;
+  }
+}
+
 /* ===== Circles: cards ============================================================================================ */
 .monogram {
   display: grid;

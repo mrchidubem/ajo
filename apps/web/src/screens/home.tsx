@@ -22,6 +22,8 @@ import {
   todayInLagos,
   todayLong,
   weekdayLong,
+  weekdayNarrow,
+  weekdayShort,
 } from "../lib/format";
 import { useLang } from "../lib/lang";
 import { useMe } from "../lib/session";
@@ -308,13 +310,91 @@ function ownTurnsMerged(rows: UpcomingRowDto[], myName: string): MergedRow[] {
 }
 
 /** Computers: the next few payments and pots, beside your circles. */
+/** One day of the calendar as the plain "YYYY-MM-DD" the dates use, so days compare as text. */
+const addDays = (day: string, n: number) => {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+/** Monday of the week the day falls in. */
+const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
+
+/**
+ * Coming up, on Home: the month at a glance with every date you pay or receive marked, and only the next two in full.
+ * When a date passes, the next one moves up by itself; everything else is one tap away.
+ * A phone shows this week and next; a wide screen the whole month.
+ */
 function ComingUpPanel() {
   const { t } = useLang();
   const q = useQuery<{ rows: UpcomingRowDto[] }>("/me/upcoming");
   const me = useMe();
-  const rows = ownTurnsMerged(q.data?.rows ?? [], me.name)
-    .filter((r) => r.kind !== "paid")
-    .slice(0, 5);
+  const all = ownTurnsMerged(q.data?.rows ?? [], me.name).filter((r) => r.kind !== "paid");
+  const next = all.slice(0, 2);
+  const today = todayInLagos();
+  const byDay = new Map<string, MergedRow[]>();
+  for (const r of all) byDay.set(r.date, [...(byDay.get(r.date) ?? []), r]);
+
+  // the whole month, Monday first, for a wide screen; this week and next for a phone
+  const first = `${today.slice(0, 7)}-01`;
+  const monthEnd = addDays(`${addDays(first, 32).slice(0, 7)}-01`, -1);
+  const monthWeeks: string[][] = [];
+  for (let d = mondayOf(first); d <= monthEnd; d = addDays(d, 7))
+    monthWeeks.push(Array.from({ length: 7 }, (_, i) => addDays(d, i)));
+  const twoWeeks = [0, 7].map((w) => Array.from({ length: 7 }, (_, i) => addDays(mondayOf(today), w + i)));
+  const heads = (monthWeeks[0] ?? []).map((d) => weekdayNarrow(d));
+
+  const when = (date: string) => {
+    const n = daysUntil(date);
+    return n < 0
+      ? t("{n} days late", { n: -n })
+      : n === 0
+        ? t("Due today")
+        : n === 1
+          ? t("Tomorrow")
+          : t("In {n} days", { n });
+  };
+  const line = (r: MergedRow) =>
+    r.kind === "pot" && r.alsoPay
+      ? t("Your turn: you pay {amount} and receive {pot}.", { amount: naira(r.alsoPay), pot: naira(r.amountMinor) })
+      : r.kind === "pot"
+        ? t("Your turn. The pot comes to you.")
+        : r.kind === "autopay"
+          ? t("Autopay will pay")
+          : r.recipientName
+            ? t("You owe. {name} receives.", { name: r.recipientName })
+            : t("You owe");
+
+  const grid = (weeks: string[][], className: string, inMonth: (d: string) => boolean) => (
+    <div className={`cal ${className}`}>
+      <div className="cal-row cal-heads" aria-hidden>
+        {heads.map((h, i) => (
+          <span key={i}>{h}</span>
+        ))}
+      </div>
+      {weeks.map((week) => (
+        <div key={week[0]} className="cal-row">
+          {week.map((d) => {
+            const items = byDay.get(d) ?? [];
+            const pot = items.some((r) => r.kind === "pot");
+            const pay = items.some((r) => r.kind !== "pot");
+            const late = pay && d < today;
+            const cls = `cal-day ${inMonth(d) ? "" : "out"} ${d === today ? "today" : ""} ${pot ? "pot" : ""} ${pay ? "pay" : ""} ${late ? "late" : ""} ${d < today ? "past" : ""}`;
+            const label = `${dayLong(d)}${items.map((r) => `. ${r.circle}: ${r.kind === "pot" ? t("You receive") : t("You pay")} ${naira(r.amountMinor)}`).join("")}`;
+            return items.length ? (
+              <Link key={d} to={`/circles/${items[0]?.circleId}`} className={cls} aria-label={label}>
+                <span>{dayOfMonth(d)}</span>
+              </Link>
+            ) : (
+              <span key={d} className={cls} aria-hidden>
+                <span>{dayOfMonth(d)}</span>
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <section aria-labelledby="home-coming">
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
@@ -323,66 +403,65 @@ function ComingUpPanel() {
         </h2>
         <TextLink to="/calendar">{t("Everything")}</TextLink>
       </div>
-      <div className="paper overflow-hidden">
+      <div className="paper cal-card overflow-hidden">
         {!q.data ? (
-          <ul>
-            {[0, 1, 2].map((i) => (
-              <li key={i} className="flex items-center gap-3.5 border-line border-b px-5 py-3.5 last:border-b-0">
-                <span className="skel size-11 rounded-[10px]" />
-                <span className="grid flex-1 gap-2">
-                  <span className="skel h-3.5 w-1/2" />
-                  <span className="skel h-3 w-2/3" />
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : !rows.length ? (
-          <p className="px-5 py-6 text-[14px] text-muted">
-            {t("Nothing coming up. When a circle starts, its dates appear here.")}
-          </p>
+          <div className="grid gap-3 p-5">
+            <span className="skel h-4 w-1/3" />
+            <span className="skel h-24 w-full" />
+            <span className="skel h-14 w-full" />
+          </div>
         ) : (
-          <ul>
-            {rows.map((r) => {
-              const [day, month] = dayShort(r.date).split(" ");
-              const pot = r.kind === "pot";
-              return (
-                <li key={`${r.circleId}-${r.date}-${r.kind}`} className="border-line border-b last:border-b-0">
-                  <Link
-                    to={`/circles/${r.circleId}`}
-                    className="group flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-head"
-                  >
-                    <span className="date-tile">
-                      <span className="date-tile-month">{month}</span>
-                      <span className="date-tile-day">{day}</span>
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-[14.5px] group-hover:text-hot">
-                        {r.circle}
-                      </span>
-                      <span className="block truncate text-[13px] text-muted">
-                        {pot && r.alsoPay
-                          ? t("Your turn: you pay {amount} and receive {pot}.", {
-                              amount: naira(r.alsoPay),
-                              pot: naira(r.amountMinor),
-                            })
-                          : pot
-                            ? t("Your turn. The pot comes to you.")
-                            : r.kind === "autopay"
-                              ? t("Autopay will pay")
-                              : r.recipientName
-                                ? t("You owe. {name} receives.", { name: r.recipientName })
-                                : t("You owe")}
-                      </span>
-                    </span>
-                    <span className={`num shrink-0 font-semibold text-[14.5px] ${pot ? "text-hot" : "text-ink"}`}>
-                      {pot ? "+" : ""}
-                      {naira(r.amountMinor)}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <div className="cal-top">
+              <p className="cal-month">{monthName(today)}</p>
+              <p className="cal-key">
+                <span className="cal-key-pay">{t("You pay")}</span>
+                <span className="cal-key-pot">{t("You receive")}</span>
+              </p>
+            </div>
+            {grid(monthWeeks, "cal-wide", (d) => d.slice(0, 7) === today.slice(0, 7))}
+            {grid(twoWeeks, "cal-narrow", () => true)}
+            {!next.length ? (
+              <p className="cal-empty">{t("Nothing coming up. When a circle starts, its dates appear here.")}</p>
+            ) : (
+              <ul className="cal-next">
+                {next.map((r) => {
+                  const pot = r.kind === "pot";
+                  const n = daysUntil(r.date);
+                  const urgent = !pot && r.kind !== "autopay" && n <= 3;
+                  return (
+                    <li
+                      key={`${r.circleId}-${r.date}-${r.kind}`}
+                      className={`cal-item ${pot ? "pot" : ""} ${n < 0 ? "late" : ""}`}
+                    >
+                      <Link to={`/circles/${r.circleId}`} className="cal-item-link">
+                        <span className="cal-date">
+                          <span className="cal-date-day">{dayOfMonth(r.date)}</span>
+                          <span className="cal-date-week">{weekdayShort(r.date)}</span>
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-3">
+                            <span className="truncate font-semibold text-[15px] text-ink">{r.circle}</span>
+                            <span className="cal-when">{when(r.date)}</span>
+                          </span>
+                          <span className="mt-0.5 block truncate text-[13px] text-muted">{line(r)}</span>
+                          <span className={`num mt-1 block font-semibold text-[16px] ${pot ? "text-hot" : "text-ink"}`}>
+                            {pot ? "+" : ""}
+                            {naira(r.amountMinor)}
+                          </span>
+                        </span>
+                      </Link>
+                      {urgent && (
+                        <LinkButton to={`/circles/${r.circleId}`} kind="hot" size="s" className="cal-pay">
+                          {t("Pay now")}
+                        </LinkButton>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
         )}
       </div>
     </section>

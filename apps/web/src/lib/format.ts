@@ -20,6 +20,9 @@ export const dayFull = (day: string) => fmt({ day: "numeric", month: "short", ye
 export const monthName = (day: string) => fmt({ month: "long", year: "numeric" }).format(plainDay(day));
 export const dayOfMonth = (day: string) => String(plainDay(day).getUTCDate());
 /** "Dec", for a date chip. */
+/** "Mon", and the one-letter "M" for a calendar's heading row. */
+export const weekdayShort = (day: string) => fmt({ weekday: "short" }).format(plainDay(day));
+export const weekdayNarrow = (day: string) => fmt({ weekday: "narrow" }).format(plainDay(day));
 export const monthShort = (day: string) => fmt({ month: "short" }).format(plainDay(day));
 
 /** 21 Mar, 07:55, on a Lagos clock. */
