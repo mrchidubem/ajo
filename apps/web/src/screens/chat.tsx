@@ -1,16 +1,23 @@
-import type { CircleDetailDto, MessageDto, WallPostDto } from "@ajo/shared";
-import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ChatFileDto, CircleDetailDto, MessageDto, WallPostDto } from "@ajo/shared";
+import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
-import { clock, firstName, lagosDay, todayInLagos, weekdayLong } from "../lib/format";
+import { clock, dayShort, firstName, lagosDay, todayInLagos, weekdayLong } from "../lib/format";
 import { useLang } from "../lib/lang";
+import { chatFileUrl, fileBase64, fileSize } from "../lib/chat-files";
 import { useCircleLive } from "../lib/live";
+import { shrinkImage } from "../lib/media";
 import { useMe } from "../lib/session";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "../lib/use-query";
 import { Avatar, errorText, Icon, Loaded } from "../ui";
+import { monogram } from "./circle-card";
 
 /** One line in a conversation, whichever kind it is. */
 type Line = {
   id: string;
+  file?: ChatFileDto | null;
+  /** A file still on this phone, shown while it sends. */
+  localUrl?: string;
   fromId: string;
   name: string;
   hasPhoto: boolean;
@@ -19,6 +26,8 @@ type Line = {
   mine: boolean;
   canRemove?: boolean;
   state?: "sending" | "failed";
+  /** What a failed send carried, so trying again sends the same file. */
+  retry?: { name: string; type: string; base64: string; size: number } | null;
 };
 
 const TYPING_MS = 4000;
@@ -46,54 +55,86 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
     const k = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(k);
   }, []);
-  const nameOf = useMemo(() => new Map(d.members.map((m) => [m.userId, m.name])), [d.members]);
+  const [params, setParams] = useSearchParams();
+  const others = d.members.filter((m) => !m.isMe);
+  // "" is the whole circle; otherwise the person you're talking to. The address keeps it, so links and Back work.
+  const withId = others.some((m) => m.userId === params.get("with")) ? (params.get("with") ?? "") : "";
+  const open = (userId: string) => setParams(userId ? { with: userId } : {}, { replace: true });
+  const person = others.find((m) => m.userId === withId);
   const typingNames = Object.entries(typingAt)
     .filter(([uid, at]) => uid !== me.id && now - at < TYPING_MS)
-    .map(([uid]) => firstName(nameOf.get(uid) ?? ""))
+    .map(([uid]) => firstName(d.members.find((m) => m.userId === uid)?.name ?? ""))
     .filter(Boolean);
 
-  const [view, setView] = useState<"everyone" | "private">("everyone");
-  const isOwner = d.circle.isOwner;
-  const others = d.members.filter((m) => !m.isMe);
-  const [withId, setWithId] = useState(others[0]?.userId ?? "");
+  const upload = (name: string, base64: string) => api.post<ChatFileDto>(`/circles/${id}/files`, { name, base64 });
+  const posts = wall.data?.posts ?? [];
+  const rows = messages.data?.messages ?? [];
+  const withPerson = (uid: string) =>
+    rows
+      .filter((m) => (m.fromId === uid && m.toId === me.id) || (m.fromId === me.id && m.toId === uid))
+      .sort((a, b) => a.at.localeCompare(b.at));
+  const when = (iso: string) => (lagosDay(iso) === todayInLagos() ? clock(iso) : dayShort(lagosDay(iso)));
+  const group = monogram(d.circle.id, d.circle.name);
+  const lastPost = posts[0];
+  const convos = [
+    {
+      key: "",
+      name: t("Everyone"),
+      avatar: (
+        <span aria-hidden className="chat-group-av" style={{ background: group.colour }}>
+          {group.letters}
+        </span>
+      ),
+      preview: lastPost
+        ? `${lastPost.mine ? t("You") : firstName(lastPost.fromName)}: ${lastPost.body || (lastPost.file ? t("Sent a file") : "")}`
+        : t("Say hello to the circle"),
+      at: lastPost?.at,
+    },
+    ...others.map((m) => {
+      const last = withPerson(m.userId).at(-1);
+      return {
+        key: m.userId,
+        name: m.name,
+        avatar: <Avatar name={m.name} photoOf={m.hasPhoto ? m.userId : null} size={38} />,
+        preview: last
+          ? `${last.mine ? `${t("You")}: ` : ""}${last.body || (last.file ? t("Sent a file") : "")}`
+          : t("Write privately"),
+        at: last?.at,
+      };
+    }),
+  ];
 
   return (
-    <div className="grid gap-4 lg:gap-5">
-      <div
-        role="tablist"
-        aria-label={t("Chat")}
-        className="segmented chat-switch"
-        style={{ gridTemplateColumns: "1fr 1fr" }}
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "everyone"}
-          onClick={() => setView("everyone")}
-          className={`segmented-item ${view === "everyone" ? "on" : ""}`}
-        >
-          {t("Everyone")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "private"}
-          onClick={() => setView("private")}
-          className={`segmented-item ${view === "private" ? "on" : ""}`}
-        >
-          {isOwner ? t("Private") : firstName(d.circle.ownerName)}
-        </button>
-      </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-5">
-        <section className={view === "everyone" ? "" : "hidden lg:block"}>
+    <div className="chat-layout">
+      <nav aria-label={t("Conversations")} className="chat-list">
+        {convos.map((c, i) => (
+          <button
+            key={c.key || "everyone"}
+            type="button"
+            aria-current={withId === c.key ? "true" : undefined}
+            onClick={() => open(c.key)}
+            className={`chat-convo ${withId === c.key ? "on" : ""}`}
+          >
+            {c.avatar}
+            <span className="chat-convo-text">
+              <span className="chat-convo-name">{i === 0 ? c.name : firstName(c.name)}</span>
+              <span className="chat-convo-preview">{c.preview}</span>
+            </span>
+            {c.at && <span className="chat-convo-time">{when(c.at)}</span>}
+          </button>
+        ))}
+      </nav>
+      <section className="min-w-0">
+        {!person ? (
           <Loaded query={wall}>
-            {({ posts }) => (
+            {({ posts: list }) => (
               <Thread
+                key="everyone"
                 title={t("Everyone in {circle}", { circle: d.circle.name })}
                 sub={t("Everyone in the circle sees this.")}
                 typing={typingNames}
                 onType={live.typing}
-                lines={posts
+                lines={list
                   .map((p) => ({
                     id: p.id,
                     fromId: p.fromId,
@@ -103,14 +144,17 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
                     at: p.at,
                     mine: p.mine,
                     canRemove: p.canRemove,
+                    file: p.file,
                   }))
                   .reverse()}
                 placeholder={t("Message everyone")}
                 empty={t("Nothing yet. Say hello to the circle.")}
-                send={async (body) => {
-                  await api.post(`/circles/${id}/wall`, { body });
+                send={async (body, fileId) => {
+                  await api.post(`/circles/${id}/wall`, { body, fileId });
                   await wall.reload();
                 }}
+                upload={upload}
+                circleId={id}
                 remove={async (postId) => {
                   await api.post(`/circles/${id}/wall/${postId}/remove`);
                   await wall.reload();
@@ -119,64 +163,37 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
               />
             )}
           </Loaded>
-        </section>
-        <section className={view === "private" ? "" : "hidden lg:block"}>
+        ) : (
           <Loaded query={messages}>
-            {({ messages: rows }) => {
-              const chosen = isOwner ? withId : d.circle.ownerId;
-              const lines = rows
-                .filter((m) => (isOwner ? m.fromId === chosen || m.toId === chosen : true))
-                .map((m) => ({
+            {() => (
+              <Thread
+                key={person.userId}
+                title={person.name}
+                sub={t("Only you and {name} see this.", { name: firstName(person.name) })}
+                lines={withPerson(person.userId).map((m) => ({
                   id: m.id,
                   fromId: m.fromId,
                   name: m.fromName,
-                  hasPhoto: false,
+                  hasPhoto: m.mine ? me.hasPhoto : person.hasPhoto,
                   body: m.body,
                   at: m.at,
                   mine: m.mine,
-                }))
-                .sort((a, b) => a.at.localeCompare(b.at));
-              return (
-                <Thread
-                  title={isOwner ? t("Private messages") : t("Message {name}", { name: firstName(d.circle.ownerName) })}
-                  sub={
-                    isOwner
-                      ? t("Each conversation is private.")
-                      : t("Only {name} sees this.", { name: d.circle.ownerName })
-                  }
-                  lines={lines}
-                  placeholder={
-                    isOwner
-                      ? t("Message {name}", { name: firstName(nameOf.get(chosen) ?? "") })
-                      : t("Message {name}", { name: firstName(d.circle.ownerName) })
-                  }
-                  empty={t("No messages yet.")}
-                  picker={
-                    isOwner && others.length > 0 ? (
-                      <select
-                        aria-label={t("Write to")}
-                        value={withId}
-                        onChange={(e) => setWithId(e.target.value)}
-                        className="chat-picker"
-                      >
-                        {others.map((m) => (
-                          <option key={m.userId} value={m.userId}>
-                            {m.name}
-                          </option>
-                        ))}
-                      </select>
-                    ) : null
-                  }
-                  send={async (body) => {
-                    await api.post(`/circles/${id}/messages`, isOwner ? { body, toUserId: chosen } : { body });
-                    await messages.reload();
-                  }}
-                />
-              );
-            }}
+                  file: m.file,
+                }))}
+                placeholder={t("Message {name}", { name: firstName(person.name) })}
+                empty={t("No messages yet. Only the two of you will see what you write here.")}
+                send={async (body, fileId) => {
+                  await api.post(`/circles/${id}/messages`, { body, toUserId: person.userId, fileId });
+                  await messages.reload();
+                }}
+                upload={upload}
+                circleId={id}
+                tall
+              />
+            )}
           </Loaded>
-        </section>
-      </div>
+        )}
+      </section>
     </div>
   );
 }
@@ -199,8 +216,9 @@ function Thread({
   placeholder,
   empty,
   send,
+  upload,
+  circleId,
   remove,
-  picker,
   tall = false,
 }: {
   title: string;
@@ -210,9 +228,10 @@ function Thread({
   lines: Line[];
   placeholder: string;
   empty: string;
-  send: (body: string) => Promise<void>;
+  send: (body: string, fileId?: string) => Promise<void>;
+  upload: (name: string, base64: string) => Promise<ChatFileDto>;
+  circleId: string;
   remove?: (id: string) => Promise<void>;
-  picker?: ReactNode;
   tall?: boolean;
 }) {
   const { t } = useLang();
@@ -220,6 +239,28 @@ function Thread({
   const [draft, setDraft] = useState("");
   const [outbox, setOutbox] = useState<Line[]>([]);
   const [error, setError] = useState("");
+  // a photo or PDF waiting to go with the next message
+  const [attach, setAttach] = useState<{ name: string; type: string; base64: string; size: number } | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const pick = async (f?: File) => {
+    if (picker.current) picker.current.value = "";
+    if (!f) return;
+    setError("");
+    try {
+      if (f.type.startsWith("image/")) {
+        const base64 = await shrinkImage(f, 1600, 1_400_000);
+        const name = `${f.name.replace(/\.[^.]+$/, "") || "photo"}.jpg`;
+        setAttach({ name, type: "image/jpeg", base64, size: Math.round((base64.length * 3) / 4) });
+      } else if (f.type === "application/pdf") {
+        if (f.size > 2 * 1024 * 1024) return setError(t("That file is too large. The limit is 2 MB."));
+        setAttach({ name: f.name, type: f.type, base64: await fileBase64(f), size: f.size });
+      } else {
+        setError(t("Send a photo (JPG, PNG or WebP) or a PDF, up to 2 MB."));
+      }
+    } catch {
+      setError(t("That file is too large. The limit is 2 MB."));
+    }
+  };
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const all = [...lines, ...outbox];
@@ -242,12 +283,15 @@ function Thread({
     const el = box.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+    const full = el.scrollHeight + el.offsetHeight - el.clientHeight;
+    el.style.height = `${Math.min(full, 132)}px`;
+    el.style.overflowY = full > 132 ? "auto" : "hidden";
   }, [draft]);
 
-  const submit = async (body: string, retryId?: string) => {
+  const submit = async (body: string, retryId?: string, retryFile?: typeof attach) => {
     const text = body.trim();
-    if (!text) return;
+    const file = retryFile ?? (retryId ? null : attach);
+    if (!text && !file) return;
     setError("");
     const id = retryId ?? `out-${Date.now()}`;
     const line: Line = {
@@ -259,18 +303,24 @@ function Thread({
       at: new Date().toISOString(),
       mine: true,
       state: "sending",
+      file: file ? { id: "local", name: file.name, type: file.type, size: file.size } : null,
+      localUrl: file?.type.startsWith("image/") ? `data:${file.type};base64,${file.base64}` : undefined,
     };
     setOutbox((o) => [...o.filter((x) => x.id !== id), line]);
-    if (!retryId) setDraft("");
+    if (!retryId) {
+      setDraft("");
+      setAttach(null);
+    }
     // your own message always comes into view, as it goes and once it has gone
     const follow = () => requestAnimationFrame(() => toEnd("smooth"));
     follow();
     try {
-      await send(text);
+      const sent = file ? await upload(file.name, file.base64) : null;
+      await send(text, sent?.id);
       setOutbox((o) => o.filter((x) => x.id !== id));
       follow();
     } catch (e) {
-      setOutbox((o) => o.map((x) => (x.id === id ? { ...x, state: "failed" } : x)));
+      setOutbox((o) => o.map((x) => (x.id === id ? { ...x, state: "failed", retry: file } : x)));
       setError(t(errorText(e)));
     }
   };
@@ -289,7 +339,6 @@ function Thread({
           <h2 className="truncate font-semibold text-[15px] text-ink">{title}</h2>
           <p className="truncate text-[12.5px] text-muted">{sub}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-3">{picker}</div>
       </header>
       <div className="chat-scroll" role="log" aria-label={title} aria-live="polite">
         {!all.length ? (
@@ -328,15 +377,50 @@ function Thread({
                   )}
                   <div className="chat-stack">
                     {first && !l.mine && <p className="chat-name">{l.name}</p>}
-                    <div className={`bubble ${l.mine ? "mine" : ""} ${l.state ?? ""}`}>
-                      <p className="whitespace-pre-wrap break-words">{l.body}</p>
+                    <div
+                      className={`bubble ${l.mine ? "mine" : ""} ${l.state ?? ""} ${l.file?.type.startsWith("image/") ? "has-photo" : ""}`}
+                    >
+                      {l.file &&
+                        (l.file.type.startsWith("image/") ? (
+                          <a
+                            href={l.localUrl ?? chatFileUrl(circleId, l.file.id)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="bubble-photo"
+                          >
+                            <img
+                              src={l.localUrl ?? chatFileUrl(circleId, l.file.id)}
+                              alt={l.file.name}
+                              loading="lazy"
+                            />
+                          </a>
+                        ) : (
+                          <a
+                            href={l.file.id === "local" ? undefined : chatFileUrl(circleId, l.file.id)}
+                            download={l.file.name}
+                            className="bubble-doc"
+                          >
+                            <span aria-hidden className="bubble-doc-icon">
+                              <Icon name="file" size={18} />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block truncate font-semibold">{l.file.name}</span>
+                              <span className="block text-[12px] opacity-75">PDF · {fileSize(l.file.size)}</span>
+                            </span>
+                          </a>
+                        ))}
+                      {l.body && <p className="whitespace-pre-wrap break-words">{l.body}</p>}
                     </div>
                     {(last || l.state) && (
                       <p className="chat-meta">
                         {l.state === "sending" ? (
                           t("Sending")
                         ) : l.state === "failed" ? (
-                          <button type="button" className="chat-retry" onClick={() => void submit(l.body, l.id)}>
+                          <button
+                            type="button"
+                            className="chat-retry"
+                            onClick={() => void submit(l.body, l.id, l.retry ?? null)}
+                          >
                             {t("Not sent. Tap to try again")}
                           </button>
                         ) : (
@@ -368,6 +452,24 @@ function Thread({
             ? t("{n} people are typing", { n: typing.length })
             : ""}
       </p>
+      {attach && (
+        <div className="chat-attach">
+          {attach.type.startsWith("image/") ? (
+            <img src={`data:${attach.type};base64,${attach.base64}`} alt="" className="chat-attach-thumb" />
+          ) : (
+            <span aria-hidden className="bubble-doc-icon">
+              <Icon name="file" size={18} />
+            </span>
+          )}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold text-[13.5px] text-ink">{attach.name}</span>
+            <span className="block text-[12px] text-muted">{fileSize(attach.size)}</span>
+          </span>
+          <button type="button" aria-label={t("Remove")} onClick={() => setAttach(null)} className="chat-attach-x">
+            <Icon name="x" size={15} />
+          </button>
+        </div>
+      )}
       <form
         className="chat-compose"
         onSubmit={(e) => {
@@ -375,6 +477,22 @@ function Thread({
           void submit(draft);
         }}
       >
+        <input
+          ref={picker}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,application/pdf"
+          className="sr-only"
+          tabIndex={-1}
+          onChange={(e) => void pick(e.target.files?.[0])}
+        />
+        <button
+          type="button"
+          aria-label={t("Add a photo or PDF")}
+          className="chat-clip"
+          onClick={() => picker.current?.click()}
+        >
+          <Icon name="clip" size={19} />
+        </button>
         <textarea
           ref={box}
           rows={1}
@@ -388,7 +506,7 @@ function Thread({
           }}
           onKeyDown={onKey}
         />
-        <button type="submit" aria-label={t("Send")} className="chat-send" disabled={!draft.trim()}>
+        <button type="submit" aria-label={t("Send")} className="chat-send" disabled={!draft.trim() && !attach}>
           <Icon name="arrow" size={17} />
         </button>
       </form>

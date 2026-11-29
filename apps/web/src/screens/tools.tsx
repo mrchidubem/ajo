@@ -1353,7 +1353,7 @@ export function ReceiptCheck() {
                     [t("Circle"), q.data.circle],
                     [t("Cycle"), String(q.data.number)],
                     [t("Date"), moment(q.data.at)],
-                    ...(q.data.seal ? [[t("Sealed in the book"), t("Line {n}", { n: q.data.seal.seq })]] : []),
+                    ...(q.data.seal ? [[t("Sealed in the record"), t("Line {n}", { n: q.data.seal.seq })]] : []),
                   ].map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-4 py-2.5">
                       <dt className="text-muted">{k}</dt>
@@ -1755,7 +1755,7 @@ export function PotDay({ d }: { d: CircleDetailDto }) {
         onClick={close}
         className="mt-4 text-[13.5px] font-medium text-ink-2 underline underline-offset-4 hover:text-hot"
       >
-        {t("See it in the sealed book")}
+        {t("See it in the record")}
       </Link>
     </Dialog>,
     document.body,

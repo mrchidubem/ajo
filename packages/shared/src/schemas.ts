@@ -100,7 +100,12 @@ export const CreateCircle = z.object({
 export const TurnMode = z.object({ mode: z.enum(["owner", "choose"]) });
 export const PickTurn = z.object({ position: z.number().int().min(1).max(50) });
 export const RunAgain = z.object({ startsOn: dayString });
-export const WallPost = z.object({ body: z.string().trim().min(1, "Write something first").max(1000) });
+export const WallPost = z
+  .object({
+    body: z.string().trim().max(1000, "Keep it under 1,000 characters").default(""),
+    fileId: z.string().uuid().optional(),
+  })
+  .refine((m) => m.body.length > 0 || !!m.fileId, { message: "Write something", path: ["body"] });
 export const Nudge = z.object({ userId: z.string().uuid() });
 export const PushSubscribe = z.object({
   endpoint: z.string().url().max(2000),
@@ -144,9 +149,17 @@ export const ChangeEmailConfirm = z.object({
   newCode: SixDigits.shape.code,
 });
 export const UploadPhoto = z.object({ base64: z.string().min(16).max(64_000) });
-export const SendMessage = z.object({
-  body: z.string().trim().min(1, "Write your message").max(1000, "Keep it under 1,000 characters"),
-  toUserId: z.string().uuid().optional(),
+export const SendMessage = z
+  .object({
+    body: z.string().trim().max(1000, "Keep it under 1,000 characters").default(""),
+    toUserId: z.string().uuid().optional(),
+    fileId: z.string().uuid().optional(),
+  })
+  .refine((m) => m.body.length > 0 || !!m.fileId, { message: "Write your message", path: ["body"] });
+/** A photo or a PDF for a chat, as base64. Photos are made smaller on the phone first. */
+export const UploadChatFile = z.object({
+  name: z.string().trim().min(1).max(120),
+  base64: z.string().min(16).max(2_900_000),
 });
 export const AskSwap = z.object({ toUserId: z.string().uuid(), reason: z.string().trim().max(300).optional() });
 export const Decide = z.object({ yes: z.boolean() });

@@ -31,6 +31,8 @@ import { pushRoutes } from "./modules/notifications/push-routes.js";
 const BODY_LIMIT = 64 * 1024;
 /** Only a dispute carries a picture of the payment. */
 const DISPUTE_BODY_LIMIT = 512 * 1024;
+/** A 2 MB file is about 2.7 MB as base64. */
+const CHAT_FILE_BODY_LIMIT = 3 * 1024 * 1024;
 const GENERAL_LIMIT_PER_MINUTE = 600;
 
 /** What each named feature covers, for switching it off without a deploy. Money already moving is never on this list. */
@@ -132,8 +134,13 @@ export function createApp(k: Container) {
   };
   const smallBody = bodyLimit({ maxSize: BODY_LIMIT, onError: tooLarge });
   const disputeBody = bodyLimit({ maxSize: DISPUTE_BODY_LIMIT, onError: tooLarge });
+  const chatFileBody = bodyLimit({ maxSize: CHAT_FILE_BODY_LIMIT, onError: tooLarge });
   app.use("*", (c, next) =>
-    (/^\/api\/v1\/cycles\/[^/]+\/disputes$/.test(c.req.path) ? disputeBody : smallBody)(c, next),
+    (/^\/api\/v1\/cycles\/[^/]+\/disputes$/.test(c.req.path)
+      ? disputeBody
+      : /^\/api\/v1\/circles\/[^/]+\/files$/.test(c.req.path)
+        ? chatFileBody
+        : smallBody)(c, next),
   );
   // a broad cap for every API route; webhooks are exempt because all of Paystack shares a few addresses.
   // Redis down must not take the app down here: the auth routes have their own limits, which fail closed.

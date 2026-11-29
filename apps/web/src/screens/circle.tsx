@@ -40,7 +40,7 @@ import {
 } from "../lib/format";
 import { inked, useLang } from "../lib/lang";
 import { safeNext, useMe, useSession } from "../lib/session";
-import { useQuery } from "../lib/use-query";
+import { forgetAnswers, useQuery } from "../lib/use-query";
 import {
   Art,
   Avatar,
@@ -113,6 +113,8 @@ export function Circles() {
   const { t } = useLang();
   const circles = useQuery<{ circles: CircleSummaryDto[] }>("/circles");
   const [show, setShow] = useState<CircleFilter>("all");
+  const { state } = useLocation();
+  const notice = (state as { notice?: string } | null)?.notice;
   return (
     <Page
       title={t("Circles")}
@@ -124,6 +126,11 @@ export function Circles() {
         </LinkButton>
       }
     >
+      {notice && (
+        <div className="mb-4" role="status">
+          <Notice>{notice}</Notice>
+        </div>
+      )}
       <Loaded query={circles}>
         {({ circles: list }) => {
           if (!list.length)
@@ -2069,7 +2076,11 @@ function CancelCircleCard({ d }: { d: CircleDetailDto }) {
   const cancel = () =>
     void f.run(async () => {
       await api.post(`/circles/${d.circle.id}/cancel`);
-      nav("/circles", { replace: true });
+      forgetAnswers();
+      nav("/circles", {
+        replace: true,
+        state: { notice: t("{circle} was cancelled. Everyone who joined has been told.", { circle: d.circle.name }) },
+      });
     });
   return (
     <Card className="py-5">
@@ -2261,10 +2272,13 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
       await api.post(`/circles/${c.id}/start`);
       await reload();
     });
+  const [leaving, setLeaving] = useState(false);
   const leave = () =>
     void f.run(async () => {
       await api.post(`/circles/${c.id}/leave`);
-      nav("/circles", { replace: true });
+      // the lists ask again, so the circle is gone from them at once
+      forgetAnswers();
+      nav("/circles", { replace: true, state: { notice: t("You left {circle}.", { circle: c.name }) } });
     });
   const setMode = (mode: "owner" | "choose") =>
     void f.run(async () => {
@@ -2349,9 +2363,39 @@ function Forming({ d, reload }: { d: CircleDetailDto; reload: () => Promise<void
             <Card className="py-5 md:py-7">
               <h2 className="text-[16px]">{t("Waiting for {name} to start", { name: c.ownerName })}</h2>
               <p className="mt-0.5 text-[14px] text-ink-2">{t("You can leave any time before the start.")}</p>
-              <Button kind="line" size="s" className="mt-3" disabled={f.busy} onClick={leave}>
+              <Button kind="line" size="s" className="mt-3" onClick={() => setLeaving(true)}>
                 {t("Leave this circle")}
               </Button>
+              {leaving &&
+                createPortal(
+                  <Dialog
+                    label={t("Leave {circle}?", { circle: c.name })}
+                    onClose={() => setLeaving(false)}
+                    className="grid place-items-center bg-ink/60 p-4"
+                    panelClass="paper w-full max-w-[440px] p-5 md:p-6"
+                  >
+                    <h2 className="font-semibold text-[18px]">{t("Leave {circle}?", { circle: c.name })}</h2>
+                    <p className="mt-2 text-[14.5px] text-ink-2 leading-relaxed">
+                      {t(
+                        "Your place opens for someone else. Nothing has been paid, so nothing is taken from you. While the circle hasn't started, you can join again with an invite.",
+                      )}
+                    </p>
+                    {f.error && (
+                      <div className="mt-3">
+                        <Notice tone="hot">{f.error}</Notice>
+                      </div>
+                    )}
+                    <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+                      <Button kind="line" onClick={() => setLeaving(false)}>
+                        {t("Stay")}
+                      </Button>
+                      <Button kind="ink" disabled={f.busy} onClick={leave}>
+                        {f.busy ? <Spinner /> : t("Leave circle")}
+                      </Button>
+                    </div>
+                  </Dialog>,
+                  document.body,
+                )}
             </Card>
           )}
           {c.canManage && (

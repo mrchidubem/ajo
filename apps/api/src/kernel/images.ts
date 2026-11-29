@@ -4,6 +4,19 @@ import { AppError } from "./errors.js";
  * What a picture really is, from its first bytes: never from what the browser claims. An SVG or anything else
  * that can run code in a browser is refused, because it isn't on this list.
  */
+/** A chat file: a JPG, PNG or WebP photo, or a PDF, told apart by its first bytes, never by its name. */
+export function readChatFile(base64: string, maxBytes: number) {
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) throw new AppError("BAD_FILE");
+  const bytes = Buffer.from(base64, "base64");
+  if (bytes.length > maxBytes) throw new AppError("BAD_FILE", "That file is too large. The limit is 2 MB.");
+  if (bytes.subarray(0, 5).toString("latin1") === "%PDF-") return { bytes, type: "application/pdf" };
+  try {
+    return readImage(base64, maxBytes);
+  } catch {
+    throw new AppError("BAD_FILE");
+  }
+}
+
 export function readImage(base64: string, maxBytes: number) {
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) throw new AppError("BAD_IMAGE");
   const bytes = Buffer.from(base64, "base64");

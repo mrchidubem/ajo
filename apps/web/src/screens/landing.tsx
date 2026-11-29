@@ -628,7 +628,7 @@ export function Landing() {
       t("Swap turns, by agreement"),
       t("School fees due early? Ask. Everyone sees it happened, and no money changes hands."),
     ],
-    [t("Cash circles"), t("Keep your collector. Both sides confirm every handover, and the book stays honest.")],
+    [t("Cash circles"), t("Keep your collector. Both sides confirm every handover, and the record stays honest.")],
     [
       t("Your record goes with you"),
       t("Years of paying on time count, wherever you go next. Only you decide who sees them."),

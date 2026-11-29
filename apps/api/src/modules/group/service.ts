@@ -1,4 +1,5 @@
 import type { WallPostDto } from "@ajo/shared";
+import { readChatFile } from "../../kernel/images.js";
 import { type LiveRooms, makeLivePass } from "../../kernel/live.js";
 import type { KeyValue } from "../../kernel/ports.js";
 import type { Config } from "../../config.js";
@@ -17,6 +18,9 @@ export const NUDGE_DAYS = 3;
 
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
+
+/** 2 MB: enough for a phone photo (made smaller first) or a short PDF. */
+const CHAT_FILE_MAX_BYTES = 2 * 1024 * 1024;
 
 export class GroupService {
   constructor(
@@ -46,23 +50,41 @@ export class GroupService {
       at: new Date(p.created_at).toISOString(),
       mine: p.from_id === userId,
       canRemove: p.from_id === userId || canManage,
+      file: p.file_id ? { id: p.file_id, name: p.file_name, type: p.file_type, size: p.file_size } : null,
     }));
   }
 
   /** Everyone sees it on the wall and in their bell. Phones are told; nobody gets an email per post. */
-  async post(circleId: string, u: SessionUser, body: string) {
+  /** A photo or PDF for this circle's chats. It waits, unseen by others, until it is sent with a post or message. */
+  async upload(circleId: string, u: SessionUser, name: string, base64: string) {
+    await this.requireMember(circleId, u.id);
+    const { bytes, type } = readChatFile(base64, CHAT_FILE_MAX_BYTES);
+    // only letters, numbers and plain punctuation reach a file name; anything else becomes _
+    const clean = name.replace(/[^\p{L}\p{N} ._()-]/gu, "_").slice(0, 120) || "file";
+    const id = await this.repo.saveFile(this.db, { circleId, userId: u.id, name: clean, type, bytes });
+    return { id, name: clean, type, size: bytes.length };
+  }
+
+  async file(circleId: string, fileId: string, viewerId: string) {
+    const f = await this.repo.fileFor(this.db, circleId, fileId, viewerId);
+    if (!f) throw new AppError("NOT_FOUND");
+    return f;
+  }
+
+  async post(circleId: string, u: SessionUser, body: string, fileId?: string) {
     await this.tellRoom(
       circleId,
       tx(this.db, async (q) => {
         const c = await this.repo.circleFor(q, circleId, u.id);
         if (!c || c.status === "cancelled") throw new AppError("NOT_FOUND");
-        const id = await this.repo.post(q, circleId, u.id, body);
+        if (fileId && !(await this.repo.freeFile(q, circleId, u.id, fileId))) throw new AppError("BAD_FILE");
+        const id = await this.repo.post(q, circleId, u.id, body, fileId ?? null);
         await audit(q, "wall.posted", circleId, { id }, u.id);
         const others = await this.repo.othersIn(q, circleId, u.id);
         if (others.length) {
           await this.notifications.pushOnly(q, "wall", `wall:${id}`, others, {
             title: `${u.name} · ${c.name}`,
-            body: body.slice(0, 160),
+            body: body ? body.slice(0, 160) : "Sent a file",
             url: `${this.cfg.APP_URL}/circles/${circleId}/messages`,
           });
         }

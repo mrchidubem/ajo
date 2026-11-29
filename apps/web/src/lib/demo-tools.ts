@@ -21,8 +21,23 @@ const DAY = 86_400_000;
 const when = (offset: number) => new Date(Date.now() + offset * DAY).toISOString();
 const day = (offset: number) => when(offset).slice(0, 10);
 
+/** Files sent in the demo stay in this tab only. */
+const demoFiles = new Map<string, { name: string; type: string; size: number; url: string }>();
+export const demoFileUrl = (id: string) => demoFiles.get(id)?.url;
+const demoFile = (id?: string) => {
+  const f = id ? demoFiles.get(id) : undefined;
+  return f && id ? { id, name: f.name, type: f.type, size: f.size } : null;
+};
+const DEMO_NAMES: Record<string, string> = {
+  "u-ada": "Ada Obi",
+  "u-bola": "Bola Ade",
+  "u-blessing": "Blessing",
+  "u-dayo": "Dayo Musa",
+};
+
 const wallPost = (id: string, fromId: string, fromName: string, body: string, offset: number): WallPostDto => ({
   id,
+  file: null,
   fromId,
   fromName,
   hasPhoto: false,
@@ -73,6 +88,7 @@ const state = {
       toId: "u-ada",
       toName: "Ada Obi",
       body: "Please can we talk about the date for next month?",
+      file: null,
       at: when(-3),
       mine: true,
     },
@@ -83,6 +99,7 @@ const state = {
       toId: "u-efe",
       toName: "Efe Okon",
       body: "Of course. It stays the same unless everyone agrees.",
+      file: null,
       at: when(-2),
       mine: false,
     },
@@ -309,14 +326,22 @@ export function toolsAnswer(
     state.wall = state.wall.filter((p) => p.id !== part[3]);
     return ok;
   }
+  if (circle && part[2] === "files") {
+    const id = `f-${Date.now()}`;
+    const type = String(body.base64).startsWith("JVBER") ? "application/pdf" : "image/jpeg";
+    const size = Math.round((String(body.base64).length * 3) / 4);
+    demoFiles.set(id, { name: String(body.name), type, size, url: `data:${type};base64,${body.base64}` });
+    return { id, name: body.name, type, size };
+  }
   if (circle && part[2] === "wall") {
     state.wall = [
       {
         id: `w-${Date.now()}`,
+        file: demoFile(body.fileId),
         fromId: "u-efe",
         fromName: "Efe Okon",
         hasPhoto: false,
-        body: body.body,
+        body: body.body ?? "",
         at: when(0),
         mine: true,
         canRemove: true,
@@ -330,11 +355,12 @@ export function toolsAnswer(
       ...state.messages,
       {
         id: `m-${Date.now()}`,
+        file: demoFile(body.fileId),
         fromId: "u-efe",
         fromName: "Efe Okon",
-        toId: "u-ada",
-        toName: "Ada Obi",
-        body: body.body,
+        toId: body.toUserId ?? "u-ada",
+        toName: DEMO_NAMES[body.toUserId ?? "u-ada"] ?? "Ada Obi",
+        body: body.body ?? "",
         at: when(0),
         mine: true,
       },

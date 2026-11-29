@@ -45,8 +45,16 @@ export type VerifyCodeDto =
   | { needName: true }
   | { twoStep: true; ticketId: string }
   | { twoStep: false; created: boolean };
+/** A photo or PDF attached to a chat message. */
+export interface ChatFileDto {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+}
 export interface WallPostDto {
   id: string;
+  file: ChatFileDto | null;
   fromId: string;
   fromName: string;
   hasPhoto: boolean;
@@ -519,6 +527,7 @@ export interface GoalDto {
 }
 export interface MessageDto {
   id: string;
+  file: ChatFileDto | null;
   fromId: string;
   fromName: string;
   toId: string;

@@ -81,3 +81,75 @@ describe("no clutter", () => {
     for (const p of [owner, b]) expect(w.email.to(p.email).some((m) => m.subject.includes("was cancelled"))).toBe(true);
   });
 });
+
+describe("private messages between any two members", () => {
+  it("anyone can write privately to anyone in the circle, and only the two of them see it", async () => {
+    const { members, circleId } = await w.runningCircle(3);
+    const [, b, c] = members;
+    const sent = await b!.req("POST", `/api/v1/circles/${circleId}/messages`, {
+      body: "Can we swap turns?",
+      toUserId: c!.id,
+    });
+    expect(sent.status).toBe(201);
+    const inbox = async (m: C) =>
+      ((await m.req("GET", `/api/v1/circles/${circleId}/messages`)).json.messages as { body: string }[]).map(
+        (x) => x.body,
+      );
+    expect(await inbox(c!)).toContain("Can we swap turns?");
+    expect(await inbox(b!)).toContain("Can we swap turns?");
+    expect(await inbox(members[0]!)).not.toContain("Can we swap turns?");
+    // with no name it still goes to the owner, as before
+    await c!.req("POST", `/api/v1/circles/${circleId}/messages`, { body: "Hello owner" });
+    expect(await inbox(members[0]!)).toContain("Hello owner");
+  });
+});
+
+describe("files in chat", () => {
+  const png = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52,
+  ]).toString("base64");
+  const pdf = Buffer.from("%PDF-1.4\n%test\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF").toString("base64");
+
+  it("a photo goes on the group chat; every member sees it, a stranger doesn't", async () => {
+    const { members, circleId } = await w.runningCircle(3);
+    const up = await members[1]!.req("POST", `/api/v1/circles/${circleId}/files`, { name: "receipt.png", base64: png });
+    expect(up.status).toBe(201);
+    expect(up.json).toMatchObject({ name: "receipt.png", type: "image/png" });
+    // before it's sent, only the uploader can open it
+    expect((await members[2]!.req("GET", `/api/v1/circles/${circleId}/files/${up.json.id}`)).status).toBe(404);
+    expect((await members[1]!.req("POST", `/api/v1/circles/${circleId}/wall`, { fileId: up.json.id })).status).toBe(
+      201,
+    );
+    const wall = (await members[2]!.req("GET", `/api/v1/circles/${circleId}/wall`)).json.posts;
+    expect(wall[0].file).toMatchObject({ id: up.json.id, type: "image/png" });
+    expect((await members[2]!.req("GET", `/api/v1/circles/${circleId}/files/${up.json.id}`)).status).toBe(200);
+    const stranger = await new w.Client().signUp("Stranger");
+    expect((await stranger.req("GET", `/api/v1/circles/${circleId}/files/${up.json.id}`)).status).toBe(404);
+    // a file goes with one message only
+    expect((await members[1]!.req("POST", `/api/v1/circles/${circleId}/wall`, { fileId: up.json.id })).json.code).toBe(
+      "BAD_FILE",
+    );
+  });
+
+  it("a PDF in a private chat is seen only by the two people in it", async () => {
+    const { members, circleId } = await w.runningCircle(3);
+    const [a, b, c] = members;
+    const up = await b!.req("POST", `/api/v1/circles/${circleId}/files`, { name: "statement.pdf", base64: pdf });
+    expect(up.json.type).toBe("application/pdf");
+    await b!.req("POST", `/api/v1/circles/${circleId}/messages`, { toUserId: c!.id, fileId: up.json.id });
+    const get = (m: C) => m.req("GET", `/api/v1/circles/${circleId}/files/${up.json.id}`);
+    expect((await get(c!)).status).toBe(200);
+    expect((await get(b!)).status).toBe(200);
+    expect((await get(a!)).status).toBe(404);
+  });
+
+  it("only photos and PDFs, told by their bytes: a renamed file is refused", async () => {
+    const { owner, circleId } = await w.runningCircle(2);
+    const fake = Buffer.from("MZ this is not a photo").toString("base64");
+    expect(
+      (await owner.req("POST", `/api/v1/circles/${circleId}/files`, { name: "photo.jpg", base64: fake })).json.code,
+    ).toBe("BAD_FILE");
+    // an empty message with no file is still refused
+    expect((await owner.req("POST", `/api/v1/circles/${circleId}/wall`, { body: "" })).status).toBe(422);
+  });
+});

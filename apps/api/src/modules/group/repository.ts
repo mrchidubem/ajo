@@ -23,8 +23,9 @@ export class GroupRepository {
 
   async wall(q: Q, circleId: string) {
     const r = await q.query(
-      `select m.id,m.from_id,u.name as from_name,u.photo is not null as has_photo,m.body,m.created_at
-       from circle_messages m join users u on u.id=m.from_id
+      `select m.id,m.from_id,u.name as from_name,u.photo is not null as has_photo,m.body,m.created_at,
+              f.id as file_id,f.name as file_name,f.type as file_type,f.size as file_size
+       from circle_messages m join users u on u.id=m.from_id left join chat_files f on f.id=m.file_id
        where m.circle_id=$1 and m.to_id is null order by m.created_at desc limit 100`,
       [circleId],
     );
@@ -35,15 +36,46 @@ export class GroupRepository {
       has_photo: boolean;
       body: string;
       created_at: string;
+      file_id: string | null;
+      file_name: string;
+      file_type: string;
+      file_size: number;
     }[];
   }
-  async post(q: Q, circleId: string, fromId: string, body: string) {
-    const r = await q.query("insert into circle_messages(circle_id,from_id,body) values ($1,$2,$3) returning id", [
-      circleId,
-      fromId,
-      body,
-    ]);
+  async post(q: Q, circleId: string, fromId: string, body: string, fileId: string | null = null) {
+    const r = await q.query(
+      "insert into circle_messages(circle_id,from_id,body,file_id) values ($1,$2,$3,$4) returning id",
+      [circleId, fromId, body, fileId],
+    );
     return r.rows[0].id as string;
+  }
+  async saveFile(q: Q, f: { circleId: string; userId: string; name: string; type: string; bytes: Buffer }) {
+    const r = await q.query(
+      "insert into chat_files(circle_id,user_id,name,type,size,bytes) values ($1,$2,$3,$4,$5,$6) returning id",
+      [f.circleId, f.userId, f.name, f.type, f.bytes.length, f.bytes],
+    );
+    return r.rows[0].id as string;
+  }
+  /** Your own upload in this circle, not yet sent with anything. */
+  async freeFile(q: Q, circleId: string, userId: string, fileId: string) {
+    const r = await q.query(
+      `select f.id from chat_files f where f.id=$1 and f.circle_id=$2 and f.user_id=$3
+         and not exists (select 1 from circle_messages m where m.file_id=f.id)`,
+      [fileId, circleId, userId],
+    );
+    return (r.rowCount ?? 0) > 0;
+  }
+  /** A file, only for someone who can see the message it was sent with (or their own unsent upload). */
+  async fileFor(q: Q, circleId: string, fileId: string, viewerId: string) {
+    const r = await q.query(
+      `select f.name,f.type,f.bytes from chat_files f
+       join memberships v on v.circle_id=f.circle_id and v.user_id=$3
+       left join circle_messages m on m.file_id=f.id
+       where f.id=$1 and f.circle_id=$2
+         and ((m.id is not null and (m.to_id is null or m.from_id=$3 or m.to_id=$3)) or (m.id is null and f.user_id=$3))`,
+      [fileId, circleId, viewerId],
+    );
+    return r.rows[0] as { name: string; type: string; bytes: Buffer } | undefined;
   }
   async postAuthor(q: Q, circleId: string, postId: string) {
     const r = await q.query("select from_id from circle_messages where id=$1 and circle_id=$2 and to_id is null", [

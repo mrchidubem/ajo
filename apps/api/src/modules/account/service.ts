@@ -314,16 +314,17 @@ export class AccountService {
   // ---- message the owner ----
 
   /** A member writes to the owner; the owner answers one member. Nobody reads anyone else's. */
-  async sendMessage(circleId: string, u: SessionUser, body: string, toUserId?: string) {
+  async sendMessage(circleId: string, u: SessionUser, body: string, toUserId?: string, fileId?: string) {
     const to = await tx(this.db, async (q) => {
       const c = await this.repo.messageContext(q, circleId, u.id);
       if (!c) throw new AppError("NOT_FOUND");
-      const isOwner = c.owner_id === u.id;
-      const to = isOwner ? toUserId : c.owner_id;
+      // anyone in the circle can write privately to anyone else in it; without a name it goes to the owner
+      const to = toUserId ?? (c.owner_id === u.id ? undefined : c.owner_id);
       if (!to || to === u.id) throw new AppError("NOT_A_MEMBER");
       const person = await this.repo.personInCircle(q, circleId, to);
       if (!person) throw new AppError("NOT_A_MEMBER");
-      const id = await this.repo.insertMessage(q, { circleId, fromId: u.id, toId: to, body });
+      const id = await this.repo.insertMessage(q, { circleId, fromId: u.id, toId: to, body, fileId });
+      if (!id) throw new AppError("BAD_FILE");
       await audit(q, "message.sent", circleId, { id }, u.id);
       if (wants(person.notify, "messages")) {
         await this.notifications.enqueue(
@@ -331,7 +332,12 @@ export class AccountService {
           "message",
           `message:${id}`,
           person.email,
-          mail.message({ who: u.name, circle: c.name, body, url: `${this.cfg.APP_URL}/circles/${circleId}/messages` }),
+          mail.message({
+            who: u.name,
+            circle: c.name,
+            body,
+            url: `${this.cfg.APP_URL}/circles/${circleId}/messages?with=${u.id}`,
+          }),
         );
       }
       return to;
@@ -353,6 +359,7 @@ export class AccountService {
       body: m.body,
       at: new Date(m.created_at).toISOString(),
       mine: m.from_id === userId,
+      file: m.file_id ? { id: m.file_id, name: m.file_name, type: m.file_type, size: m.file_size } : null,
     }));
   }
 }

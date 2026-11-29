@@ -267,13 +267,10 @@ export const PIDGIN: Record<string, string> = {
     "Reminder go come 3 days before, the day before, and on the due day, any way wey you pay.",
   "Saved card or bank mandate": "Saved card or bank mandate",
   Everyone: "Everybody",
-  Private: "Private",
   "Everyone in {circle}": "Everybody for {circle}",
   "Message everyone": "Message everybody",
   "Nothing yet. Say hello to the circle.": "Nothing yet. Greet the circle.",
-  "Private messages": "Private messages",
   "Message {name}": "Message {name}",
-  "No messages yet.": "No message yet.",
   Sending: "E dey send",
   "Not sent. Tap to try again": "E no send. Tap to try again",
   "{name} is typing": "{name} dey type",
@@ -386,6 +383,27 @@ export const PIDGIN: Record<string, string> = {
     "The start date don pass, and {name} never start the circle. If e no start, Ajo go close am on {date}. Nobody don pay anything.",
   "This circle was cancelled before it started. Nothing was paid.":
     "Dem cancel this circle before e start. Nobody pay anything.",
+  "Sent a file": "Send file",
+  "Say hello to the circle": "Greet the circle",
+  "Write privately": "Write private",
+  Conversations: "Conversations",
+  "Only you and {name} see this.": "Na only you and {name} go see this.",
+  "No messages yet. Only the two of you will see what you write here.":
+    "No message yet. Na only the two of una go see wetin you write here.",
+  "That file is too large. The limit is 2 MB.": "That file too big. The limit na 2 MB.",
+  "Send a photo (JPG, PNG or WebP) or a PDF, up to 2 MB.": "Send photo (JPG, PNG or WebP) or PDF, up to 2 MB.",
+  "Add a photo or PDF": "Add photo or PDF",
+  "{circle} was cancelled. Everyone who joined has been told.": "{circle} don cancel. Everybody wey join don hear.",
+  "You left {circle}.": "You don comot from {circle}.",
+  "Leave {circle}?": "Comot from {circle}?",
+  "Your place opens for someone else. Nothing has been paid, so nothing is taken from you. While the circle hasn't started, you can join again with an invite.":
+    "Your place go open for another person. Nobody don pay anything, so nothing go comot from you. As the circle never start, you fit join again with invite.",
+  Stay: "Stay",
+  "Leave circle": "Comot from circle",
+  "Keep your collector. Both sides confirm every handover, and the record stays honest.":
+    "Keep your collector. Both sides go confirm every handover, and the record go stay honest.",
+  "Sealed in the record": "Sealed for the record",
+  "See it in the record": "See am for the record",
   "Welcome back": "Welcome back",
   "Sign in to see your circles.": "Sign in make you see your ajo.",
   "New to Ajo?": "You new for Ajo?",
@@ -911,7 +929,6 @@ export const PIDGIN: Record<string, string> = {
   "Receives when the cycle closes": "Go collect when the cycle close",
   "{held} held back": "{held} dey wait",
   "Days of grace": "Extra days",
-  "Message the owner": "Message the owner",
   "Order by payment record": "Arrange am by payment record",
   "Good records collect first. Only people who agree are counted, and only the order shows, never a record.":
     "People wey get good record go collect first. Na only people wey agree we go count, and na only the order go show, no be anybody record.",
@@ -1029,11 +1046,7 @@ export const PIDGIN: Record<string, string> = {
   "If the owner has gone quiet, two thirds of the circle can vote in someone else. The money rules don't change.":
     "If the owner don quiet, two thirds of the ajo fit vote another person. The money rules no go change.",
   "Start the vote": "Start the vote",
-  "Messages from your members": "Message from your members",
-  "Each conversation is private.": "Every talk dey private.",
-  "Only {name} sees this.": "Na only {name} go see this.",
   "You to {name}": "You to {name}",
-  "Write to": "Write to",
   "Your message": "Your message",
   Send: "Send",
   "Paid in cash": "E pay cash",
@@ -1079,7 +1092,6 @@ export const PIDGIN: Record<string, string> = {
   GENUINE: "E REAL",
   "Paid by": "Na who pay",
   "Received by": "Na who collect",
-  "Sealed in the book": "E lock for the book",
   "Line {n}": "Line {n}",
   "Test mode: no real money moved.": "Test mode: no real money move.",
   Missed: "E miss",
@@ -1122,7 +1134,6 @@ export const PIDGIN: Record<string, string> = {
   "{held} waits behind and comes home as you finish paying.":
     "{held} go wait and return to you as you dey finish to pay.",
   "Share this": "Share this",
-  "See it in the sealed book": "See am for sealed book",
   "You told us. Nobody can mark this payment as missed while we check.":
     "You don tell us. Nobody fit mark this payment as missed while we dey check.",
   "Paystack confirms it. Your payment now counts.": "Paystack confirm am. Your payment don count.",
@@ -1156,8 +1167,6 @@ export const PIDGIN: Record<string, string> = {
   "School fees due early? Ask. Everyone sees it happened, and no money changes hands.":
     "School fees dey due early? Ask. Everybody go see say e happen, and no money go change hand.",
   "Cash circles": "Cash ajo",
-  "Keep your collector. Both sides confirm every handover, and the book stays honest.":
-    "Keep your collector. Both sides go confirm every handover, and the book go remain straight.",
   "Your record goes with you": "Your record dey follow you",
   "Years of paying on time count, wherever you go next. Only you decide who sees them.":
     "Years wey you pay on time go count, anywhere you go next. Na only you go decide who go see am.",

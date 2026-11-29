@@ -216,7 +216,7 @@ export function accountRoutes(account: AccountService, rate: RateLimiter) {
       errors: ["NOT_FOUND", "NOT_A_MEMBER", "RATE_LIMITED"],
       handle: async (c, b) => {
         await rate.check(`message:${c.get("user").id}`, 30, 3600);
-        await account.sendMessage(uuidParam(c, "id"), c.get("user"), b.body, b.toUserId);
+        await account.sendMessage(uuidParam(c, "id"), c.get("user"), b.body, b.toUserId, b.fileId);
         return c.json(ok, 201);
       },
     });
