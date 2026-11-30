@@ -2,7 +2,7 @@ import type { ActivityDto, HomeDto, OwedDto, PaymentRowDto, PaymentsDto, Upcomin
 import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
-import { activityAction, activityBadge, activityLink, activityTitle } from "../lib/activity";
+import { activityAction, activityBadge, activityLink } from "../lib/activity";
 import { CircleCard, circleMeter, circleState, monogram, Segments } from "./circle-card";
 import { api, csvCell, saveText } from "../lib/api";
 import {
@@ -236,6 +236,7 @@ function MoneyFlow() {
               {totals.map((v, i) => (
                 <div
                   key={months[i]!.key}
+                  role="img"
                   className={`flow-col ${hover !== null && hover !== i ? "dim" : ""}`}
                   onMouseEnter={() => setHover(i)}
                   onMouseLeave={() => setHover(null)}
@@ -1173,7 +1174,6 @@ export function Activity() {
                             <li key={r.at + r.title}>
                               <Link
                                 to={activityLink(r)}
-                                aria-label={activityTitle(r, t)}
                                 className="group grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-3.5 px-5 py-3.5 transition-colors hover:bg-head md:px-6"
                               >
                                 <span className="relative">

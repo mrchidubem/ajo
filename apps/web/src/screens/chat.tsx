@@ -91,6 +91,7 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
     messages.update((x) =>
       x.messages.some((y) => y.id === m.id) ? x : { messages: [...x.messages, { ...m, mine: m.fromId === me.id }] },
     );
+  const openWith = useRef("");
   const live = useCircleLive(id, (s) => {
     if (s.kind === "wall") {
       if (s.post) addPost(s.post);
@@ -98,8 +99,8 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
     } else if (s.kind === "messages") {
       if (!s.message) return void messages.reload();
       addMessage(s.message);
-      // a message to you, arriving while the chat is open, counts as seen
-      if (s.message.toId === me.id) void messages.reload();
+      // a message to you, arriving while that person's private chat is open, counts as seen
+      if (s.message.toId === me.id && openWith.current === s.message.fromId) void messages.reload();
     } else if (s.kind === "read")
       messages.update((x) => ({
         messages: x.messages.map((m) =>
@@ -118,6 +119,12 @@ export function MessagesTab({ d, id }: { d: CircleDetailDto; id: string }) {
   const others = d.members.filter((m) => !m.isMe);
   // "" is the whole circle; otherwise the person you're talking to. The address keeps it, so links and Back work.
   const withId = others.some((m) => m.userId === params.get("with")) ? (params.get("with") ?? "") : "";
+  openWith.current = withId;
+  useEffect(() => {
+    if (withId && (messages.data?.messages ?? []).some((m) => m.fromId === withId && m.toId === me.id && !m.readAt)) {
+      void messages.reload();
+    }
+  }, [withId, messages.data, messages.reload, me.id]);
   const open = (userId: string) => setParams(userId ? { with: userId } : {}, { replace: true });
   const person = others.find((m) => m.userId === withId);
   const typingFor = (to?: string) =>
@@ -400,7 +407,18 @@ function Thread({
   const [stickers, setStickers] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const all = [...lines.map((l) => ({ ...l, key: keys[l.id] ?? l.key })), ...outbox];
+  const pendingOutbox = outbox.filter(
+    (o) =>
+      o.state === "failed" ||
+      !lines.some(
+        (l) =>
+          l.mine &&
+          l.body === o.body &&
+          ((o.file && l.file?.name === o.file.name) || (!o.file && !l.file)) &&
+          Math.abs(Date.parse(l.at) - Date.parse(o.at)) < 15_000,
+      ),
+  );
+  const all = [...lines.map((l) => ({ ...l, key: keys[l.id] ?? l.key })), ...pendingOutbox];
 
   // opening on a phone shows the newest message; when something new arrives near the end, it slides into view
   const opened = useRef(false);
@@ -748,6 +766,7 @@ function Thread({
             ref={picker}
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
+            aria-label={t("Add a photo or PDF")}
             className="sr-only"
             tabIndex={-1}
             onChange={(e) => void pick(e.target.files?.[0])}

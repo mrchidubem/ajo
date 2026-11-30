@@ -373,9 +373,9 @@ const auditKind = (action: string, actor: string | null): AuditKind => {
 };
 const KIND_LOOK: Record<AuditKind, { icon: Parameters<typeof Icon>[0]["name"]; tone: string }> = {
   Money: { icon: "card", tone: "bg-brand-tint text-hot" },
-  Circles: { icon: "ring", tone: "bg-[#ede9fe] text-[#5b21b6]" },
-  Account: { icon: "user", tone: "bg-[#e0f2fe] text-[#075985]" },
-  Security: { icon: "lock", tone: "bg-[#fef3c7] text-[#92400e]" },
+  Circles: { icon: "ring", tone: "av-tone-2" },
+  Account: { icon: "user", tone: "av-tone-1" },
+  Security: { icon: "lock", tone: "av-tone-3" },
   System: { icon: "sliders", tone: "bg-sunk text-ink-2" },
 };
 const PROBLEM = /failed|missed|mismatch|refund_due|deleted|disputed|late/;

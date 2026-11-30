@@ -61,6 +61,10 @@ export class GroupRepository {
     return r.rows[0];
   }
   async saveFile(q: Q, f: { circleId: string; userId: string; name: string; type: string; bytes: Buffer }) {
+    await q.query(
+      `delete from chat_files x where x.created_at < now() - interval '1 hour'
+         and not exists (select 1 from circle_messages m where m.file_id = x.id)`,
+    );
     const r = await q.query(
       "insert into chat_files(circle_id,user_id,name,type,size,bytes) values ($1,$2,$3,$4,$5,$6) returning id",
       [f.circleId, f.userId, f.name, f.type, f.bytes.length, f.bytes],
@@ -95,8 +99,10 @@ export class GroupRepository {
     ]);
     return r.rows[0]?.from_id as string | undefined;
   }
-  removePost(q: Q, postId: string) {
-    return q.query("delete from circle_messages where id=$1 and to_id is null", [postId]);
+  async removePost(q: Q, postId: string) {
+    const r = await q.query("delete from circle_messages where id=$1 and to_id is null returning file_id", [postId]);
+    const fileId = r.rows[0]?.file_id as string | null | undefined;
+    if (fileId) await q.query("delete from chat_files where id=$1", [fileId]);
   }
   /** Who to tell about a post: everyone else, unless they've turned messages off. */
   async othersIn(q: Q, circleId: string, userId: string) {

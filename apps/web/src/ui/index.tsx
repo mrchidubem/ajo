@@ -483,14 +483,7 @@ export const Badge = ({ tone = "none", children }: { tone?: keyof typeof TONES; 
 );
 
 /** Soft, steady colours for initials (never green or orange): the same name always gets the same soft colour. */
-const WARMTH = [
-  "bg-[#e6edfd] text-[#1a3a8f]",
-  "bg-[#e0f2fe] text-[#075985]",
-  "bg-[#ede9fe] text-[#5b21b6]",
-  "bg-[#fef3c7] text-[#92400e]",
-  "bg-[#fce7f3] text-[#9d174d]",
-  "bg-[#e0e7ff] text-[#3730a3]",
-];
+const WARMTH = ["av-tone-0", "av-tone-1", "av-tone-2", "av-tone-3", "av-tone-4", "av-tone-5"];
 const warmth = (name: string) => {
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
