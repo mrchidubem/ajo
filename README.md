@@ -6,17 +6,18 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screens/ajo-home-dark.webp">
-  <img alt="Ajo's home screen: what you have paid this year, your next pot and what's coming up" src="docs/screens/ajo-home-light.webp" width="100%">
+  <img alt="Ajo's home screen: what you owe next, and every payment and pot on one timeline" src="docs/screens/ajo-home-light.webp" width="100%">
 </picture>
 
 ## What it does
 
 - **Pay without leaving the app.** Paystack's checkout opens over Ajo; when it says done, the server asks Paystack directly, so only Paystack's answer counts.
+- **Pay the way you can.** Saved card, new card, bank transfer, USSD or cash, in every circle. Cash counts only when the person collecting says yes, and nobody can pay twice for the same turn.
 - **A record every member can check.** A double-entry ledger: every movement is two entries that must balance, to the kobo.
 - **Chat that feels like WhatsApp.** The whole circle or one person, with photos, PDFs, voice notes, replies, reactions, delete for me or for everyone, typing and read receipts, all instant.
 - **Turns are earned by trust.** Someone new starts at the back, and an owner can require a verified identity and autopay before anyone takes an early turn.
 - **Notifications you control.** In-app, email and phone, switched per topic; security and money problems always get through.
-- **Five languages:** English, Nigerian Pidgin, Yorùbá, Igbo and Hausa, checked on every build.
+- **Five languages:** English, Nigerian Pidgin, Yorùbá, Igbo and Hausa. Every build checks that no phrase is missing; native speakers still have to read the four translations.
 
 <p>
   <picture>
@@ -38,7 +39,7 @@
 | **The payout runs exactly once** | A queued job claims the cycle under a lock, so a retry or a second copy of the job can never pay twice. |
 | **Real-time without leaks** | Each circle and each person has a live room (a Durable Object). A room only says that something changed; the phone fetches what it is allowed to see. A message arrives in about 0.15 s. |
 | **One codebase, two runtimes** | The same app runs on Cloudflare Workers (Hyperdrive, Queues, Durable Objects) and on Node (Redis, BullMQ, WebSockets). |
-| **Tests that bite** | 370 server tests on a real PostgreSQL. A script breaks each of 41 protections on purpose and expects a test to fail for every one. A 1,000-payment load test ends with the books balanced. |
+| **Tests that bite** | 448 server tests on a real PostgreSQL. A script breaks each of 41 protections on purpose and expects a test to fail for every one. A 1,000-payment load test ends with the books balanced. |
 
 ```mermaid
 flowchart LR
