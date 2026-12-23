@@ -32,7 +32,7 @@
 
 ## Engineering
 
-| | |
+| Promise | How it is kept |
 |:--|:--|
 | **The amount is never trusted** | The server decides what each member owes; the browser only says who is paying. |
 | **Webhooks are idempotent** | Each Paystack event is stored by its id before it is applied, so a second delivery does nothing. |
