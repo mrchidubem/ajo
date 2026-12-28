@@ -39,7 +39,7 @@
 | **The payout runs exactly once** | A queued job claims the cycle under a lock, so a retry or a second copy of the job can never pay twice. The idea as a small library you can read: [pay-once](https://github.com/mrchidubem/pay-once). |
 | **Real-time without leaks** | Each circle and each person has a live room (a Durable Object). A room only says that something changed; the phone fetches what it is allowed to see. A message arrives in about 0.15 s. |
 | **One codebase, two runtimes** | The same app runs on Cloudflare Workers (Hyperdrive, Queues, Durable Objects) and on Node (Redis, BullMQ, WebSockets). |
-| **Tests that bite** | 463 server tests on a real PostgreSQL. A script breaks each of 41 protections on purpose and expects a test to fail for every one. A 1,000-payment load test ends with the books balanced. |
+| **Tests that bite** | 479 server tests on a real PostgreSQL. A script breaks each of 41 protections on purpose and expects a test to fail for every one. A 1,000-payment load test ends with the books balanced. |
 
 ```mermaid
 flowchart LR
